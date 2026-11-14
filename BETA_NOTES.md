@@ -6,6 +6,7 @@
 - DB 검색 범위는 진입할 때 전체로 시작하고, 기록 필터에서 전체 선택·해제를 지원합니다.
 - 조치 알림에 상세 사유를 표시하고 해당 DB 기록 탭으로 연결합니다.
 - [정식 APK](https://drive.google.com/file/d/1tXF4uhK_3BbyB8ssKGwkkHZnS8BohN1e/view) · [공식 매뉴얼·패치노트](https://docs.google.com/document/d/1AHVTh0MBFlqyCkFmPma0uYkU5k4g-hMTcOMmh6LGeGU) · [처음 사용 가이드](https://docs.google.com/document/d/1aJNupe_DjjzQy0DWMkbSe_p6S0-ilclpN5vbVFMiZvE)
+- [갤러리 패치 공지](https://gall.dcinside.com/mini/board/view/?id=armbandbot&no=333) 게시·공개 확인 완료.
 - 배포·검증 기록: `releases/완장봇_v1.8.2_검증.json`.
 
 ---

@@ -1,8 +1,8 @@
 {
   "version": "1.8.2",
   "versionCode": 201,
-  "status": "distribution_verified_git_pending",
-  "finished_at": "2026-11-14T22:53:03.735286+09:00",
+  "status": "completed",
+  "finished_at": "2026-11-14T13:56:22.267447+00:00",
   "source": {
     "source_commit": "7fba32960ac83a8f2e4a7fb1ecd2498dc4d5ca9f",
     "beta_completion_commit": "297254ec8d46b945e606cfd5f9de990a4be3ab56",
@@ -2097,8 +2097,8 @@
     "commit_done": true,
     "push_done": true,
     "drive_deployment_done": true,
-    "formal_release_done": false,
-    "announcement_done": false,
+    "formal_release_done": true,
+    "announcement_done": true,
     "received_at": "2026-11-14T22:16:57.951215+09:00",
     "request": "좋아 진행해 줘. 그리고 정식 릴리즈 및 공지까지 이어서 부탁해.",
     "scope": [
@@ -2123,8 +2123,61 @@
     "all previous patch notices"
   ],
   "announcement": {
-    "status": "pending",
-    "post_id": null
+    "version": "1.8.2",
+    "post_id": 333,
+    "url": "https://gall.dcinside.com/mini/board/view/?id=armbandbot&no=333",
+    "category": "[📝패치]",
+    "anonymous_author": "완갤러",
+    "author_uid_empty": true,
+    "body_exact_normalized": true,
+    "body_links": 0,
+    "logged_out": true,
+    "previous_patch_entries_preserved": true,
+    "previous_patch_count": 30,
+    "patch_count_after": 31,
+    "patch_added_ids": [
+      333
+    ],
+    "status": "completed",
+    "method": "official_category_handler_authenticated_http",
+    "category_change": {
+      "post_id": 333,
+      "url": "https://gall.dcinside.com/mini/board/view/?id=armbandbot&no=333",
+      "method": "official_category_handler_authenticated_http",
+      "before": "[💬일반]",
+      "attempted": true,
+      "started_at": "2026-11-14T13:55:44.186747+00:00",
+      "http_status": 200,
+      "result": "success",
+      "public_after": "[📝패치]",
+      "verified_patch": true,
+      "verified_at": "2026-11-14T13:55:44.623579+00:00"
+    },
+    "verified_at": "2026-11-14T13:55:51.664694+00:00",
+    "new_post_submission_count": 1,
+    "moderation_scope": "only_new_post_333",
+    "authenticated_session_closed": true,
+    "browser_anonymous": true,
+    "visual_review": {
+      "passed": true,
+      "path": "/home/haeon/Documents/Codex/2026-10-05/default/armbandbot-1.8.2/announcement/public-announcement.jpg",
+      "sha256": "4e81a958c2c1552e6838b8ccaa0f9d38c13bcf879f9fdf9ee47e6ba0e5a905e2",
+      "observed": "Logged-out [패치] 1.8.2, full body and gallery header visible",
+      "browser_tab_id": "1862219796"
+    }
   },
-  "evidence_root": "/home/haeon/Documents/Codex/2026-10-05/default/armbandbot-1.8.2"
+  "evidence_root": "/home/haeon/Documents/Codex/2026-10-05/default/armbandbot-1.8.2",
+  "git_published": {
+    "head": "6602be53effe41ec35a382daf2e379d2a6dd6611",
+    "refs": {
+      "refs/heads/master": "6602be53effe41ec35a382daf2e379d2a6dd6611",
+      "refs/heads/release/1.8.2": "6602be53effe41ec35a382daf2e379d2a6dd6611",
+      "refs/tags/v1.8.2": "41ded2fdd9804422a337f256522135c6af8e8c75",
+      "refs/tags/v1.8.2^{}": "7fba32960ac83a8f2e4a7fb1ecd2498dc4d5ca9f"
+    },
+    "worktree_clean": true,
+    "verified_at": "2026-11-14T13:54:56.614168+00:00",
+    "tag_source": "7fba32960ac83a8f2e4a7fb1ecd2498dc4d5ca9f",
+    "final_record_commit": "Resolve branch tip after announcement-record commit; exact final remote SHA is recorded in the external completion.json."
+  }
 }
