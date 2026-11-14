@@ -566,7 +566,10 @@ fun MainApp() {
         val listener = Consumer<Intent> { intent ->
             val targetBotId = intent.getStringExtra("TARGET_BOT_ID")
             val targetAction = intent.getStringExtra("TARGET_ACTION")
-            if (targetBotId != null && targetAction == "OPEN_BLOCK_LOG") {
+            if (targetBotId != null && targetAction == "OPEN_DB") DbDashboardLaunch.request(intent.getIntExtra("TARGET_DB_TAB", 1))
+            if (targetBotId != null && (targetAction == "OPEN_BLOCK_LOG" || targetAction == "OPEN_DB")) {
+                // Consume the extras so a configuration change does not reopen the same target.
+                intent.removeExtra("TARGET_ACTION")
                 currentBotId = targetBotId
                 currentScreen = "SETTINGS"
                 openBlockLogTrigger = true

@@ -152,7 +152,7 @@ internal fun RepeatSpamSettingsCard(p: SharedPreferences, colors: BotColorScheme
             color = colors.subText, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 8.dp))
 
         FilterActionSettingsSection(p, REPEAT_ACTION_PREFIX, "유사 내용 반복 감지", colors, contentActive, customDefault = true,
-            initialMode = repeatCustomProcessMode(p), onChanged = { refresh() }, editorTransform = { repeatSpamChanged() })
+            initialMode = repeatCustomProcessMode(p), onChanged = { refresh() })
         Text(when (action.mode) {
                 "HOLD" -> "보류는 글을 그대로 두고 기록만 남깁니다. 같은 글이 다른 필터에도 걸리면 그 필터의 처리 방식을 따릅니다. 기준을 처음 정할 때 보류로 결과를 먼저 확인해 보세요."
                 "BLOCK" -> "첫 글을 포함해 반복된 글마다 차단을 요청합니다. 처음에는 보류로 결과를 확인한 뒤 바꾸는 것을 권장합니다."

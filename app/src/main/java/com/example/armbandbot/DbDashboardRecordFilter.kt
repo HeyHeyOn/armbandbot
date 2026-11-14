@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.heyheyon.armbandbot.ui.BotColorScheme
 import com.heyheyon.armbandbot.ui.LocalIsDarkMode
 import com.heyheyon.armbandbot.ui.botColors
@@ -44,6 +45,31 @@ internal class DashboardRecordFilterUiState(initialScope: DashboardRecordScope) 
 internal fun selectedDashboardScope(ids: Set<String>): DashboardRecordScope =
     if (ids.size == 1) DashboardRecordScope.Exact(ids.single()) else DashboardRecordScope.Selected(ids.toSet())
 
+/** 331: "전체" toggles between all and none. An explicit item choice stays explicit (it excludes future galleries/DBs). */
+internal fun toggleAllRecordGalleries(draft: Set<String>?): Set<String>? = if (draft == null) emptySet() else null
+
+internal fun toggleRecordGallery(draft: Set<String>?, id: String, inventory: Set<String>): Set<String>? {
+    val current = draft ?: inventory
+    return if (id in current) current - id else current + id
+}
+
+internal fun toggleAllRecordScopes(draft: DashboardRecordScope): DashboardRecordScope =
+    if (draft == DashboardRecordScope.All) DashboardRecordScope.Selected(emptySet()) else DashboardRecordScope.All
+
+internal fun toggleRecordScope(draft: DashboardRecordScope, id: String, inventory: Set<String>): DashboardRecordScope {
+    val current = when (draft) {
+        DashboardRecordScope.All -> inventory
+        is DashboardRecordScope.Exact -> setOf(draft.scopeId)
+        is DashboardRecordScope.Selected -> draft.scopeIds
+    }
+    val next = if (id in current) current - id else current + id
+    return selectedDashboardScope(next)
+}
+
+/** Nothing selected would show an empty list, so it cannot be applied. */
+internal fun recordFilterApplicable(gallery: Set<String>?, scope: DashboardRecordScope): Boolean =
+    gallery?.isEmpty() != true && (scope as? DashboardRecordScope.Selected)?.scopeIds?.isEmpty() != true
+
 @Composable
 internal fun DashboardRecordFilterDialog(
     gallery: Set<String>?,
@@ -66,31 +92,28 @@ internal fun DashboardRecordFilterDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("갤러리", color = colors.text)
-                RecordFilterCheckbox("전체 갤러리", "record-filter-gallery-ALL", draftGallery == null, colors) { draftGallery = null }
+                RecordFilterCheckbox("전체 갤러리", "record-filter-gallery-ALL", draftGallery == null, colors) { draftGallery = toggleAllRecordGalleries(draftGallery) }
                 galleryInventory.sorted().forEach { id ->
                     RecordFilterCheckbox(id, "record-filter-gallery-$id", draftGallery?.contains(id) ?: true, colors) {
-                        val current = draftGallery ?: galleryInventory
-                        draftGallery = if (id in current) current - id else current + id
+                        draftGallery = toggleRecordGallery(draftGallery, id, galleryInventory)
                     }
                 }
                 Text("DB", color = colors.text)
                 if (scopeEditable) {
-                    RecordFilterCheckbox("전체", "record-filter-scope-ALL", draftScope == DashboardRecordScope.All, colors) { draftScope = DashboardRecordScope.All }
+                    RecordFilterCheckbox("전체", "record-filter-scope-ALL", draftScope == DashboardRecordScope.All, colors) { draftScope = toggleAllRecordScopes(draftScope) }
                     options.forEach { option ->
                         val id = (option.scope as? DashboardRecordScope.Exact)?.scopeId ?: return@forEach
                         RecordFilterCheckbox(option.label, "record-filter-scope-$id", draftScope.includes(id), colors) {
-                            val current = when (val value = draftScope) {
-                                DashboardRecordScope.All -> scopeInventory
-                                is DashboardRecordScope.Exact -> setOf(value.scopeId)
-                                is DashboardRecordScope.Selected -> value.scopeIds
-                            }
-                            draftScope = selectedDashboardScope(if (id in current) current - id else current + id)
+                            draftScope = toggleRecordScope(draftScope, id, scopeInventory)
                         }
                     }
                 } else Text(dashboardRecordFilterSummary(null, scope, options).orEmpty(), color = colors.text)
+                if (!recordFilterApplicable(draftGallery, if (scopeEditable) draftScope else scope)) {
+                    Text("갤러리와 DB를 하나 이상 선택해 주세요.", color = colors.warningRed, fontSize = 13.sp, modifier = Modifier.testTag("record-filter-empty"))
+                }
             }
         },
-        confirmButton = { TextButton(modifier = Modifier.testTag("record-filter-apply"), colors = ButtonDefaults.textButtonColors(contentColor = colors.iconTint), onClick = { onApply(draftGallery?.toSet(), if (scopeEditable) draftScope else scope) }) { Text("적용") } },
+        confirmButton = { TextButton(modifier = Modifier.testTag("record-filter-apply"), enabled = recordFilterApplicable(draftGallery, if (scopeEditable) draftScope else scope), colors = ButtonDefaults.textButtonColors(contentColor = colors.iconTint), onClick = { onApply(draftGallery?.toSet(), if (scopeEditable) draftScope else scope) }) { Text("적용") } },
         dismissButton = { TextButton(modifier = Modifier.testTag("record-filter-cancel"), colors = ButtonDefaults.textButtonColors(contentColor = colors.subText), onClick = onDismiss) { Text("취소") } },
     )
 }

@@ -132,7 +132,7 @@ private fun DbDashboardScreen(
     val warningRed = if (isDarkMode) Color(0xFFEF5350) else Color(0xFFD32F2F)
     val searchMatchAccent = if (isDarkMode) Color(0xFF90CAF9) else PastelNavy
 
-    var tabIndex by remember { mutableStateOf(0) }
+    var tabIndex by remember { mutableStateOf(DbDashboardLaunch.consumeTab()) }
     var selectedBlockType by remember { mutableStateOf("ALL") }
 
     var sortField by remember {
@@ -148,13 +148,8 @@ private fun DbDashboardScreen(
     var debouncedSearchGeneration by remember { mutableIntStateOf(0) }
     var dashboardDataEpoch by remember { mutableIntStateOf(0) }
     var isClearingDb by remember { mutableStateOf(false) }
-    var activeSearchScopes by remember {
-        mutableStateOf(
-            decodeDashboardSearchScopes(
-                masterPref.getStringSet("db_search_scopes", null)?.toSet()
-            )
-        )
-    }
+    // 331: the search scope is a per-visit choice; every new visit starts from all scopes.
+    var activeSearchScopes by remember { mutableStateOf(ALL_DASHBOARD_SEARCH_MATCH_CODES) }
     var showSearchScopeDialog by remember { mutableStateOf(false) }
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -667,9 +662,6 @@ private fun DbDashboardScreen(
                     generalLimit = 100
                     blockLimit = 100
                     holdLimit = 100
-                    masterPref.edit()
-                        .putStringSet("db_search_scopes", encodeDashboardSearchScopes(scopes))
-                        .apply()
                     showSearchScopeDialog = false
                 }
             },

@@ -59,7 +59,7 @@ internal fun PostingRateSettingsCard(p: SharedPreferences, colors: BotColorSchem
         Text("깡계는 깡계 필터의 판정 기준을 따릅니다. 같은 표시 IP여도 다른 사람일 수 있습니다.",
             color = colors.subText, fontSize = 12.sp, modifier = Modifier.padding(8.dp))
         FilterActionSettingsSection(p, RATE_ACTION_PREFIX, "연속 작성 감지", colors, active, customDefault = true,
-            initialMode = postingRateCustomMode(p), onChanged = { refresh() }, editorTransform = { repeatSpamChanged() })
+            initialMode = postingRateCustomMode(p), onChanged = { refresh() })
         Text("처음에는 보류로 결과를 확인해 보세요. 기준을 바꾸면 모아 둔 감지 기록을 새로 시작합니다.",
             color = colors.subText, fontSize = 12.sp, modifier = Modifier.padding(8.dp))
     }

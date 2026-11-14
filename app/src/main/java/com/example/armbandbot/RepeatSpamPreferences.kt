@@ -55,11 +55,13 @@ internal fun repeatSpamSettings(p: SharedPreferences) = RepeatSpamSettings(
     contentEnabled = p.getBoolean(REPEAT_CONTENT_ENABLED_KEY, true), postingRate = postingRateSettings(p),
 ).bounded()
 
-internal fun repeatSpamPolicyRevision(p: SharedPreferences): String = policyHash(listOf(
-    repeatSpamSettings(p).toString(), p.getLong(REPEAT_REVISION_KEY, 0).toString(),
-    repeatActionView(p).toString(), postingRateActionView(p).toString(),
-    p.getString(RATE_REASON_KEY, "").orEmpty(), p.getString(REPEAT_REASON_KEY, "").orEmpty(),
-    p.getString("target_urls", "").orEmpty(), userFilterPolicyRevision(p),
+/** [includeActions] = false leaves out how matches are handled; see [userFilterPolicyRevision]. */
+internal fun repeatSpamPolicyRevision(p: SharedPreferences, includeActions: Boolean = true): String = policyHash(listOf(
+    repeatSpamSettings(p).let { if (includeActions) it else it.copy(observeOnly = false, postingRate = it.postingRate.copy(observeOnly = false)) }.toString(),
+    p.getLong(REPEAT_REVISION_KEY, 0).toString(),
+    if (includeActions) repeatActionView(p).toString() else "", if (includeActions) postingRateActionView(p).toString() else "",
+    if (includeActions) p.getString(RATE_REASON_KEY, "").orEmpty() else "", if (includeActions) p.getString(REPEAT_REASON_KEY, "").orEmpty() else "",
+    p.getString("target_urls", "").orEmpty(), userFilterPolicyRevision(p, includeActions),
     effectiveRemoteLists(p)?.revision.orEmpty(), p.getString("kkang_detection_mode", "separate").orEmpty(),
     p.getInt("kkang_post_min", 5).toString(), p.getInt("kkang_comment_min", 10).toString(),
     p.getInt("kkang_total_min", 15).toString(),

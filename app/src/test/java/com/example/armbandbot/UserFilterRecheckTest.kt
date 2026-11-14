@@ -18,20 +18,33 @@ class UserFilterRecheckTest {
         state.mark(key); state.update(revision(p)); assertFalse(state.needs(key))
     }
 
-    @Test fun switchesWhitelistExemptionsAndActionChangesInvalidateExistingScans() {
+    @Test fun switchesWhitelistAndExemptionsInvalidateExistingScans() {
         val p = MemoryPreferences()
         val changes: List<() -> Unit> = listOf(
             { p.edit().putBoolean("is_user_filter_mode", true).commit(); Unit },
             { persistOrderedMultilineText(p, "user_whitelist", "protected"); Unit },
             { persistOrderedMultilineText(p, "user_whitelist", ""); Unit },
             { persistOrderedMultilineText(p, "block_exempt_post_numbers", "100"); Unit },
-            { p.edit().putString("block_process_mode", "HOLD").commit(); Unit },
-            { p.edit().putString("block_process_mode", "DELETE").commit(); Unit },
-            { p.edit().putBoolean("user_use_custom_action_config", true).commit(); Unit },
-            { p.edit().putString("user_block_process_mode", "DELETE").commit(); Unit },
             { p.edit().putBoolean("is_user_filter_mode", false).commit(); Unit },
         )
         changes.forEach { change -> val before = revision(p); change(); assertNotEquals(before, revision(p)) }
+    }
+
+    /** 331: switching 보류 -> 삭제/차단 applies to new posts; already checked posts are not handled again. */
+    @Test fun actionOnlyChangesDoNotRecheckExistingPosts() {
+        val p = MemoryPreferences(); val state = AutomationRecheckState()
+        state.update(revision(p)); state.mark(key)
+        val changes: List<() -> Unit> = listOf(
+            { p.edit().putString("block_process_mode", "HOLD").commit(); Unit },
+            { p.edit().putString("block_process_mode", "DELETE").commit(); Unit },
+            { p.edit().putInt("block_duration_hours", 744).commit(); Unit },
+            { p.edit().putString("block_reason_text", "도배").commit(); Unit },
+            { p.edit().putBoolean("user_use_custom_action_config", true).commit(); Unit },
+            { p.edit().putString("user_block_process_mode", "DELETE").commit(); Unit },
+        )
+        changes.forEach { change -> val before = revision(p); change(); assertEquals(before, revision(p)) }
+        state.update(revision(p)); assertFalse(state.needs(key))
+        assertNotEquals(userFilterPolicyRevision(MemoryPreferences()), userFilterPolicyRevision(p))
     }
 
     @Test fun equivalentListsAndRuntimeMetadataDoNotCauseRepeatedRechecks() {

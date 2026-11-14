@@ -50,6 +50,7 @@ internal val EXPORTABLE_BOOLEAN_KEYS = listOf(
 ) + REMOTE_CHANNEL_EXPORT_BOOLEAN_KEYS
 
 internal val EXPORTABLE_INT_KEYS = listOf(
+    "gallery_setting_mobile_time_minutes", "gallery_setting_mobile_ips_time_minutes",
     RECOMMEND_GUARD_SECONDS, RECOMMEND_GUARD_COUNT,
     RATE_IP_SECONDS_KEY, RATE_IP_COUNT_KEY, RATE_UID_SECONDS_KEY, RATE_UID_COUNT_KEY, RATE_DURATION_KEY,
     REPEAT_WINDOW_KEY, REPEAT_COUNT_KEY, REPEAT_SIMILARITY_KEY, REPEAT_MIN_LENGTH_KEY, REPEAT_DURATION_KEY,
@@ -293,6 +294,8 @@ internal fun defaultStringValue(key: String): String? = when (key) {
 }
 
 internal fun defaultIntValue(key: String): Int = when (key) {
+    "gallery_setting_mobile_time_minutes" -> 720
+    "gallery_setting_mobile_ips_time_minutes" -> 1440
     RATE_IP_SECONDS_KEY, RATE_UID_SECONDS_KEY -> 60
     RATE_IP_COUNT_KEY -> 10
     RATE_UID_COUNT_KEY -> 5

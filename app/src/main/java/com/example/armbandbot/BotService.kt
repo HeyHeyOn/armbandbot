@@ -81,6 +81,30 @@ internal fun cycleDelayAfterScheduleOutcome(
     plannedDelayMillis: Long,
 ): Long? = if (outcome == ScheduleCycleOutcome.PAUSED_BY_SCHEDULE) null else plannedDelayMillis
 
+/** 331: the notification says which post and which rule (e.g. the matched keyword) caused the action. */
+internal fun blockNotificationText(summary: String, target: String, detailedReason: String): String {
+    val reason = detailedReason.trim().replace(Regex("\\s+"), " ").let { if (it.length > 120) it.take(119) + "…" else it }
+    return buildString {
+        append(summary)
+        if (target.isNotBlank()) append("\n").append(target.trim())
+        if (reason.isNotBlank()) append("\n사유: ").append(reason)
+    }
+}
+
+/** DB tab opened by a moderation notification: 보류 기록 for holds, 차단 상세 기록 otherwise. */
+internal fun notificationDbTab(title: String): Int = if (title.contains("보류")) 2 else 1
+
+internal const val NO_PERMISSION_REVALIDATE_DELAY_MS = 3_000L
+internal const val UNVERIFIED_MAX_DELAY_MS = 10 * 60_000L
+
+/** Unrecognised list responses wait longer each consecutive cycle (x2, up to 10 minutes) instead of stopping the bot. */
+internal fun unverifiedCycleDelay(plannedDelayMillis: Long, consecutiveUnverified: Int): Long {
+    if (consecutiveUnverified <= 0) return plannedDelayMillis
+    val base = plannedDelayMillis.coerceAtLeast(1_000L)
+    val factor = 1L shl (consecutiveUnverified - 1).coerceAtMost(10)
+    return (base * factor).coerceAtMost(maxOf(UNVERIFIED_MAX_DELAY_MS, plannedDelayMillis))
+}
+
 class BotService : Service() {
     private data class RecommendationPageSample(val cookie: String, val at: Long, val rows: List<RecommendationRow>,
         val result: PageProcessResult, val spacing: BotRequestSpacing? = RuntimeRequestGate.requireCurrent().spacing)
@@ -623,7 +647,7 @@ class BotService : Service() {
         sendLog("[$category] $message", botId)
     }
 
-    private fun sendBlockNotification(botId: String, botName: String, title: String, message: String) {
+    private fun sendBlockNotification(botId: String, botName: String, title: String, message: String, dbTab: Int? = null) {
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channelId = "block_noti_channel"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -633,13 +657,17 @@ class BotService : Service() {
         val clickIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra("TARGET_BOT_ID", botId)
-            putExtra("TARGET_ACTION", "OPEN_BLOCK_LOG")
+            if (dbTab != null) {
+                putExtra("TARGET_ACTION", "OPEN_DB")
+                putExtra("TARGET_DB_TAB", dbTab)
+            } else putExtra("TARGET_ACTION", "OPEN_BLOCK_LOG")
         }
         val pendingIntent = PendingIntent.getActivity(this, botId.hashCode(), clickIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
             .setContentTitle("[$botName] $title")
-            .setContentText(message)
+            .setContentText(message.lineSequence().first())
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .build()
@@ -1076,95 +1104,13 @@ class BotService : Service() {
         return SearchNavigation(currentPageUrl, currentSearchPos, nextPageUrl, nextSearchChunkUrl)
     }
 
-    private fun isSearchPageUrl(url: String): Boolean {
-        if (url.isBlank()) return false
-        val lowered = url.lowercase()
-        return lowered.contains("s_type=") || lowered.contains("s_keyword=") || lowered.contains("search_pos=")
-    }
-
-    private fun isConfirmedLoginPage(document: org.jsoup.nodes.Document, requestedUrl: String? = null): Boolean {
-        val location = document.location().lowercase()
-        val requested = requestedUrl.orEmpty().lowercase()
-        val bodyText = document.body()?.text().orEmpty().replace(Regex("\\s+"), " ")
-        val loginFormExists = document.select("form[action*=login], input[name=user_id], input[name=pw], input[type=password]").isNotEmpty()
-        val explicitLoginPhrases = listOf(
-            "로그인이 필요합니다",
-            "로그인 후 이용",
-            "회원 로그인",
-            "디시인사이드 로그인"
-        )
-        if (DcLoginHeuristics.isPasswordChangeCampaign(bodyText)) return false
-        val explicitLoginText = explicitLoginPhrases.any { bodyText.contains(it, ignoreCase = true) }
-        val isLoginUrl = location.contains("/login") || location.contains("msign.dcinside.com/login")
-        val requestedSearchPage = isSearchPageUrl(requested)
-
-        return if (requestedSearchPage) {
-            isLoginUrl || loginFormExists || explicitLoginText
-        } else {
-            val loginIndicators = listOf("???", "login", "???", "????", "디시인사이드 로그인")
-            isLoginUrl || loginFormExists || explicitLoginText || loginIndicators.count { bodyText.contains(it, ignoreCase = true) } >= 2
-        }
-    }
-
-    private fun evaluateManagerPermission(document: org.jsoup.nodes.Document, requestedUrl: String? = null): ManagerPermissionStatus {
-        val location = document.location().lowercase()
-        val requested = requestedUrl.orEmpty().lowercase()
-        val bodyText = document.body()?.text().orEmpty()
-        val normalizedBodyText = bodyText.replace(Regex("\\s+"), " ")
-        val isSearchPage = isSearchPageUrl(location) || isSearchPageUrl(requested)
-
-        val managerSelectors = listOf(
-            "a[onclick*=listSearchHead(999)]",
-            "a[href*=manager]",
-            "a[href*=minor_manager]",
-            "button[onclick*=manager]",
-            "form[action*=manager]",
-            ".btn_admin",
-            ".useradmin"
-        )
-        val managerEvidence = managerSelectors.any { selector ->
-            document.select(selector).any { element ->
-                val text = element.text().trim()
-                text.contains("매니저") ||
-                    text.contains("관리") ||
-                    element.attr("href").contains("manager", ignoreCase = true) ||
-                    element.attr("onclick").contains("manager", ignoreCase = true) ||
-                    element.attr("action").contains("manager", ignoreCase = true)
-            }
-        }
-        val ciTokenExists = document.select("input[name=ci_t]").attr("value").isNotBlank()
-
-        if (managerEvidence || ciTokenExists) {
-            return ManagerPermissionStatus.CONFIRMED
-        }
-
-        val explicitNoPermissionPhrases = listOf(
-            "관리자 권한이 없습니다",
-            "매니저 권한이 없습니다",
-            "권한이 없습니다",
-            "접근 권한이 없습니다",
-            "잘못된 접근입니다",
-            "권한이 없는",
-            "매니저만",
-            "관리자만"
-        )
-        if (explicitNoPermissionPhrases.any { normalizedBodyText.contains(it) }) {
-            return ManagerPermissionStatus.NO_PERMISSION
-        }
-
-        if (isConfirmedLoginPage(document, requestedUrl)) {
-            return ManagerPermissionStatus.LOGIN_REQUIRED
-        }
-
-        val hasPostRows = document.select(".ub-content").isNotEmpty()
-        val hasSearchMarkers = document.select("input[name=search_pos], .bottom_paging_box, .sch_result, .sch_no_result").isNotEmpty() ||
-            location.contains("s_keyword=") || location.contains("search_pos=") || requested.contains("s_keyword=") || requested.contains("search_pos=")
-
-        return if (hasPostRows || hasSearchMarkers || isSearchPage) {
-            ManagerPermissionStatus.AMBIGUOUS
-        } else {
-            ManagerPermissionStatus.NO_PERMISSION
-        }
+    /** Sanitized page facts for the log: no cookies, query values or body text. */
+    private fun describeUnverifiedPage(document: org.jsoup.nodes.Document): String {
+        val location = runCatching { java.net.URI(document.location()) }.getOrNull()
+        val page = location?.let { "${it.host.orEmpty()}${it.path.orEmpty()}" }.orEmpty().ifBlank { "알 수 없음" }
+        val bodyLength = document.body()?.text()?.length ?: 0
+        val title = document.title().take(40).ifBlank { "없음" }
+        return "주소=$page / 제목=$title / 본문 ${bodyLength}자 / 글 행 ${document.select(".ub-content").size}개"
     }
     private fun buildSnapshotUrl(gallType: String, gallId: String, postNum: String): String {
         return when (gallType) {
@@ -1472,6 +1418,7 @@ class BotService : Service() {
                 runRecommendationMonitor(botId, botPref, cookie)
             }
         }
+        var consecutiveUnverifiedCycles = 0
         try {
         while (isActive) {
             awaitActiveSchedule(botId, botPref)
@@ -1508,7 +1455,7 @@ class BotService : Service() {
 
             fun notifyIfEnabled(type: String, title: String, content: String) {
                 if (isNotiMaster && notiSettings[type] == true) {
-                    sendBlockNotification(botId, botName, title, content)
+                    sendBlockNotification(botId, botName, title, content, dbTab = notificationDbTab(title))
                 }
             }
 
@@ -1596,6 +1543,7 @@ class BotService : Service() {
             val cycleMaxMs = config.cycleMaxMs
 
             var completedAllTargets = true
+            var unverifiedCycle = false
             var scheduleCycleOutcome = ScheduleCycleOutcome.COMPLETED
             for ((urlIndex, rawUrl) in urlList.withIndex()) {
                 if (!isActive) {
@@ -1665,8 +1613,13 @@ class BotService : Service() {
                             .putBoolean("session_webview_fallback_pending", false)
                             .putString("session_recovery_reason", "매니저 권한 없음")
                             .apply()
-                        sendLog("[권한 없음] 매니저 권한이 없어 작업을 중단합니다.", botId)
+                        sendLog("[권한 없음] 다시 확인해도 매니저 권한이 없다는 응답이 와서 작업을 중단합니다.", botId)
                         return
+                    }
+                    UrlProcessOutcome.UNVERIFIED -> {
+                        completedAllTargets = false
+                        unverifiedCycle = true
+                        break
                     }
                 }
 
@@ -1689,10 +1642,16 @@ class BotService : Service() {
             GlobalBotState.saveDb(this@BotService)
             cleanupRuntimeState(botId)
             maybeLogRuntimeHealth(botId)
-            val randomCycleDelay = randomDelay(cycleMinMs, cycleMaxMs)
+            consecutiveUnverifiedCycles = if (unverifiedCycle) consecutiveUnverifiedCycles + 1 else 0
+            val randomCycleDelay = unverifiedCycleDelay(randomDelay(cycleMinMs, cycleMaxMs), consecutiveUnverifiedCycles)
             val cycleDelay = cycleDelayAfterScheduleOutcome(scheduleCycleOutcome, randomCycleDelay)
             if (cycleDelay == null) continue
-            sendLog("[$botName] 사이클 완료! ${String.format("%.1f", cycleDelay / 1000f)}초 대기.", botId)
+            if (unverifiedCycle) {
+                sendLog("[확인 실패] 목록 응답을 확인하지 못해 이번 사이클은 삭제·차단 없이 넘어갑니다 (연속 ${consecutiveUnverifiedCycles}회). " +
+                    "${String.format(Locale.US, "%.1f", cycleDelay / 1000f)}초 뒤 다시 확인합니다.", botId)
+            } else {
+                sendLog("[$botName] 사이클 완료! ${String.format("%.1f", cycleDelay / 1000f)}초 대기.", botId)
+            }
             delay(cycleDelay)
         }
         } finally {
@@ -1750,7 +1709,11 @@ class BotService : Service() {
         if (config.isDebugMode) {
             sendLog("[디버그][페이지] 매니저 권한 상태: ${managerPermissionStatus.logLabel}", botId)
         }
-        if (managerPermissionStatus == ManagerPermissionStatus.LOGIN_REQUIRED || managerPermissionStatus == ManagerPermissionStatus.NO_PERMISSION) {
+        if (managerPermissionStatus == ManagerPermissionStatus.UNVERIFIED) {
+            sendLog("[확인 실패] 목록 응답에서 관리 권한을 확인하지 못했습니다 / ${describeUnverifiedPage(document)}", botId)
+        }
+        if (managerPermissionStatus == ManagerPermissionStatus.LOGIN_REQUIRED || managerPermissionStatus == ManagerPermissionStatus.NO_PERMISSION ||
+            managerPermissionStatus == ManagerPermissionStatus.UNVERIFIED) {
             return PageProcessResult("", true, "", managerPermissionStatus = managerPermissionStatus)
         }
 
@@ -1991,7 +1954,8 @@ class BotService : Service() {
     private suspend fun revalidateSearchLoginRequirement(
         botId: String,
         cookie: String,
-        stableListUrl: String
+        stableListUrl: String,
+        trigger: String = "\uAC80\uC0C9 \uD398\uC774\uC9C0 \uB85C\uADF8\uC778 \uD544\uC694 \uD310\uC815"
     ): ManagerPermissionStatus {
         return try {
             val verifyUrl = if (stableListUrl.contains("page=")) stableListUrl else "$stableListUrl&page=1"
@@ -2001,7 +1965,7 @@ class BotService : Service() {
                 .header("Cookie", cookie)
                 .gatedGet()
             val verifyStatus = evaluateManagerPermission(verifyDocument, verifyUrl)
-            sendLog("[\uC778\uC99D \uC7AC\uAC80\uC99D] \uAC80\uC0C9 \uD398\uC774\uC9C0 \uB85C\uADF8\uC778 \uD544\uC694 \uD310\uC815 ? \uC77C\uBC18 \uBAA9\uB85D \uD655\uC778 \uACB0\uACFC: ${verifyStatus.logLabel}", botId)
+            sendLog("[\uC778\uC99D \uC7AC\uAC80\uC99D] $trigger ? \uC77C\uBC18 \uBAA9\uB85D \uD655\uC778 \uACB0\uACFC: ${verifyStatus.logLabel}", botId)
             verifyStatus
         } catch (paused: SchedulePausedException) {
             throw paused
@@ -2009,7 +1973,7 @@ class BotService : Service() {
             throw cancelled
         } catch (e: Exception) {
             sendLog("[\uC778\uC99D \uC7AC\uAC80\uC99D] \uC77C\uBC18 \uBAA9\uB85D \uD655\uC778 \uC2E4\uD328: ${e.message ?: "\uC54C \uC218 \uC5C6\uB294 \uC624\uB958"}", botId)
-            ManagerPermissionStatus.AMBIGUOUS
+            ManagerPermissionStatus.UNVERIFIED
         }
     }
 
@@ -2097,6 +2061,7 @@ class BotService : Service() {
                             when (stableListStatus) {
                                 ManagerPermissionStatus.LOGIN_REQUIRED -> return UrlProcessOutcome.LOGIN_REQUIRED
                                 ManagerPermissionStatus.NO_PERMISSION -> return UrlProcessOutcome.NO_PERMISSION
+                                ManagerPermissionStatus.UNVERIFIED -> return UrlProcessOutcome.UNVERIFIED
                                 ManagerPermissionStatus.AMBIGUOUS, ManagerPermissionStatus.CONFIRMED -> {
                                     activationRecheckComplete = false
                                     sendLog("[인증 예외] 검색 페이지에서만 로그인 필요로 보여 이번 키워드 스캔은 건너뜁니다.", botId)
@@ -2104,7 +2069,16 @@ class BotService : Service() {
                                 }
                             }
                         }
-                        ManagerPermissionStatus.NO_PERMISSION -> return UrlProcessOutcome.NO_PERMISSION
+                        ManagerPermissionStatus.NO_PERMISSION -> {
+                            // Stop only when a fresh request to the plain list repeats the explicit denial.
+                            delay(NO_PERMISSION_REVALIDATE_DELAY_MS)
+                            return when (revalidateSearchLoginRequirement(botId, cookie, stableListUrl, "권한 없음 판정")) {
+                                ManagerPermissionStatus.NO_PERMISSION -> UrlProcessOutcome.NO_PERMISSION
+                                ManagerPermissionStatus.LOGIN_REQUIRED -> UrlProcessOutcome.LOGIN_REQUIRED
+                                else -> UrlProcessOutcome.UNVERIFIED
+                            }
+                        }
+                        ManagerPermissionStatus.UNVERIFIED -> return UrlProcessOutcome.UNVERIFIED
                         ManagerPermissionStatus.AMBIGUOUS, ManagerPermissionStatus.CONFIRMED -> Unit
                     }
 
@@ -4917,9 +4891,9 @@ img.written_dccon{max-width:80px;max-height:80px}
             gallerySettingProxyUse = botPref.getBoolean("gallery_setting_proxy_use", false),
             gallerySettingProxyTimeMinutes = sanitizeAllowedInt(safePrefInt("gallery_setting_proxy_time_minutes", 2880), listOf(60, 360, 1440, 2880), 2880),
             gallerySettingMobileUse = botPref.getBoolean("gallery_setting_mobile_use", false),
-            gallerySettingMobileTimeMinutes = sanitizeAllowedInt(safePrefInt("gallery_setting_mobile_time_minutes", 720), listOf(10, 30, 60, 180, 720), 720),
+            gallerySettingMobileTimeMinutes = galleryMobileRestrictionMinutes(safePrefInt("gallery_setting_mobile_time_minutes", 720)),
             gallerySettingMobileIpsUse = botPref.getBoolean("gallery_setting_mobile_ips_use", false),
-            gallerySettingMobileIpsTimeMinutes = sanitizeAllowedInt(safePrefInt("gallery_setting_mobile_ips_time_minutes", 1440), listOf(180, 360, 720, 1440), 1440),
+            gallerySettingMobileIpsTimeMinutes = galleryMobileIpRangeRestrictionMinutes(safePrefInt("gallery_setting_mobile_ips_time_minutes", 1440)),
             gallerySettingImageBlockUse = botPref.getBoolean("gallery_setting_image_block_use", false),
             gallerySettingImageBlockTimeMinutes = sanitizeAllowedInt(safePrefInt("gallery_setting_image_block_time_minutes", 2880), listOf(60, 360, 1440, 2880), 2880),
             gallerySettingImageBlockProxy = botPref.getBoolean("gallery_setting_image_block_proxy", true),
@@ -5858,7 +5832,7 @@ img.written_dccon{max-width:80px;max-height:80px}
             notifyIfEnabled(
                 presentation.notificationType,
                 processingNotificationTitle,
-                processingNotificationMessage
+                blockNotificationText(processingNotificationMessage, presentation.logMessage, presentation.detailedBlockReason)
             )
 
             if (actionConfig.mode == ModerationActionMode.HOLD) {
@@ -5911,12 +5885,6 @@ img.written_dccon{max-width:80px;max-height:80px}
         )
     }
 
-    private enum class ManagerPermissionStatus(val logLabel: String) {
-        CONFIRMED("\uC788\uC74C"),
-        AMBIGUOUS("\uBD88\uBA85\uD655"),
-        LOGIN_REQUIRED("\uB85C\uADF8\uC778 \uD544\uC694"),
-        NO_PERMISSION("\uC5C6\uC74C")
-    }
 
     private data class PageProcessResult(
         val firstPostNumOfThisPage: String,
@@ -5966,7 +5934,9 @@ img.written_dccon{max-width:80px;max-height:80px}
         INCOMPLETE,
         PAUSED_BY_SCHEDULE,
         LOGIN_REQUIRED,
-        NO_PERMISSION
+        NO_PERMISSION,
+        /** The list response could not be recognised; skip this cycle instead of assuming missing rights. */
+        UNVERIFIED
     }
 
     private data class BlockPresentation(
@@ -6133,7 +6103,7 @@ img.written_dccon{max-width:80px;max-height:80px}
             notifyIfEnabled(
                 presentation.notificationType,
                 processingNotificationTitle,
-                processingNotificationMessage
+                blockNotificationText(processingNotificationMessage, presentation.logMessage, presentation.detailedBlockReason)
             )
 
             if (actionConfig.mode == ModerationActionMode.HOLD) {

@@ -583,8 +583,14 @@ fun BotDetailScreen(botId: String, openBlockLogTrigger: Boolean, onTriggerConsum
             }
         }
 
+        var currentSubScreen by remember { mutableStateOf<String?>(null) }
         LaunchedEffect(openBlockLogTrigger) {
-            if (openBlockLogTrigger) { selectedTabIndex = BOT_TAB_LOG; selectedLogFilters.clear(); selectedLogFilters.add("BLOCK"); persistLogFilters(); onTriggerConsumed() }
+            // Moderation notifications open the DB (331); other alerts keep opening the block log.
+            if (openBlockLogTrigger) {
+                if (DbDashboardLaunch.hasPending()) currentSubScreen = "DB_DASHBOARD"
+                else { selectedTabIndex = BOT_TAB_LOG; selectedLogFilters.clear(); selectedLogFilters.add("BLOCK"); persistLogFilters() }
+                onTriggerConsumed()
+            }
         }
 
         val logMessages = GlobalBotState.logs.getOrPut(botId) { mutableStateListOf() }
@@ -605,7 +611,6 @@ fun BotDetailScreen(botId: String, openBlockLogTrigger: Boolean, onTriggerConsum
             }
         }
 
-        var currentSubScreen by remember { mutableStateOf<String?>(null) }
         BackHandler(enabled = currentSubScreen != null) { currentSubScreen = null }
         BackHandler(enabled = currentSubScreen == null) { onBack() }
 
@@ -632,8 +637,8 @@ fun BotDetailScreen(botId: String, openBlockLogTrigger: Boolean, onTriggerConsum
         val blockDurationOptions = linkedMapOf(1 to "1시간", 6 to "6시간", 24 to "24시간 (1일)", 168 to "168시간 (7일)", 336 to "336시간 (14일)", 744 to "744시간 (31일)")
         val galleryRefreshIntervalOptions = linkedMapOf(5 to "5분", 10 to "10분", 30 to "30분", 60 to "1시간", 180 to "3시간", 360 to "6시간")
         val galleryProxyTimeOptions = linkedMapOf(60 to "1시간", 360 to "6시간", 1440 to "24시간", 2880 to "48시간")
-        val galleryMobileTimeOptions = linkedMapOf(10 to "10분", 30 to "30분", 60 to "1시간", 180 to "3시간", 720 to "12시간")
-        val galleryMobileIpsTimeOptions = linkedMapOf(180 to "3시간", 360 to "6시간", 720 to "12시간", 1440 to "24시간")
+        val galleryMobileTimeOptions = galleryMobileRestrictionTimes
+        val galleryMobileIpsTimeOptions = galleryMobileIpRangeRestrictionTimes
         val galleryImageBlockTimeOptions = linkedMapOf(60 to "1시간", 360 to "6시간", 1440 to "24시간", 2880 to "48시간")
 
         var isGallerySettingRefreshEnabled by remember { mutableStateOf(botPref.getBoolean("gallery_setting_refresh_enabled", false)) }
@@ -656,13 +661,13 @@ fun BotDetailScreen(botId: String, openBlockLogTrigger: Boolean, onTriggerConsum
             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(title, color = textColor, fontWeight = FontWeight.Bold)
                 Box {
-                    OutlinedButton(enabled = enabled, onClick = { gallerySettingDropdownKey = dropdownKey }) {
+                    OutlinedButton(modifier = Modifier.testTag("gallery-time-$dropdownKey"), enabled = enabled, onClick = { gallerySettingDropdownKey = dropdownKey }) {
                         Text(options[value] ?: "${value}분", color = textColor)
                         Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = colors.accent)
                     }
                     DropdownMenu(expanded = gallerySettingDropdownKey == dropdownKey, onDismissRequest = { gallerySettingDropdownKey = null }, modifier = Modifier.background(dialogBgColor)) {
                         options.forEach { (minutes, label) ->
-                            DropdownMenuItem(text = { Text(label, color = textColor) }, onClick = { onSelect(minutes); gallerySettingDropdownKey = null })
+                            DropdownMenuItem(modifier = Modifier.testTag("gallery-time-$dropdownKey-$minutes"), text = { Text(label, color = textColor) }, onClick = { onSelect(minutes); gallerySettingDropdownKey = null })
                         }
                     }
                 }

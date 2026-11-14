@@ -90,13 +90,28 @@ class RepeatSpamSettingsTest {
             {p.edit().putInt(REPEAT_WINDOW_KEY,20).commit();Unit},
             {p.edit().putInt(REPEAT_MIN_LENGTH_KEY,0).commit();Unit},
             {p.edit().putBoolean(REPEAT_ENABLED_KEY,true).commit();Unit},
-            {p.edit().putBoolean(REPEAT_OBSERVE_KEY,true).commit();Unit},
             {persistOrderedMultilineText(p,"nickname_whitelist","보호닉");Unit},
             {persistOrderedMultilineText(p,"user_whitelist","1.2");Unit},
             {persistOrderedMultilineText(p,"block_exempt_post_numbers","10");Unit},
             {p.edit().putString("target_urls","https://gall.dcinside.com/mini/board/lists/?id=other").commit();Unit},
         )
         changes.forEach { change -> val before=automationPolicyRevision(snapshotScanPreferences(p)); change(); assertNotEquals(before,automationPolicyRevision(snapshotScanPreferences(p))) }
+    }
+    @Test fun actionOnlyChangesResetEvidenceButDoNotRecheckOldPosts() {
+        val p=MemoryPreferences(); p.edit().putBoolean(REPEAT_ENABLED_KEY,true).commit()
+        val changes=listOf<()->Unit>(
+            {p.edit().putBoolean(REPEAT_OBSERVE_KEY,true).commit();Unit},
+            {p.edit().putString(REPEAT_PROCESS_MODE_KEY,"BLOCK").commit();Unit},
+            {p.edit().putInt(REPEAT_DURATION_KEY,744).commit();Unit},
+            {p.edit().putString(REPEAT_REASON_KEY,"도배").commit();Unit},
+            {p.edit().putBoolean(REPEAT_CUSTOM_ACTION_KEY,false).commit();Unit},
+        )
+        changes.forEach { change ->
+            val scan=automationPolicyRevision(snapshotScanPreferences(p)); val policy=repeatSpamPolicyRevision(snapshotScanPreferences(p))
+            change()
+            assertEquals(scan,automationPolicyRevision(snapshotScanPreferences(p)))
+            assertNotEquals(policy,repeatSpamPolicyRevision(snapshotScanPreferences(p)))
+        }
     }
     @Test fun offOnBetweenCyclesStillInvalidatesAccumulatedEvidence() {
         val p=MemoryPreferences(); p.edit().putBoolean(REPEAT_ENABLED_KEY,true).commit()

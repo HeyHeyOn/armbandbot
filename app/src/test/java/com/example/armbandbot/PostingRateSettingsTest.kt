@@ -34,11 +34,14 @@ class PostingRateSettingsTest {
         val edits=listOf<Pair<String,Any>>(REPEAT_CONTENT_ENABLED_KEY to false,RATE_ENABLED_KEY to true,RATE_YUDONG_KEY to false,
             RATE_KKANG_KEY to false,RATE_IP_SECONDS_KEY to 91,RATE_UID_SECONDS_KEY to 92,RATE_IP_COUNT_KEY to 20,RATE_UID_COUNT_KEY to 21,
             RATE_MODE_KEY to "DELETE",RATE_CUSTOM_KEY to false,RATE_REASON_KEY to "custom")
+        val actionOnly=setOf(RATE_MODE_KEY,RATE_CUSTOM_KEY,RATE_REASON_KEY)
         for((k,v) in edits) {
             val before=repeatSpamPolicyRevision(snapshotScanPreferences(p));val scan=automationPolicyRevision(snapshotScanPreferences(p))
             p.edit().apply { when(v) { is Boolean->putBoolean(k,v);is Int->putInt(k,v);is String->putString(k,v) } }.commit()
             assertNotEquals(k,before,repeatSpamPolicyRevision(snapshotScanPreferences(p)))
-            assertNotEquals(k,scan,automationPolicyRevision(snapshotScanPreferences(p)))
+            // Handling changes reset evidence but do not re-handle posts that were already checked.
+            if (k in actionOnly) assertEquals(k,scan,automationPolicyRevision(snapshotScanPreferences(p)))
+            else assertNotEquals(k,scan,automationPolicyRevision(snapshotScanPreferences(p)))
         }
     }
 }
