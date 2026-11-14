@@ -1,13 +1,13 @@
 {
   "version": "1.8.2-beta1",
   "versionCode": 200,
-  "status": "beta_deployed_git_pending",
+  "status": "beta_completed",
   "finished_at": "2026-11-14T22:04:51.214861+09:00",
   "source": {
     "base_commit": "5c763b24297ad73e70d953c251685ccb80c815eb",
-    "source_commit": null,
+    "source_commit": "a354036898f5c2935f52d58b6f1bab4f5c7a05bf",
     "branch": "feature/1.8.2-beta1",
-    "working_tree": true,
+    "working_tree": false,
     "manifest": "final-source-manifest.json"
   },
   "artifact": {
@@ -1587,8 +1587,8 @@
   "approval": {
     "required_by": "User instruction item3",
     "received": true,
-    "commit_done": false,
-    "push_done": false,
+    "commit_done": true,
+    "push_done": true,
     "drive_deployment_done": true,
     "formal_release_done": false,
     "announcement_done": false,
@@ -1622,5 +1622,10 @@
       "parent": "1D9_B1pr8qycWJkxuPIVgl1I6nib6ivi9",
       "url": "https://drive.google.com/file/d/1kLZwsSpmMhAb9sPp8Mayfyf7LqM119Gq/view"
     }
-  ]
+  ],
+  "git": {
+    "source_commit": "a354036898f5c2935f52d58b6f1bab4f5c7a05bf",
+    "verified_remote_commit": "a354036898f5c2935f52d58b6f1bab4f5c7a05bf",
+    "branch": "feature/1.8.2-beta1"
+  }
 }
