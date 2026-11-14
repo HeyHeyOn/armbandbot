@@ -1,3 +1,15 @@
+# 1.8.2 정식 릴리즈
+
+- 일시적인 목록 응답 오류를 권한 없음으로 판단해 봇이 멈추던 문제를 수정했습니다.
+- 통피 제한에 7일을 추가하고, 제한 시간 설정이 백업에 포함되도록 수정했습니다.
+- 처리 방식만 바꿨을 때 이미 검사한 글을 다시 검사하지 않도록 조정했습니다.
+- DB 검색 범위는 진입할 때 전체로 시작하고, 기록 필터에서 전체 선택·해제를 지원합니다.
+- 조치 알림에 상세 사유를 표시하고 해당 DB 기록 탭으로 연결합니다.
+- [정식 APK](https://drive.google.com/file/d/1tXF4uhK_3BbyB8ssKGwkkHZnS8BohN1e/view) · [공식 매뉴얼·패치노트](https://docs.google.com/document/d/1AHVTh0MBFlqyCkFmPma0uYkU5k4g-hMTcOMmh6LGeGU) · [처음 사용 가이드](https://docs.google.com/document/d/1aJNupe_DjjzQy0DWMkbSe_p6S0-ilclpN5vbVFMiZvE)
+- 배포·검증 기록: `releases/완장봇_v1.8.2_검증.json`.
+
+---
+
 # 1.8.2-beta1 — 권한 확인·관리 설정·기록 사용성 개선
 
 - 일시적인 빈 화면이나 점검 응답을 권한 없음으로 오인해 봇이 멈추던 경로를 수정했습니다. 확인 실패 시 재시도 간격을 늘리고, 권한 거절은 일반 목록에서 다시 확인합니다.

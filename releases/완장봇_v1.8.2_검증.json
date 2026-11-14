@@ -1,0 +1,2130 @@
+{
+  "version": "1.8.2",
+  "versionCode": 201,
+  "status": "distribution_verified_git_pending",
+  "finished_at": "2026-11-14T22:53:03.735286+09:00",
+  "source": {
+    "source_commit": "7fba32960ac83a8f2e4a7fb1ecd2498dc4d5ca9f",
+    "beta_completion_commit": "297254ec8d46b945e606cfd5f9de990a4be3ab56",
+    "prior_formal": "5c763b24297ad73e70d953c251685ccb80c815eb",
+    "code": 201,
+    "version": "1.8.2"
+  },
+  "artifact": {
+    "path": "/home/haeon/workhub-tasks/live/armbandbot-1.5.4-beta1/releases/완장봇_v1.8.2.apk",
+    "size": 13535394,
+    "sha256": "474ee5f2d263ede0c4fc03232feff2effad88282adbcc40d286f9955ed1eb26a",
+    "signer_sha256": "06fb3453e0f0d73a33dc8676cc118096d2c72e2d8d085635211c5371999deb7f",
+    "version": "1.8.2",
+    "code": 201,
+    "package": "com.heyheyon.armbandbot"
+  },
+  "jvm": {
+    "Debug": {
+      "tests": 841,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "Release": {
+      "tests": 841,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "lint": {
+    "debug": {
+      "Fatal": 0,
+      "Error": 0,
+      "Warning": 52,
+      "Information": 29
+    },
+    "release": {
+      "Fatal": 0,
+      "Error": 0,
+      "Warning": 47,
+      "Information": 29
+    }
+  },
+  "dex": {
+    "invoke_check": "dex-invoke.txt",
+    "capacity": {
+      "apk": "/home/haeon/workhub-tasks/live/armbandbot-1.5.4-beta1/releases/완장봇_v1.8.2.apk",
+      "dex_count": 5,
+      "dex": [
+        {
+          "dex": "classes.dex",
+          "methods": 65466,
+          "method_headroom": 70,
+          "fields": 35009,
+          "field_headroom": 30527,
+          "classes": 17981,
+          "max_parameter_words": 175,
+          "max_words_with_receiver_upper_bound": 176,
+          "invoke_range_word_headroom_upper_bound": 79
+        },
+        {
+          "dex": "classes2.dex",
+          "methods": 15,
+          "method_headroom": 65521,
+          "fields": 0,
+          "field_headroom": 65536,
+          "classes": 14,
+          "max_parameter_words": 0,
+          "max_words_with_receiver_upper_bound": 1,
+          "invoke_range_word_headroom_upper_bound": 254
+        },
+        {
+          "dex": "classes3.dex",
+          "methods": 2145,
+          "method_headroom": 63391,
+          "fields": 547,
+          "field_headroom": 64989,
+          "classes": 175,
+          "max_parameter_words": 10,
+          "max_words_with_receiver_upper_bound": 11,
+          "invoke_range_word_headroom_upper_bound": 244
+        },
+        {
+          "dex": "classes4.dex",
+          "methods": 65343,
+          "method_headroom": 193,
+          "fields": 22900,
+          "field_headroom": 42636,
+          "classes": 8124,
+          "max_parameter_words": 239,
+          "max_words_with_receiver_upper_bound": 240,
+          "invoke_range_word_headroom_upper_bound": 15
+        },
+        {
+          "dex": "classes5.dex",
+          "methods": 14924,
+          "method_headroom": 50612,
+          "fields": 5005,
+          "field_headroom": 60531,
+          "classes": 1791,
+          "max_parameter_words": 22,
+          "max_words_with_receiver_upper_bound": 23,
+          "invoke_range_word_headroom_upper_bound": 232
+        }
+      ],
+      "minimum_method_headroom": 70,
+      "minimum_field_headroom": 30527,
+      "maximum_parameter_words": 239,
+      "maximum_words_with_receiver_upper_bound": 240
+    }
+  },
+  "android_instrumentation": {
+    "24": {
+      "api": "24",
+      "classes": "com.heyheyon.armbandbot.RepeatSpamUiTest,com.heyheyon.armbandbot.RepeatSpamBackupTest,com.heyheyon.armbandbot.UserFilterRecheckAndroidTest,com.heyheyon.armbandbot.BotRestartServiceTest,com.heyheyon.armbandbot.BotRunningStateUiTest,com.heyheyon.armbandbot.BotScheduleServiceWaitingTest,com.heyheyon.armbandbot.BotScheduleAndroidRuntimeTest,com.heyheyon.armbandbot.FilterMasterUiTest,com.heyheyon.armbandbot.AppDatabaseMigration8To9Test,com.heyheyon.armbandbot.AppDatabaseV9DaoTest,com.heyheyon.armbandbot.RepeatSpamPolicyAndroidTest,com.heyheyon.armbandbot.AllPostsRecheckAndroidTest,com.heyheyon.armbandbot.AllPostsRecheckUiTest,com.heyheyon.armbandbot.RecommendationGuardAndroidTest,com.heyheyon.armbandbot.RecommendationGuardUiTest,com.heyheyon.armbandbot.PostingRateUiTest,com.heyheyon.armbandbot.DbDashboardLoaderUiTest,com.heyheyon.armbandbot.DbMultiSelectionUiTest,com.heyheyon.armbandbot.DbDashboardRecordFilterUiTest,com.heyheyon.armbandbot.DashboardHistoryMultiFilterUiTest,com.heyheyon.armbandbot.RecordFilterToggleAllUiTest,com.heyheyon.armbandbot.GalleryRestrictionTimesAndroidTest",
+      "passed": true,
+      "declared": 69,
+      "completed": 69,
+      "skipped": 0,
+      "failed": 0,
+      "require_all_tests": true,
+      "width": 432,
+      "font": "1.0",
+      "artifact": "/home/haeon/workhub-tasks/live/armbandbot-1.5.4-beta1/app/build/outputs/apk/debug/app-debug.apk",
+      "sha256": "0b59e7c5468f151d8a4ae2d02513e46e0e24cb08f4090f0e023588bf2426a451"
+    },
+    "35": {
+      "api": "35",
+      "classes": "com.heyheyon.armbandbot.RepeatSpamUiTest,com.heyheyon.armbandbot.RepeatSpamBackupTest,com.heyheyon.armbandbot.UserFilterRecheckAndroidTest,com.heyheyon.armbandbot.BotRestartServiceTest,com.heyheyon.armbandbot.BotRunningStateUiTest,com.heyheyon.armbandbot.BotScheduleServiceWaitingTest,com.heyheyon.armbandbot.BotScheduleAndroidRuntimeTest,com.heyheyon.armbandbot.FilterMasterUiTest,com.heyheyon.armbandbot.AppDatabaseMigration8To9Test,com.heyheyon.armbandbot.AppDatabaseV9DaoTest,com.heyheyon.armbandbot.RepeatSpamPolicyAndroidTest,com.heyheyon.armbandbot.AllPostsRecheckAndroidTest,com.heyheyon.armbandbot.AllPostsRecheckUiTest,com.heyheyon.armbandbot.RecommendationGuardAndroidTest,com.heyheyon.armbandbot.RecommendationGuardUiTest,com.heyheyon.armbandbot.PostingRateUiTest,com.heyheyon.armbandbot.DbDashboardLoaderUiTest,com.heyheyon.armbandbot.DbMultiSelectionUiTest,com.heyheyon.armbandbot.DbDashboardRecordFilterUiTest,com.heyheyon.armbandbot.DashboardHistoryMultiFilterUiTest,com.heyheyon.armbandbot.RecordFilterToggleAllUiTest,com.heyheyon.armbandbot.GalleryRestrictionTimesAndroidTest",
+      "passed": true,
+      "declared": 71,
+      "completed": 71,
+      "skipped": 0,
+      "failed": 0,
+      "require_all_tests": true,
+      "width": 432,
+      "font": "1.0",
+      "artifact": "/home/haeon/workhub-tasks/live/armbandbot-1.5.4-beta1/app/build/outputs/apk/debug/app-debug.apk",
+      "sha256": "0b59e7c5468f151d8a4ae2d02513e46e0e24cb08f4090f0e023588bf2426a451"
+    }
+  },
+  "exact_signed_updates": {
+    "24": {
+      "api": "24",
+      "apk_sha256": "474ee5f2d263ede0c4fc03232feff2effad88282adbcc40d286f9955ed1eb26a",
+      "previous": "releases/완장봇_v1.8.1.apk",
+      "checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_formal182_version",
+        "both_bots_preserved",
+        "existing_guard_enabled_and_criteria_retained",
+        "other_bot_default_retained",
+        "existing_guard_can_disable",
+        "enabled_from_detail",
+        "criteria_saved",
+        "cancel_preserves_criteria",
+        "retained_after_reentry",
+        "other_bot_remains_default",
+        "disabled_keeps_criteria",
+        "enabled_and_criteria_survive_restart",
+        "existing_recheck_options_preserved",
+        "repeat_spam_existing_minimum_preserved",
+        "beta_rate_and_criteria_preserved",
+        "beta_content_disabled_preserved",
+        "content_help_updated_dark",
+        "rate_enabled_dark",
+        "rate_seconds_saved_dark",
+        "rate_count_saved_dark",
+        "rate_cancel_preserves_dark",
+        "rate_help_updated_dark",
+        "content_help_updated_light",
+        "rate_enabled_light",
+        "rate_seconds_saved_light",
+        "rate_count_saved_light",
+        "rate_cancel_preserves_light",
+        "rate_help_updated_light",
+        "gallery_setting_mobile_time_minutes_seven_days_saved_light",
+        "gallery_setting_mobile_ips_time_minutes_seven_days_saved_light",
+        "gallery_setting_mobile_time_minutes_seven_days_saved_dark",
+        "gallery_setting_mobile_ips_time_minutes_seven_days_saved_dark",
+        "gallery_seven_days_survive_restart",
+        "rate_restart_persistence",
+        "other_bot_rate_unchanged",
+        "scan_limits_and_delays_preserved",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "screenshots": [
+        {
+          "name": "before-upgrade",
+          "sha256": "68de04614765c417401471cf60a4ddbb8c957adc905ee48f19abe7e54f81f65c",
+          "text": [
+            "완장봇",
+            "버전 1.8.1",
+            "봇 2개 · 실행 중 0개",
+            "R",
+            "Restart A",
+            "중지됨",
+            "R",
+            "Restart B",
+            "중지됨",
+            "불러오기",
+            "DB 기록",
+            "봇 추가"
+          ]
+        },
+        {
+          "name": "after-upgrade",
+          "sha256": "ffebc440663c87f5f477502ef0c25e9e183c57e6d601ee63cdfb00fa334eb80c",
+          "text": [
+            "완장봇",
+            "버전 1.8.2",
+            "봇 2개 · 실행 중 0개",
+            "R",
+            "Restart A",
+            "중지됨",
+            "R",
+            "Restart B",
+            "중지됨",
+            "불러오기",
+            "DB 기록",
+            "봇 추가"
+          ]
+        },
+        {
+          "name": "recommend-retained-light",
+          "sha256": "1aff63de8a3c76270181af30ed208fd62ba8dc89b593ff4985b594a02d6b80d0",
+          "text": [
+            "추천수 조작 방지",
+            "추천수 조작 방지",
+            "추천 급증을 감지하면 개념글을 해제합니다.",
+            "1분 15초 이내에 추천이 14개 이상 늘면 감지",
+            "감지 기준 설정",
+            "추천 수는 약 12초 간격으로 별도 확인합니다.",
+            "탐색 범위가 넓거나 연결이 느리면 관측 간격이 길어질 수 있습니다. 실제 관측 시각으로 판단합니다.",
+            "현재 탐색 범위 · 기존 화이트리스트와 차단 예외 적용"
+          ]
+        },
+        {
+          "name": "recommend-default-light",
+          "sha256": "84bc7669eed52a1544d44b12ac856bd60d70075f2840ae99abf531a5a44dc589",
+          "text": [
+            "추천수 조작 방지",
+            "추천수 조작 방지",
+            "추천 급증을 감지하면 개념글을 해제합니다.",
+            "1분 15초 이내에 추천이 14개 이상 늘면 감지",
+            "감지 기준 설정",
+            "추천 수는 약 12초 간격으로 별도 확인합니다.",
+            "탐색 범위가 넓거나 연결이 느리면 관측 간격이 길어질 수 있습니다. 실제 관측 시각으로 판단합니다.",
+            "현재 탐색 범위 · 기존 화이트리스트와 차단 예외 적용"
+          ]
+        },
+        {
+          "name": "recommend-enabled-light",
+          "sha256": "0c2225e1dd19e08e96de08e06dfebf0322d75a1d01b961f0aa2b0729ace821c5",
+          "text": [
+            "추천수 조작 방지",
+            "추천수 조작 방지",
+            "추천 급증을 감지하면 개념글을 해제합니다.",
+            "1분 15초 이내에 추천이 14개 이상 늘면 감지",
+            "감지 기준 설정",
+            "추천 수는 약 12초 간격으로 별도 확인합니다.",
+            "탐색 범위가 넓거나 연결이 느리면 관측 간격이 길어질 수 있습니다. 실제 관측 시각으로 판단합니다.",
+            "현재 탐색 범위 · 기존 화이트리스트와 차단 예외 적용"
+          ]
+        },
+        {
+          "name": "recommend-dialog-light",
+          "sha256": "95ee3a7648192f57b23638086d07062f6953f9f56ce8156ce3cfade15b8535a1",
+          "text": [
+            "감지 기준 설정",
+            "기준 시간 안에 늘어난 추천 수를 비교합니다.",
+            "75",
+            "기준 시간 (초)",
+            "10~3,600초 · 180초 = 3분",
+            "14",
+            "추천 증가량 (개 이상)",
+            "1~1,000,000개",
+            "취소",
+            "저장"
+          ]
+        },
+        {
+          "name": "recommend-saved-light",
+          "sha256": "cd1b3320710ba425ee5b786cf0ddaa7c35be2cd3c6a3cacc37f9c2d3329c2042",
+          "text": [
+            "추천수 조작 방지",
+            "추천수 조작 방지",
+            "추천 급증을 감지하면 개념글을 해제합니다.",
+            "2분 5초 이내에 추천이 23개 이상 늘면 감지",
+            "감지 기준 설정",
+            "추천 수는 약 20초 간격으로 별도 확인합니다.",
+            "탐색 범위가 넓거나 연결이 느리면 관측 간격이 길어질 수 있습니다. 실제 관측 시각으로 판단합니다.",
+            "현재 탐색 범위 · 기존 화이트리스트와 차단 예외 적용"
+          ]
+        },
+        {
+          "name": "recommend-help-light",
+          "sha256": "b4e1e83cf5fc24b4ecc2c3254bd14db9c9269e3b17d0a6007cc66d27194bf100",
+          "text": [
+            "추천수 조작 방지 도움말",
+            "기준 시간 안에 관측한 추천 증가량으로 판단합니다. 예를 들어 3분·10개이면 2분 동안 10개가 늘어도 감지합니다. 4분 동안의 증가를 3분으로 환산하지 않습니다.\n\n처음 발견한 추천 수는 기준점으로만 사용합니다. 기준 시간을 넘긴 관측 공백, 추천 감소, 설정 변경 후에는 새로 관찰합니다.\n\n일반 글도 관찰하고, 감지 후 기준 시간 안에 개념글로 올라오면 해제합니다. 해제 성공한 글은 다시 해제하지 않으며, 결과 미확인 시 중복 요청을 보류합니다.\n\n봇의 계정·탐색 범위·운영 시간대를 공유합니다. 봇 중지나 기능 OFF 시 보조 작업도 멈춥니다. 개념글 전용 목록만 감시하면 진입 전 증가량은 알 수 없습니다.\n\n추천 급증만으로 조작을 확정할 수는 없습니다. 갤러리에 맞게 기준을 정하고 활동 로그에서 감지 근거와 해제 결과를 확인해 주세요.",
+            "닫기"
+          ]
+        },
+        {
+          "name": "recommend-reentered-light",
+          "sha256": "cd1b3320710ba425ee5b786cf0ddaa7c35be2cd3c6a3cacc37f9c2d3329c2042",
+          "text": [
+            "추천수 조작 방지",
+            "추천수 조작 방지",
+            "추천 급증을 감지하면 개념글을 해제합니다.",
+            "2분 5초 이내에 추천이 23개 이상 늘면 감지",
+            "감지 기준 설정",
+            "추천 수는 약 20초 간격으로 별도 확인합니다.",
+            "탐색 범위가 넓거나 연결이 느리면 관측 간격이 길어질 수 있습니다. 실제 관측 시각으로 판단합니다.",
+            "현재 탐색 범위 · 기존 화이트리스트와 차단 예외 적용"
+          ]
+        },
+        {
+          "name": "recommend-other-bot-light",
+          "sha256": "d470eee9a19ac77f3ea9f06a2dd81587d5fe2fc3dcdf8c5fa4dac0d21194ae2a",
+          "text": [
+            "추천수 조작 방지",
+            "추천수 조작 방지",
+            "추천 급증을 감지하면 개념글을 해제합니다.",
+            "3분 이내에 추천이 10개 이상 늘면 감지",
+            "감지 기준 설정",
+            "추천 수는 약 30초 간격으로 별도 확인합니다.",
+            "탐색 범위가 넓거나 연결이 느리면 관측 간격이 길어질 수 있습니다. 실제 관측 시각으로 판단합니다.",
+            "현재 탐색 범위 · 기존 화이트리스트와 차단 예외 적용"
+          ]
+        },
+        {
+          "name": "recommend-enabled-dark",
+          "sha256": "0d7d8a6bcdd090058d45ddd2613d06447a212ca2cf8235b515108e9d9a130dcc",
+          "text": [
+            "추천수 조작 방지",
+            "추천수 조작 방지",
+            "추천 급증을 감지하면 개념글을 해제합니다.",
+            "2분 5초 이내에 추천이 23개 이상 늘면 감지",
+            "감지 기준 설정",
+            "추천 수는 약 20초 간격으로 별도 확인합니다.",
+            "탐색 범위가 넓거나 연결이 느리면 관측 간격이 길어질 수 있습니다. 실제 관측 시각으로 판단합니다.",
+            "현재 탐색 범위 · 기존 화이트리스트와 차단 예외 적용"
+          ]
+        },
+        {
+          "name": "recommend-dialog-dark",
+          "sha256": "3b85a15cf3779e1d518f70bbef9fa1e65219dc99f3c7179c16e73de830d9311a",
+          "text": [
+            "감지 기준 설정",
+            "기준 시간 안에 늘어난 추천 수를 비교합니다.",
+            "125",
+            "기준 시간 (초)",
+            "10~3,600초 · 180초 = 3분",
+            "23",
+            "추천 증가량 (개 이상)",
+            "1~1,000,000개",
+            "취소",
+            "저장"
+          ]
+        },
+        {
+          "name": "recommend-disabled-dark",
+          "sha256": "26d73b3d4c7cd0fc814240622665595314cf52a79d3fc76a04d0f6bee5196840",
+          "text": [
+            "추천수 조작 방지",
+            "추천수 조작 방지",
+            "추천 급증을 감지하면 개념글을 해제합니다.",
+            "2분 5초 이내에 추천이 23개 이상 늘면 감지",
+            "감지 기준 설정",
+            "추천 수는 약 20초 간격으로 별도 확인합니다.",
+            "탐색 범위가 넓거나 연결이 느리면 관측 간격이 길어질 수 있습니다. 실제 관측 시각으로 판단합니다.",
+            "현재 탐색 범위 · 기존 화이트리스트와 차단 예외 적용"
+          ]
+        },
+        {
+          "name": "recommend-cold-restart-dark",
+          "sha256": "0d7d8a6bcdd090058d45ddd2613d06447a212ca2cf8235b515108e9d9a130dcc",
+          "text": [
+            "추천수 조작 방지",
+            "추천수 조작 방지",
+            "추천 급증을 감지하면 개념글을 해제합니다.",
+            "2분 5초 이내에 추천이 23개 이상 늘면 감지",
+            "감지 기준 설정",
+            "추천 수는 약 20초 간격으로 별도 확인합니다.",
+            "탐색 범위가 넓거나 연결이 느리면 관측 간격이 길어질 수 있습니다. 실제 관측 시각으로 판단합니다.",
+            "현재 탐색 범위 · 기존 화이트리스트와 차단 예외 적용"
+          ]
+        },
+        {
+          "name": "repeat-enabled-dark",
+          "sha256": "c9d734d48c9fa38319f67cffe789e425aea7d31ad936031f017a03b2007e5bc4",
+          "text": [
+            "도배 방지",
+            "도배 방지 사용",
+            "끄면 설정을 보관하고 감지를 멈춥니다.",
+            "유사 내용 반복 감지",
+            "제목 또는 본문이 비슷한 글을 감지합니다.",
+            "같은 작성자가 10분 안에 제목이나 본문이 비슷한 글을 4개 이상 올리면 첫 글까지 모두 삭제합니다.",
+            "대상: 유동 · 깡계 · 내용 비슷한 정도 85% 이상",
+            "감지 기준",
+            "기본값으로",
+            "최소 글자 수",
+            "제목·본문 각각 적용 · 눌러서 입력",
+            "17자",
+            "확인 시간",
+            "이 시간 안의 글끼리 비교",
+            "10분",
+            "반복 횟수",
+            "첫 글 포함, 이만큼이면 도배",
+            "4개",
+            "내용 비슷한 정도",
+            "표현을 바꾼 글까지",
+            "85%",
+            "기본값: 최소 8자 · 10분 · 4개 · 85%. 바꾸면 바로 저장되고 그동안 모은 반복 기록은 새로 시작합니다.",
+            "검사 대상",
+            "유동",
+            "비로그인 작성자. 같은 표시 IP의 글을 묶어 비교합니다.",
+            "깡계"
+          ]
+        },
+        {
+          "name": "repeat-help-dark",
+          "sha256": "3609b87f63b54d72c7caa67387eb67a08ff1f3985bea6f37dbdf295a7c57cc0d",
+          "text": [
+            "유사 내용 반복 감지 도움말",
+            "어떤 글을 묶나요?",
+            "같은 갤러리에서 회원은 같은 ID, 유동은 같은 표시 IP로 올린 게시글을 묶습니다. 정한 시간 안에 제목 또는 본문 중 어느 한쪽이 비슷한 글이 반복 횟수만큼 쌓이면 도배로 봅니다. 제목끼리, 본문끼리 따로 세며 둘 다 같을 필요는 없습니다.",
+            "무엇을 하나요?",
+            "첫 글을 포함해 반복된 글을 ‘개별 차단 설정’의 처리 방식(처음에는 삭제)대로 처리합니다. 다른 필터처럼 삭제·차단·보류 중에서 고르고, 끄면 차단 기본 설정을 따릅니다. 같은 페이지에서 먼저 검사한 글도 이어서 확인합니다. 이미 감지된 글은 최대 15분 동안 처리 대상으로 유지하며, 봇을 끄거나 관련 설정을 바꾸면 초기화합니다.",
+            "비슷한 정도는 어떻게 보나요?",
+            "공백·기호·보이지 않는 문자를 정리한 뒤 비교합니다. 숫자나 ‘안·않·없’ 같은 부정 표현이 다르면 다른 글로 봅니다. 설정한 최소 글자 수는 제목과 본문에 각각 적용합니다. 짧은 글에도 선택한 유사도를 적용하고, 100%면 정리한 뒤 같아야 합니다.",
+            "닫기"
+          ]
+        },
+        {
+          "name": "rate-default-dark",
+          "sha256": "64b4cd753d664bad7dd089f4b814422e31164f738b22b93297bf6445dd4e8d39",
+          "text": [
+            "도배 방지",
+            "기본값: 최소 8자 · 10분 · 4개 · 85%. 바꾸면 바로 저장되고 그동안 모은 반복 기록은 새로 시작합니다.",
+            "검사 대상",
+            "유동",
+            "비로그인 작성자. 같은 표시 IP의 글을 묶어 비교합니다.",
+            "깡계",
+            "깡계 필터 기준을 따릅니다. (현재: 글 수 5 미만 또는 댓글 수 10 미만)",
+            "일반 회원의 글과 댓글은 검사하지 않습니다. 화이트리스트와 차단 예외 글도 제외합니다.",
+            "개별 차단 설정",
+            "개별 차단 설정 사용",
+            "끄면 기본 차단 설정을 따릅니다.",
+            "처리 방식",
+            "삭제",
+            "삭제는 작성자 차단 없이 글만 지웁니다. 삭제한 글은 되돌릴 수 없습니다.",
+            "감지 방식과 주의사항",
+            "어떤 글을 묶는지, 놓칠 수 있는 경우",
+            "연속 작성 감지",
+            "내용이 달라도 짧은 시간에 여러 글을 올리면 감지합니다."
+          ]
+        },
+        {
+          "name": "rate-number-dialog-dark",
+          "sha256": "825fca627767b0c8705e653e6c6a20574ca1b5c570e4bf9205863fd4eec66ca2",
+          "text": [
+            "유동 확인 시간",
+            "90",
+            "시간",
+            "초",
+            "10~3600초 · 검사 주기에 따라 감지가 늦을 수 있습니다.",
+            "취소",
+            "저장"
+          ]
+        },
+        {
+          "name": "rate-saved-dark",
+          "sha256": "05bcbaada12ffc671512c0cc6882b59885d9af69d18efd6efb90e0b7fd63071f",
+          "text": [
+            "도배 방지",
+            "감지 방식과 주의사항",
+            "어떤 글을 묶는지, 놓칠 수 있는 경우",
+            "연속 작성 감지",
+            "내용이 달라도 짧은 시간에 여러 글을 올리면 감지합니다.",
+            "기준을 넘으면 글은 그대로 두고 보류 기록을 남깁니다.",
+            "유동 · 같은 표시 IP",
+            "확인 시간",
+            "90초 안에",
+            "작성 개수",
+            "12개 이상",
+            "깡계 · 같은 계정",
+            "확인 시간",
+            "60초 안에",
+            "작성 개수",
+            "5개 이상",
+            "깡계는 깡계 필터의 판정 기준을 따릅니다. 같은 표시 IP여도 다른 사람일 수 있습니다.",
+            "개별 차단 설정",
+            "개별 차단 설정 사용",
+            "끄면 기본 차단 설정을 따릅니다.",
+            "처리 방식",
+            "보류"
+          ]
+        },
+        {
+          "name": "rate-help-dark",
+          "sha256": "0b7c00aaf24e007d0729d74f89ba76e95516e84d3ce74058f16e74df424e7fe9",
+          "text": [
+            "연속 작성 감지",
+            "같은 갤러리에서 유동은 같은 표시 IP, 깡계는 같은 계정으로 작성한 글을 셉니다. 제목·본문·최소 글자 수와 관계없이 정한 시간 안의 서로 다른 글이 기준 개수에 도달하면 첫 글부터 처리합니다. 같은 페이지의 남은 글은 이어서 확인하고, 이미 감지한 글은 최대 15분 동안 처리 대상으로 유지합니다. 봇을 끄거나 관련 설정을 바꾸면 대기 대상을 초기화합니다.\n\n일반 회원, 댓글, 보호된 작성자와 차단 예외 글은 제외합니다. 같은 글을 재검사해도 한 개로 셉니다. 반복 내용 감지와 함께 걸리면 한 번만 처리하며 보류가 다른 삭제·차단을 막지 않습니다.\n\n표시 IP는 여러 사람이 공유할 수 있습니다. 봇이 실제로 탐색한 글만 세므로 검사 주기보다 빠른 감지를 보장하지 않습니다. IP·계정을 바꾸는 도배는 놓칠 수 있습니다.",
+            "닫기"
+          ]
+        },
+        {
+          "name": "repeat-enabled-light",
+          "sha256": "1f9b0df3e97b606cf2ff334bc865b947f48d649f1d89c60d81c31d6114fbcf1c",
+          "text": [
+            "도배 방지",
+            "도배 방지 사용",
+            "끄면 설정을 보관하고 감지를 멈춥니다.",
+            "유사 내용 반복 감지",
+            "제목 또는 본문이 비슷한 글을 감지합니다.",
+            "같은 작성자가 10분 안에 제목이나 본문이 비슷한 글을 4개 이상 올리면 첫 글까지 모두 삭제합니다.",
+            "대상: 유동 · 깡계 · 내용 비슷한 정도 85% 이상",
+            "감지 기준",
+            "기본값으로",
+            "최소 글자 수",
+            "제목·본문 각각 적용 · 눌러서 입력",
+            "17자",
+            "확인 시간",
+            "이 시간 안의 글끼리 비교",
+            "10분",
+            "반복 횟수",
+            "첫 글 포함, 이만큼이면 도배",
+            "4개",
+            "내용 비슷한 정도",
+            "표현을 바꾼 글까지",
+            "85%",
+            "기본값: 최소 8자 · 10분 · 4개 · 85%. 바꾸면 바로 저장되고 그동안 모은 반복 기록은 새로 시작합니다.",
+            "검사 대상",
+            "유동",
+            "비로그인 작성자. 같은 표시 IP의 글을 묶어 비교합니다.",
+            "깡계"
+          ]
+        },
+        {
+          "name": "repeat-help-light",
+          "sha256": "b36ef2e6a078fa9506d8b72b32f84a05b4d1de8540fa3f8464beb2989588e0b9",
+          "text": [
+            "유사 내용 반복 감지 도움말",
+            "어떤 글을 묶나요?",
+            "같은 갤러리에서 회원은 같은 ID, 유동은 같은 표시 IP로 올린 게시글을 묶습니다. 정한 시간 안에 제목 또는 본문 중 어느 한쪽이 비슷한 글이 반복 횟수만큼 쌓이면 도배로 봅니다. 제목끼리, 본문끼리 따로 세며 둘 다 같을 필요는 없습니다.",
+            "무엇을 하나요?",
+            "첫 글을 포함해 반복된 글을 ‘개별 차단 설정’의 처리 방식(처음에는 삭제)대로 처리합니다. 다른 필터처럼 삭제·차단·보류 중에서 고르고, 끄면 차단 기본 설정을 따릅니다. 같은 페이지에서 먼저 검사한 글도 이어서 확인합니다. 이미 감지된 글은 최대 15분 동안 처리 대상으로 유지하며, 봇을 끄거나 관련 설정을 바꾸면 초기화합니다.",
+            "비슷한 정도는 어떻게 보나요?",
+            "공백·기호·보이지 않는 문자를 정리한 뒤 비교합니다. 숫자나 ‘안·않·없’ 같은 부정 표현이 다르면 다른 글로 봅니다. 설정한 최소 글자 수는 제목과 본문에 각각 적용합니다. 짧은 글에도 선택한 유사도를 적용하고, 100%면 정리한 뒤 같아야 합니다.",
+            "닫기"
+          ]
+        },
+        {
+          "name": "rate-default-light",
+          "sha256": "1af14773cfd3a15d61360289edcea2f161dca97614c857d202549ef5e139bdc2",
+          "text": [
+            "도배 방지",
+            "기본값: 최소 8자 · 10분 · 4개 · 85%. 바꾸면 바로 저장되고 그동안 모은 반복 기록은 새로 시작합니다.",
+            "검사 대상",
+            "유동",
+            "비로그인 작성자. 같은 표시 IP의 글을 묶어 비교합니다.",
+            "깡계",
+            "깡계 필터 기준을 따릅니다. (현재: 글 수 5 미만 또는 댓글 수 10 미만)",
+            "일반 회원의 글과 댓글은 검사하지 않습니다. 화이트리스트와 차단 예외 글도 제외합니다.",
+            "개별 차단 설정",
+            "개별 차단 설정 사용",
+            "끄면 기본 차단 설정을 따릅니다.",
+            "처리 방식",
+            "삭제",
+            "삭제는 작성자 차단 없이 글만 지웁니다. 삭제한 글은 되돌릴 수 없습니다.",
+            "감지 방식과 주의사항",
+            "어떤 글을 묶는지, 놓칠 수 있는 경우",
+            "연속 작성 감지",
+            "내용이 달라도 짧은 시간에 여러 글을 올리면 감지합니다."
+          ]
+        },
+        {
+          "name": "rate-number-dialog-light",
+          "sha256": "2e4c2d262a99ce761cae3d48c41e332d483af7c90b7c380599f3c38eba5fdb0a",
+          "text": [
+            "유동 확인 시간",
+            "90",
+            "시간",
+            "초",
+            "10~3600초 · 검사 주기에 따라 감지가 늦을 수 있습니다.",
+            "취소",
+            "저장"
+          ]
+        },
+        {
+          "name": "rate-saved-light",
+          "sha256": "c6438bc65bba0b2ec71d0becb9c27f0d01cb6d13481869968e384c0c88f50d44",
+          "text": [
+            "도배 방지",
+            "끄면 기본 차단 설정을 따릅니다.",
+            "처리 방식",
+            "삭제",
+            "삭제는 작성자 차단 없이 글만 지웁니다. 삭제한 글은 되돌릴 수 없습니다.",
+            "감지 방식과 주의사항",
+            "어떤 글을 묶는지, 놓칠 수 있는 경우",
+            "연속 작성 감지",
+            "내용이 달라도 짧은 시간에 여러 글을 올리면 감지합니다.",
+            "기준을 넘으면 글은 그대로 두고 보류 기록을 남깁니다.",
+            "유동 · 같은 표시 IP",
+            "확인 시간",
+            "120초 안에",
+            "작성 개수",
+            "12개 이상",
+            "깡계 · 같은 계정",
+            "확인 시간",
+            "60초 안에",
+            "작성 개수",
+            "5개 이상",
+            "깡계는 깡계 필터의 판정 기준을 따릅니다. 같은 표시 IP여도 다른 사람일 수 있습니다."
+          ]
+        },
+        {
+          "name": "rate-help-light",
+          "sha256": "c262799613663271ae8a928fedae698740e9d0b93459bc72b3c3b98579ffeaee",
+          "text": [
+            "연속 작성 감지",
+            "같은 갤러리에서 유동은 같은 표시 IP, 깡계는 같은 계정으로 작성한 글을 셉니다. 제목·본문·최소 글자 수와 관계없이 정한 시간 안의 서로 다른 글이 기준 개수에 도달하면 첫 글부터 처리합니다. 같은 페이지의 남은 글은 이어서 확인하고, 이미 감지한 글은 최대 15분 동안 처리 대상으로 유지합니다. 봇을 끄거나 관련 설정을 바꾸면 대기 대상을 초기화합니다.\n\n일반 회원, 댓글, 보호된 작성자와 차단 예외 글은 제외합니다. 같은 글을 재검사해도 한 개로 셉니다. 반복 내용 감지와 함께 걸리면 한 번만 처리하며 보류가 다른 삭제·차단을 막지 않습니다.\n\n표시 IP는 여러 사람이 공유할 수 있습니다. 봇이 실제로 탐색한 글만 세므로 검사 주기보다 빠른 감지를 보장하지 않습니다. IP·계정을 바꾸는 도배는 놓칠 수 있습니다.",
+            "닫기"
+          ]
+        },
+        {
+          "name": "gallery-seven-days-light",
+          "sha256": "b19dd89649e5152555957eaff55c016e9920851027935771bdd888f35c54c9ad",
+          "text": [
+            "갤러리 설정 자동 갱신",
+            "갤러리 설정 자동 갱신",
+            "갤러리 설정을 자동으로 갱신합니다. 갱신 시 켜져 있는 모든 설정이 다시 설정됩니다.",
+            "갱신 주기",
+            "30분",
+            "갱신은 사이클 시작 시 이루어지므로 사이클이 길어지면 실제 갱신 주기와 차이가 있을 수 있습니다.",
+            "IP 제한 갱신",
+            "갱신 주기마다 아래 설정한 시간으로 IP 제한이 다시 설정됩니다.",
+            "VPN 제한",
+            "전체 통신사 IP 제한",
+            "전체 통신사 IP 제한 시간",
+            "7일",
+            "특정 통신사 IP 대역 제한",
+            "특정 통신사 IP 제한 시간",
+            "7일",
+            "이미지/동영상 첨부 제한",
+            "갱신 주기마다 아래 설정한 시간으로 이미지/동영상 첨부 제한이 다시 설정됩니다."
+          ]
+        },
+        {
+          "name": "gallery-seven-days-dark",
+          "sha256": "9e4d5eccddfe6ddf0b1fe2f6a2401729565f82d509f151aa44f19f3bae0be0d4",
+          "text": [
+            "갤러리 설정 자동 갱신",
+            "갤러리 설정 자동 갱신",
+            "갤러리 설정을 자동으로 갱신합니다. 갱신 시 켜져 있는 모든 설정이 다시 설정됩니다.",
+            "갱신 주기",
+            "30분",
+            "갱신은 사이클 시작 시 이루어지므로 사이클이 길어지면 실제 갱신 주기와 차이가 있을 수 있습니다.",
+            "IP 제한 갱신",
+            "갱신 주기마다 아래 설정한 시간으로 IP 제한이 다시 설정됩니다.",
+            "VPN 제한",
+            "전체 통신사 IP 제한",
+            "전체 통신사 IP 제한 시간",
+            "7일",
+            "특정 통신사 IP 대역 제한",
+            "특정 통신사 IP 제한 시간",
+            "7일",
+            "이미지/동영상 첨부 제한",
+            "갱신 주기마다 아래 설정한 시간으로 이미지/동영상 첨부 제한이 다시 설정됩니다."
+          ]
+        },
+        {
+          "name": "gallery-seven-days-reentry",
+          "sha256": "616764e2e1ee2c06b22c3aea062702498752c8c430a800919c7f2da4f736d890",
+          "text": [
+            "갤러리 설정 자동 갱신",
+            "갤러리 설정 자동 갱신",
+            "갤러리 설정을 자동으로 갱신합니다. 갱신 시 켜져 있는 모든 설정이 다시 설정됩니다.",
+            "갱신 주기",
+            "30분",
+            "갱신은 사이클 시작 시 이루어지므로 사이클이 길어지면 실제 갱신 주기와 차이가 있을 수 있습니다.",
+            "IP 제한 갱신",
+            "갱신 주기마다 아래 설정한 시간으로 IP 제한이 다시 설정됩니다.",
+            "VPN 제한",
+            "전체 통신사 IP 제한",
+            "전체 통신사 IP 제한 시간",
+            "7일",
+            "특정 통신사 IP 대역 제한",
+            "특정 통신사 IP 제한 시간",
+            "7일",
+            "이미지/동영상 첨부 제한",
+            "갱신 주기마다 아래 설정한 시간으로 이미지/동영상 첨부 제한이 다시 설정됩니다."
+          ]
+        }
+      ],
+      "server_writes": 0,
+      "version": [
+        "versionCode=201 minSdk=24 targetSdk=35",
+        "versionName=1.8.2"
+      ],
+      "passed": true
+    },
+    "35": {
+      "api": "35",
+      "apk_sha256": "474ee5f2d263ede0c4fc03232feff2effad88282adbcc40d286f9955ed1eb26a",
+      "previous": "releases/완장봇_v1.8.2-beta1.apk",
+      "checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_formal182_version",
+        "both_bots_preserved",
+        "existing_guard_enabled_and_criteria_retained",
+        "other_bot_default_retained",
+        "existing_guard_can_disable",
+        "enabled_from_detail",
+        "criteria_saved",
+        "cancel_preserves_criteria",
+        "retained_after_reentry",
+        "other_bot_remains_default",
+        "disabled_keeps_criteria",
+        "enabled_and_criteria_survive_restart",
+        "existing_recheck_options_preserved",
+        "repeat_spam_existing_minimum_preserved",
+        "beta_rate_and_criteria_preserved",
+        "beta_content_disabled_preserved",
+        "content_help_updated_dark",
+        "rate_enabled_dark",
+        "rate_seconds_saved_dark",
+        "rate_count_saved_dark",
+        "rate_cancel_preserves_dark",
+        "rate_help_updated_dark",
+        "content_help_updated_light",
+        "rate_enabled_light",
+        "rate_seconds_saved_light",
+        "rate_count_saved_light",
+        "rate_cancel_preserves_light",
+        "rate_help_updated_light",
+        "gallery_setting_mobile_time_minutes_seven_days_saved_light",
+        "gallery_setting_mobile_ips_time_minutes_seven_days_saved_light",
+        "gallery_setting_mobile_time_minutes_seven_days_saved_dark",
+        "gallery_setting_mobile_ips_time_minutes_seven_days_saved_dark",
+        "gallery_seven_days_survive_restart",
+        "rate_restart_persistence",
+        "other_bot_rate_unchanged",
+        "scan_limits_and_delays_preserved",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "screenshots": [
+        {
+          "name": "before-upgrade",
+          "sha256": "0127f363ea6a7ae7bf8324bfb726209b12239f863e14bf80c8c66de5af493e48",
+          "text": [
+            "완장봇",
+            "버전 1.8.2-beta1",
+            "봇 2개 · 실행 중 0개",
+            "R",
+            "Restart A",
+            "중지됨",
+            "R",
+            "Restart B",
+            "중지됨",
+            "불러오기",
+            "DB 기록",
+            "봇 추가"
+          ]
+        },
+        {
+          "name": "after-upgrade",
+          "sha256": "f091c36e4f7bff5a6829c4c014f6c7c52577b67ef59d931cdfeb7e4a73e4de29",
+          "text": [
+            "완장봇",
+            "버전 1.8.2",
+            "봇 2개 · 실행 중 0개",
+            "R",
+            "Restart A",
+            "중지됨",
+            "R",
+            "Restart B",
+            "중지됨",
+            "불러오기",
+            "DB 기록",
+            "봇 추가"
+          ]
+        },
+        {
+          "name": "recommend-retained-light",
+          "sha256": "963f5e9339a3c2dd24873bc0e553d9222b4b8a5077369bf153fe972aab33f2b3",
+          "text": [
+            "추천수 조작 방지",
+            "추천수 조작 방지",
+            "추천 급증을 감지하면 개념글을 해제합니다.",
+            "1분 15초 이내에 추천이 14개 이상 늘면 감지",
+            "감지 기준 설정",
+            "추천 수는 약 12초 간격으로 별도 확인합니다.",
+            "탐색 범위가 넓거나 연결이 느리면 관측 간격이 길어질 수 있습니다. 실제 관측 시각으로 판단합니다.",
+            "현재 탐색 범위 · 기존 화이트리스트와 차단 예외 적용"
+          ]
+        },
+        {
+          "name": "recommend-default-light",
+          "sha256": "97a3afe52ccacb5e95a2e154fb0a99a16dc2f1ea354ae3c28a30438aca569cd0",
+          "text": [
+            "추천수 조작 방지",
+            "추천수 조작 방지",
+            "추천 급증을 감지하면 개념글을 해제합니다.",
+            "1분 15초 이내에 추천이 14개 이상 늘면 감지",
+            "감지 기준 설정",
+            "추천 수는 약 12초 간격으로 별도 확인합니다.",
+            "탐색 범위가 넓거나 연결이 느리면 관측 간격이 길어질 수 있습니다. 실제 관측 시각으로 판단합니다.",
+            "현재 탐색 범위 · 기존 화이트리스트와 차단 예외 적용"
+          ]
+        },
+        {
+          "name": "recommend-enabled-light",
+          "sha256": "963f5e9339a3c2dd24873bc0e553d9222b4b8a5077369bf153fe972aab33f2b3",
+          "text": [
+            "추천수 조작 방지",
+            "추천수 조작 방지",
+            "추천 급증을 감지하면 개념글을 해제합니다.",
+            "1분 15초 이내에 추천이 14개 이상 늘면 감지",
+            "감지 기준 설정",
+            "추천 수는 약 12초 간격으로 별도 확인합니다.",
+            "탐색 범위가 넓거나 연결이 느리면 관측 간격이 길어질 수 있습니다. 실제 관측 시각으로 판단합니다.",
+            "현재 탐색 범위 · 기존 화이트리스트와 차단 예외 적용"
+          ]
+        },
+        {
+          "name": "recommend-dialog-light",
+          "sha256": "aca0866cf40b4456770f0b2b2df1cd90470a7530b08395a7ce3fcb42a3b41046",
+          "text": [
+            "감지 기준 설정",
+            "기준 시간 안에 늘어난 추천 수를 비교합니다.",
+            "75",
+            "기준 시간 (초)",
+            "10~3,600초 · 180초 = 3분",
+            "14",
+            "추천 증가량 (개 이상)",
+            "1~1,000,000개",
+            "취소",
+            "저장"
+          ]
+        },
+        {
+          "name": "recommend-saved-light",
+          "sha256": "c4f8bf9df9e3873fca78e355cf7068a1a6f7939e134e46dce17e59512b61f0fe",
+          "text": [
+            "추천수 조작 방지",
+            "추천수 조작 방지",
+            "추천 급증을 감지하면 개념글을 해제합니다.",
+            "2분 5초 이내에 추천이 23개 이상 늘면 감지",
+            "감지 기준 설정",
+            "추천 수는 약 20초 간격으로 별도 확인합니다.",
+            "탐색 범위가 넓거나 연결이 느리면 관측 간격이 길어질 수 있습니다. 실제 관측 시각으로 판단합니다.",
+            "현재 탐색 범위 · 기존 화이트리스트와 차단 예외 적용"
+          ]
+        },
+        {
+          "name": "recommend-help-light",
+          "sha256": "87bfa782b202362ad1027b6ecdba8daba1e911bd03e76f3a56f9f3d2aedea942",
+          "text": [
+            "추천수 조작 방지 도움말",
+            "기준 시간 안에 관측한 추천 증가량으로 판단합니다. 예를 들어 3분·10개이면 2분 동안 10개가 늘어도 감지합니다. 4분 동안의 증가를 3분으로 환산하지 않습니다.\n\n처음 발견한 추천 수는 기준점으로만 사용합니다. 기준 시간을 넘긴 관측 공백, 추천 감소, 설정 변경 후에는 새로 관찰합니다.\n\n일반 글도 관찰하고, 감지 후 기준 시간 안에 개념글로 올라오면 해제합니다. 해제 성공한 글은 다시 해제하지 않으며, 결과 미확인 시 중복 요청을 보류합니다.\n\n봇의 계정·탐색 범위·운영 시간대를 공유합니다. 봇 중지나 기능 OFF 시 보조 작업도 멈춥니다. 개념글 전용 목록만 감시하면 진입 전 증가량은 알 수 없습니다.\n\n추천 급증만으로 조작을 확정할 수는 없습니다. 갤러리에 맞게 기준을 정하고 활동 로그에서 감지 근거와 해제 결과를 확인해 주세요.",
+            "닫기"
+          ]
+        },
+        {
+          "name": "recommend-reentered-light",
+          "sha256": "c4f8bf9df9e3873fca78e355cf7068a1a6f7939e134e46dce17e59512b61f0fe",
+          "text": [
+            "추천수 조작 방지",
+            "추천수 조작 방지",
+            "추천 급증을 감지하면 개념글을 해제합니다.",
+            "2분 5초 이내에 추천이 23개 이상 늘면 감지",
+            "감지 기준 설정",
+            "추천 수는 약 20초 간격으로 별도 확인합니다.",
+            "탐색 범위가 넓거나 연결이 느리면 관측 간격이 길어질 수 있습니다. 실제 관측 시각으로 판단합니다.",
+            "현재 탐색 범위 · 기존 화이트리스트와 차단 예외 적용"
+          ]
+        },
+        {
+          "name": "recommend-other-bot-light",
+          "sha256": "c50d040fd140a4788bbe86a08bc53cd23a78a1b9c409de0c8c3ae8cf33680c62",
+          "text": [
+            "추천수 조작 방지",
+            "추천수 조작 방지",
+            "추천 급증을 감지하면 개념글을 해제합니다.",
+            "3분 이내에 추천이 10개 이상 늘면 감지",
+            "감지 기준 설정",
+            "추천 수는 약 30초 간격으로 별도 확인합니다.",
+            "탐색 범위가 넓거나 연결이 느리면 관측 간격이 길어질 수 있습니다. 실제 관측 시각으로 판단합니다.",
+            "현재 탐색 범위 · 기존 화이트리스트와 차단 예외 적용"
+          ]
+        },
+        {
+          "name": "recommend-enabled-dark",
+          "sha256": "d9a52600c3f7c9382d68b4023b13c4e7dac7fd3714b4df743fc193466e4e2059",
+          "text": [
+            "추천수 조작 방지",
+            "추천수 조작 방지",
+            "추천 급증을 감지하면 개념글을 해제합니다.",
+            "2분 5초 이내에 추천이 23개 이상 늘면 감지",
+            "감지 기준 설정",
+            "추천 수는 약 20초 간격으로 별도 확인합니다.",
+            "탐색 범위가 넓거나 연결이 느리면 관측 간격이 길어질 수 있습니다. 실제 관측 시각으로 판단합니다.",
+            "현재 탐색 범위 · 기존 화이트리스트와 차단 예외 적용"
+          ]
+        },
+        {
+          "name": "recommend-dialog-dark",
+          "sha256": "274a0adc88eea557addd3fc3425a5ffda3adf6076f1a685e7174b2a5e985e8a1",
+          "text": [
+            "감지 기준 설정",
+            "기준 시간 안에 늘어난 추천 수를 비교합니다.",
+            "125",
+            "기준 시간 (초)",
+            "10~3,600초 · 180초 = 3분",
+            "23",
+            "추천 증가량 (개 이상)",
+            "1~1,000,000개",
+            "취소",
+            "저장"
+          ]
+        },
+        {
+          "name": "recommend-disabled-dark",
+          "sha256": "f667004607b3ddd3996c275c169a8e598e40e375ebe6bcb4ae36a552630f70bc",
+          "text": [
+            "추천수 조작 방지",
+            "추천수 조작 방지",
+            "추천 급증을 감지하면 개념글을 해제합니다.",
+            "2분 5초 이내에 추천이 23개 이상 늘면 감지",
+            "감지 기준 설정",
+            "추천 수는 약 20초 간격으로 별도 확인합니다.",
+            "탐색 범위가 넓거나 연결이 느리면 관측 간격이 길어질 수 있습니다. 실제 관측 시각으로 판단합니다.",
+            "현재 탐색 범위 · 기존 화이트리스트와 차단 예외 적용"
+          ]
+        },
+        {
+          "name": "recommend-cold-restart-dark",
+          "sha256": "979274c1696d7d67b9e9d5abe2b8bad99c1e924e276f901cc5d97af0996f233e",
+          "text": [
+            "추천수 조작 방지",
+            "추천수 조작 방지",
+            "추천 급증을 감지하면 개념글을 해제합니다.",
+            "2분 5초 이내에 추천이 23개 이상 늘면 감지",
+            "감지 기준 설정",
+            "추천 수는 약 20초 간격으로 별도 확인합니다.",
+            "탐색 범위가 넓거나 연결이 느리면 관측 간격이 길어질 수 있습니다. 실제 관측 시각으로 판단합니다.",
+            "현재 탐색 범위 · 기존 화이트리스트와 차단 예외 적용"
+          ]
+        },
+        {
+          "name": "repeat-enabled-dark",
+          "sha256": "60f7e492fc88144fe0edf76abee3339e9bd6eb481d1e6f1c8c8bf05826a4d5d4",
+          "text": [
+            "도배 방지",
+            "도배 방지 사용",
+            "끄면 설정을 보관하고 감지를 멈춥니다.",
+            "유사 내용 반복 감지",
+            "제목 또는 본문이 비슷한 글을 감지합니다.",
+            "같은 작성자가 10분 안에 제목이나 본문이 비슷한 글을 4개 이상 올리면 첫 글까지 모두 삭제합니다.",
+            "대상: 유동 · 깡계 · 내용 비슷한 정도 85% 이상",
+            "감지 기준",
+            "기본값으로",
+            "최소 글자 수",
+            "제목·본문 각각 적용 · 눌러서 입력",
+            "17자",
+            "확인 시간",
+            "이 시간 안의 글끼리 비교",
+            "10분",
+            "반복 횟수",
+            "첫 글 포함, 이만큼이면 도배",
+            "4개",
+            "내용 비슷한 정도",
+            "표현을 바꾼 글까지",
+            "85%",
+            "기본값: 최소 8자 · 10분 · 4개 · 85%. 바꾸면 바로 저장되고 그동안 모은 반복 기록은 새로 시작합니다.",
+            "검사 대상",
+            "유동",
+            "비로그인 작성자. 같은 표시 IP의 글을 묶어 비교합니다.",
+            "깡계",
+            "깡계 필터 기준을 따릅니다. (현재: 글 수 5 미만 또는 댓글 수 10 미만)"
+          ]
+        },
+        {
+          "name": "repeat-help-dark",
+          "sha256": "e7c16ca4abf894404fe3c9240959478770324cfb52628c629a3a42f1746b5eba",
+          "text": [
+            "유사 내용 반복 감지 도움말",
+            "어떤 글을 묶나요?",
+            "같은 갤러리에서 회원은 같은 ID, 유동은 같은 표시 IP로 올린 게시글을 묶습니다. 정한 시간 안에 제목 또는 본문 중 어느 한쪽이 비슷한 글이 반복 횟수만큼 쌓이면 도배로 봅니다. 제목끼리, 본문끼리 따로 세며 둘 다 같을 필요는 없습니다.",
+            "무엇을 하나요?",
+            "첫 글을 포함해 반복된 글을 ‘개별 차단 설정’의 처리 방식(처음에는 삭제)대로 처리합니다. 다른 필터처럼 삭제·차단·보류 중에서 고르고, 끄면 차단 기본 설정을 따릅니다. 같은 페이지에서 먼저 검사한 글도 이어서 확인합니다. 이미 감지된 글은 최대 15분 동안 처리 대상으로 유지하며, 봇을 끄거나 관련 설정을 바꾸면 초기화합니다.",
+            "비슷한 정도는 어떻게 보나요?",
+            "공백·기호·보이지 않는 문자를 정리한 뒤 비교합니다. 숫자나 ‘안·않·없’ 같은 부정 표현이 다르면 다른 글로 봅니다. 설정한 최소 글자 수는 제목과 본문에 각각 적용합니다. 짧은 글에도 선택한 유사도를 적용하고, 100%면 정리한 뒤 같아야 합니다.",
+            "닫기"
+          ]
+        },
+        {
+          "name": "rate-default-dark",
+          "sha256": "7d8728076dc972437b951e3d902bdba26077a5df3d9fd81640e19e49a9839b62",
+          "text": [
+            "도배 방지",
+            "기본값: 최소 8자 · 10분 · 4개 · 85%. 바꾸면 바로 저장되고 그동안 모은 반복 기록은 새로 시작합니다.",
+            "검사 대상",
+            "유동",
+            "비로그인 작성자. 같은 표시 IP의 글을 묶어 비교합니다.",
+            "깡계",
+            "깡계 필터 기준을 따릅니다. (현재: 글 수 5 미만 또는 댓글 수 10 미만)",
+            "일반 회원의 글과 댓글은 검사하지 않습니다. 화이트리스트와 차단 예외 글도 제외합니다.",
+            "개별 차단 설정",
+            "개별 차단 설정 사용",
+            "끄면 기본 차단 설정을 따릅니다.",
+            "처리 방식",
+            "삭제",
+            "삭제는 작성자 차단 없이 글만 지웁니다. 삭제한 글은 되돌릴 수 없습니다.",
+            "감지 방식과 주의사항",
+            "어떤 글을 묶는지, 놓칠 수 있는 경우",
+            "연속 작성 감지",
+            "내용이 달라도 짧은 시간에 여러 글을 올리면 감지합니다.",
+            "기준을 넘으면 글은 그대로 두고 보류 기록을 남깁니다."
+          ]
+        },
+        {
+          "name": "rate-number-dialog-dark",
+          "sha256": "2d463237d827b56530770f65e4fbd058e39f1448c125f3882d3c9b4cbfbc7b14",
+          "text": [
+            "유동 확인 시간",
+            "90",
+            "시간",
+            "초",
+            "10~3600초 · 검사 주기에 따라 감지가 늦을 수 있습니다.",
+            "취소",
+            "저장"
+          ]
+        },
+        {
+          "name": "rate-saved-dark",
+          "sha256": "332709ef0f6e4799a7390a79f424d22e5b6b564c58315865b86374bf93bb6d01",
+          "text": [
+            "도배 방지",
+            "감지 방식과 주의사항",
+            "어떤 글을 묶는지, 놓칠 수 있는 경우",
+            "연속 작성 감지",
+            "내용이 달라도 짧은 시간에 여러 글을 올리면 감지합니다.",
+            "기준을 넘으면 글은 그대로 두고 보류 기록을 남깁니다.",
+            "유동 · 같은 표시 IP",
+            "확인 시간",
+            "90초 안에",
+            "작성 개수",
+            "12개 이상",
+            "깡계 · 같은 계정",
+            "확인 시간",
+            "60초 안에",
+            "작성 개수",
+            "5개 이상",
+            "깡계는 깡계 필터의 판정 기준을 따릅니다. 같은 표시 IP여도 다른 사람일 수 있습니다.",
+            "개별 차단 설정",
+            "개별 차단 설정 사용",
+            "끄면 기본 차단 설정을 따릅니다.",
+            "처리 방식",
+            "보류"
+          ]
+        },
+        {
+          "name": "rate-help-dark",
+          "sha256": "27f4b24e444510337bf5224a8d29c3072d0f91ebe5be73e4a0f4829906a39078",
+          "text": [
+            "연속 작성 감지",
+            "같은 갤러리에서 유동은 같은 표시 IP, 깡계는 같은 계정으로 작성한 글을 셉니다. 제목·본문·최소 글자 수와 관계없이 정한 시간 안의 서로 다른 글이 기준 개수에 도달하면 첫 글부터 처리합니다. 같은 페이지의 남은 글은 이어서 확인하고, 이미 감지한 글은 최대 15분 동안 처리 대상으로 유지합니다. 봇을 끄거나 관련 설정을 바꾸면 대기 대상을 초기화합니다.\n\n일반 회원, 댓글, 보호된 작성자와 차단 예외 글은 제외합니다. 같은 글을 재검사해도 한 개로 셉니다. 반복 내용 감지와 함께 걸리면 한 번만 처리하며 보류가 다른 삭제·차단을 막지 않습니다.\n\n표시 IP는 여러 사람이 공유할 수 있습니다. 봇이 실제로 탐색한 글만 세므로 검사 주기보다 빠른 감지를 보장하지 않습니다. IP·계정을 바꾸는 도배는 놓칠 수 있습니다.",
+            "닫기"
+          ]
+        },
+        {
+          "name": "repeat-enabled-light",
+          "sha256": "104605e4e5a9ff262ecbecd8bca868a0e14fbcc061a2c21900b2fc82648bbd53",
+          "text": [
+            "도배 방지",
+            "도배 방지 사용",
+            "끄면 설정을 보관하고 감지를 멈춥니다.",
+            "유사 내용 반복 감지",
+            "제목 또는 본문이 비슷한 글을 감지합니다.",
+            "같은 작성자가 10분 안에 제목이나 본문이 비슷한 글을 4개 이상 올리면 첫 글까지 모두 삭제합니다.",
+            "대상: 유동 · 깡계 · 내용 비슷한 정도 85% 이상",
+            "감지 기준",
+            "기본값으로",
+            "최소 글자 수",
+            "제목·본문 각각 적용 · 눌러서 입력",
+            "17자",
+            "확인 시간",
+            "이 시간 안의 글끼리 비교",
+            "10분",
+            "반복 횟수",
+            "첫 글 포함, 이만큼이면 도배",
+            "4개",
+            "내용 비슷한 정도",
+            "표현을 바꾼 글까지",
+            "85%",
+            "기본값: 최소 8자 · 10분 · 4개 · 85%. 바꾸면 바로 저장되고 그동안 모은 반복 기록은 새로 시작합니다.",
+            "검사 대상",
+            "유동",
+            "비로그인 작성자. 같은 표시 IP의 글을 묶어 비교합니다.",
+            "깡계",
+            "깡계 필터 기준을 따릅니다. (현재: 글 수 5 미만 또는 댓글 수 10 미만)"
+          ]
+        },
+        {
+          "name": "repeat-help-light",
+          "sha256": "a51e3d50e2b12d128eb226a3548ca212f83b402b2c7f3b26c35a75fca1d09639",
+          "text": [
+            "유사 내용 반복 감지 도움말",
+            "어떤 글을 묶나요?",
+            "같은 갤러리에서 회원은 같은 ID, 유동은 같은 표시 IP로 올린 게시글을 묶습니다. 정한 시간 안에 제목 또는 본문 중 어느 한쪽이 비슷한 글이 반복 횟수만큼 쌓이면 도배로 봅니다. 제목끼리, 본문끼리 따로 세며 둘 다 같을 필요는 없습니다.",
+            "무엇을 하나요?",
+            "첫 글을 포함해 반복된 글을 ‘개별 차단 설정’의 처리 방식(처음에는 삭제)대로 처리합니다. 다른 필터처럼 삭제·차단·보류 중에서 고르고, 끄면 차단 기본 설정을 따릅니다. 같은 페이지에서 먼저 검사한 글도 이어서 확인합니다. 이미 감지된 글은 최대 15분 동안 처리 대상으로 유지하며, 봇을 끄거나 관련 설정을 바꾸면 초기화합니다.",
+            "비슷한 정도는 어떻게 보나요?",
+            "공백·기호·보이지 않는 문자를 정리한 뒤 비교합니다. 숫자나 ‘안·않·없’ 같은 부정 표현이 다르면 다른 글로 봅니다. 설정한 최소 글자 수는 제목과 본문에 각각 적용합니다. 짧은 글에도 선택한 유사도를 적용하고, 100%면 정리한 뒤 같아야 합니다.",
+            "닫기"
+          ]
+        },
+        {
+          "name": "rate-default-light",
+          "sha256": "a6088271af1cfbdcfbf2bbf8592fc1f2a22c74605c90d2e5b020fdf2ca9f4267",
+          "text": [
+            "도배 방지",
+            "기본값: 최소 8자 · 10분 · 4개 · 85%. 바꾸면 바로 저장되고 그동안 모은 반복 기록은 새로 시작합니다.",
+            "검사 대상",
+            "유동",
+            "비로그인 작성자. 같은 표시 IP의 글을 묶어 비교합니다.",
+            "깡계",
+            "깡계 필터 기준을 따릅니다. (현재: 글 수 5 미만 또는 댓글 수 10 미만)",
+            "일반 회원의 글과 댓글은 검사하지 않습니다. 화이트리스트와 차단 예외 글도 제외합니다.",
+            "개별 차단 설정",
+            "개별 차단 설정 사용",
+            "끄면 기본 차단 설정을 따릅니다.",
+            "처리 방식",
+            "삭제",
+            "삭제는 작성자 차단 없이 글만 지웁니다. 삭제한 글은 되돌릴 수 없습니다.",
+            "감지 방식과 주의사항",
+            "어떤 글을 묶는지, 놓칠 수 있는 경우",
+            "연속 작성 감지",
+            "내용이 달라도 짧은 시간에 여러 글을 올리면 감지합니다.",
+            "기준을 넘으면 글은 그대로 두고 보류 기록을 남깁니다."
+          ]
+        },
+        {
+          "name": "rate-number-dialog-light",
+          "sha256": "30ceeb1a132ad2eb983e3093abd5581a8d0a1124494671dbd3e7845d66cc2eb2",
+          "text": [
+            "유동 확인 시간",
+            "90",
+            "시간",
+            "초",
+            "10~3600초 · 검사 주기에 따라 감지가 늦을 수 있습니다.",
+            "취소",
+            "저장"
+          ]
+        },
+        {
+          "name": "rate-saved-light",
+          "sha256": "6ec16b433c45e7cd81d326afaf037f2fcc1f1ba44c38ed27defb5eba8f1da7bc",
+          "text": [
+            "도배 방지",
+            "어떤 글을 묶는지, 놓칠 수 있는 경우",
+            "연속 작성 감지",
+            "내용이 달라도 짧은 시간에 여러 글을 올리면 감지합니다.",
+            "기준을 넘으면 글은 그대로 두고 보류 기록을 남깁니다.",
+            "유동 · 같은 표시 IP",
+            "확인 시간",
+            "120초 안에",
+            "작성 개수",
+            "12개 이상",
+            "깡계 · 같은 계정",
+            "확인 시간",
+            "60초 안에",
+            "작성 개수",
+            "5개 이상",
+            "깡계는 깡계 필터의 판정 기준을 따릅니다. 같은 표시 IP여도 다른 사람일 수 있습니다.",
+            "개별 차단 설정",
+            "개별 차단 설정 사용",
+            "끄면 기본 차단 설정을 따릅니다.",
+            "처리 방식",
+            "보류"
+          ]
+        },
+        {
+          "name": "rate-help-light",
+          "sha256": "94b6e484017a66aa0dd8c36db0425fade2e8d0993160e49db2db655f4b63c36f",
+          "text": [
+            "연속 작성 감지",
+            "같은 갤러리에서 유동은 같은 표시 IP, 깡계는 같은 계정으로 작성한 글을 셉니다. 제목·본문·최소 글자 수와 관계없이 정한 시간 안의 서로 다른 글이 기준 개수에 도달하면 첫 글부터 처리합니다. 같은 페이지의 남은 글은 이어서 확인하고, 이미 감지한 글은 최대 15분 동안 처리 대상으로 유지합니다. 봇을 끄거나 관련 설정을 바꾸면 대기 대상을 초기화합니다.\n\n일반 회원, 댓글, 보호된 작성자와 차단 예외 글은 제외합니다. 같은 글을 재검사해도 한 개로 셉니다. 반복 내용 감지와 함께 걸리면 한 번만 처리하며 보류가 다른 삭제·차단을 막지 않습니다.\n\n표시 IP는 여러 사람이 공유할 수 있습니다. 봇이 실제로 탐색한 글만 세므로 검사 주기보다 빠른 감지를 보장하지 않습니다. IP·계정을 바꾸는 도배는 놓칠 수 있습니다.",
+            "닫기"
+          ]
+        },
+        {
+          "name": "gallery-seven-days-light",
+          "sha256": "779d59cbc3c977e479088bdbaab58d6ce2a87b040426f610e7958ae63db14146",
+          "text": [
+            "갤러리 설정 자동 갱신",
+            "갤러리 설정 자동 갱신",
+            "갤러리 설정을 자동으로 갱신합니다. 갱신 시 켜져 있는 모든 설정이 다시 설정됩니다.",
+            "갱신 주기",
+            "30분",
+            "갱신은 사이클 시작 시 이루어지므로 사이클이 길어지면 실제 갱신 주기와 차이가 있을 수 있습니다.",
+            "IP 제한 갱신",
+            "갱신 주기마다 아래 설정한 시간으로 IP 제한이 다시 설정됩니다.",
+            "VPN 제한",
+            "전체 통신사 IP 제한",
+            "전체 통신사 IP 제한 시간",
+            "7일",
+            "특정 통신사 IP 대역 제한",
+            "특정 통신사 IP 제한 시간",
+            "7일",
+            "이미지/동영상 첨부 제한",
+            "갱신 주기마다 아래 설정한 시간으로 이미지/동영상 첨부 제한이 다시 설정됩니다."
+          ]
+        },
+        {
+          "name": "gallery-seven-days-dark",
+          "sha256": "b9c60e2ad3ab44046226673b079ef766a3c90defba5bf40987328a66ef5c0e05",
+          "text": [
+            "갤러리 설정 자동 갱신",
+            "갤러리 설정 자동 갱신",
+            "갤러리 설정을 자동으로 갱신합니다. 갱신 시 켜져 있는 모든 설정이 다시 설정됩니다.",
+            "갱신 주기",
+            "30분",
+            "갱신은 사이클 시작 시 이루어지므로 사이클이 길어지면 실제 갱신 주기와 차이가 있을 수 있습니다.",
+            "IP 제한 갱신",
+            "갱신 주기마다 아래 설정한 시간으로 IP 제한이 다시 설정됩니다.",
+            "VPN 제한",
+            "전체 통신사 IP 제한",
+            "전체 통신사 IP 제한 시간",
+            "7일",
+            "특정 통신사 IP 대역 제한",
+            "특정 통신사 IP 제한 시간",
+            "7일",
+            "이미지/동영상 첨부 제한",
+            "갱신 주기마다 아래 설정한 시간으로 이미지/동영상 첨부 제한이 다시 설정됩니다."
+          ]
+        },
+        {
+          "name": "gallery-seven-days-reentry",
+          "sha256": "b9c60e2ad3ab44046226673b079ef766a3c90defba5bf40987328a66ef5c0e05",
+          "text": [
+            "갤러리 설정 자동 갱신",
+            "갤러리 설정 자동 갱신",
+            "갤러리 설정을 자동으로 갱신합니다. 갱신 시 켜져 있는 모든 설정이 다시 설정됩니다.",
+            "갱신 주기",
+            "30분",
+            "갱신은 사이클 시작 시 이루어지므로 사이클이 길어지면 실제 갱신 주기와 차이가 있을 수 있습니다.",
+            "IP 제한 갱신",
+            "갱신 주기마다 아래 설정한 시간으로 IP 제한이 다시 설정됩니다.",
+            "VPN 제한",
+            "전체 통신사 IP 제한",
+            "전체 통신사 IP 제한 시간",
+            "7일",
+            "특정 통신사 IP 대역 제한",
+            "특정 통신사 IP 제한 시간",
+            "7일",
+            "이미지/동영상 첨부 제한",
+            "갱신 주기마다 아래 설정한 시간으로 이미지/동영상 첨부 제한이 다시 설정됩니다."
+          ]
+        }
+      ],
+      "server_writes": 0,
+      "version": [
+        "versionCode=201 minSdk=24 targetSdk=35",
+        "versionName=1.8.2"
+      ],
+      "passed": true
+    }
+  },
+  "visual_review": {
+    "reviewed_at": "2026-11-14T22:49:11.727410+09:00",
+    "screenshots": [
+      {
+        "path": "api24/screens/seven-days-light.png",
+        "sha256": "76f453732908a6a1a1c5206de2deab3cbd63a1f0eb98bad1ba956581c9f3d257",
+        "dimensions": [
+          432,
+          960
+        ],
+        "reviewed": true,
+        "note": "Both restriction durations visibly7일; labels and controls readable, no clipping."
+      },
+      {
+        "path": "api24/screens/seven-days-dark.png",
+        "sha256": "81d8da2dd9f9f277d3f0cf8d3b0f01ed3eadb91d561e0847de62793c1d55315e",
+        "dimensions": [
+          432,
+          960
+        ],
+        "reviewed": true,
+        "note": "Both restriction durations visibly7일; labels and controls readable, no clipping."
+      },
+      {
+        "path": "api35/screens/seven-days-light.png",
+        "sha256": "6e62762c4a48e7723f9f38ee738fb3b4d31a7bcde8f8ae527159ff877de72ec8",
+        "dimensions": [
+          432,
+          960
+        ],
+        "reviewed": true,
+        "note": "Both restriction rows show7일; content controls readable. Instrumentation host toolbar is drawn close to status bar; verify actual MainActivity in exact signed UI before release."
+      },
+      {
+        "path": "api35/screens/seven-days-dark.png",
+        "sha256": "51d85ba8138a6d3a32aead65708f4efb477154d30a612d00f1ed9daf75bd9e67",
+        "dimensions": [
+          432,
+          960
+        ],
+        "reviewed": true,
+        "note": "Both restriction rows show7일; content controls readable. Instrumentation host toolbar is drawn close to status bar; verify actual MainActivity in exact signed UI before release."
+      },
+      {
+        "path": "signed-api24/gallery-seven-days-light.png",
+        "sha256": "b19dd89649e5152555957eaff55c016e9920851027935771bdd888f35c54c9ad",
+        "dimensions": [
+          1080,
+          1920
+        ],
+        "reviewed": true,
+        "note": "Exact signed APK MainActivity: both durations7일; header and controls readable and aligned in light/dark themes."
+      },
+      {
+        "path": "signed-api24/gallery-seven-days-dark.png",
+        "sha256": "9e4d5eccddfe6ddf0b1fe2f6a2401729565f82d509f151aa44f19f3bae0be0d4",
+        "dimensions": [
+          1080,
+          1920
+        ],
+        "reviewed": true,
+        "note": "Exact signed APK MainActivity: both durations7일; header and controls readable and aligned in light/dark themes."
+      },
+      {
+        "path": "signed-api35/gallery-seven-days-light.png",
+        "sha256": "779d59cbc3c977e479088bdbaab58d6ce2a87b040426f610e7958ae63db14146",
+        "dimensions": [
+          432,
+          960
+        ],
+        "reviewed": true,
+        "note": "Exact signed MainActivity: both durations7일; header below status bar, readable aligned labels in light/dark. No overlap seen in actual app."
+      },
+      {
+        "path": "signed-api35/gallery-seven-days-dark.png",
+        "sha256": "b9c60e2ad3ab44046226673b079ef766a3c90defba5bf40987328a66ef5c0e05",
+        "dimensions": [
+          432,
+          960
+        ],
+        "reviewed": true,
+        "note": "Exact signed MainActivity: both durations7일; header below status bar, readable aligned labels in light/dark. No overlap seen in actual app."
+      }
+    ],
+    "instrumentation_host_inset_observation": {
+      "observed": "API35 test-only Activity toolbar drawn near status bar",
+      "actual_signed_main_activity": "Reviewed light and dark; header correctly below status bar, no product overlap",
+      "product_change_required": false
+    }
+  },
+  "beta": {
+    "source": {
+      "base_commit": "5c763b24297ad73e70d953c251685ccb80c815eb",
+      "source_commit": "a354036898f5c2935f52d58b6f1bab4f5c7a05bf",
+      "branch": "feature/1.8.2-beta1",
+      "working_tree": false,
+      "manifest": "final-source-manifest.json"
+    },
+    "git": {
+      "source_commit": "a354036898f5c2935f52d58b6f1bab4f5c7a05bf",
+      "verified_remote_commit": "a354036898f5c2935f52d58b6f1bab4f5c7a05bf",
+      "branch": "feature/1.8.2-beta1",
+      "completion_commit": "297254ec8d46b945e606cfd5f9de990a4be3ab56"
+    },
+    "drive": [
+      {
+        "kind": "apk",
+        "id": "12wT1B2npWtj8wbt-aQ-VQah74xGz_6vO",
+        "name": "완장봇_v1.8.2-beta1.apk",
+        "bytes": 13535406,
+        "sha256": "d3654559f97ae8a9e3953059518488b713e94a6d8b504e235dce09f934d5ed65",
+        "parent": "1D9_B1pr8qycWJkxuPIVgl1I6nib6ivi9",
+        "url": "https://drive.google.com/file/d/12wT1B2npWtj8wbt-aQ-VQah74xGz_6vO/view"
+      },
+      {
+        "kind": "guide",
+        "id": "1kLZwsSpmMhAb9sPp8Mayfyf7LqM119Gq",
+        "name": "완장봇_v1.8.2-beta1_사용안내.txt",
+        "bytes": 2146,
+        "sha256": "e3a9ec76095de7b90ef0bb1870f71b4e9184af8cae6c0aea4ea00c0d83c61415",
+        "parent": "1D9_B1pr8qycWJkxuPIVgl1I6nib6ivi9",
+        "url": "https://drive.google.com/file/d/1kLZwsSpmMhAb9sPp8Mayfyf7LqM119Gq/view"
+      }
+    ]
+  },
+  "live": {
+    "inherited_beta_evidence": {
+      "summary": {
+        "api": "35",
+        "classes": "com.heyheyon.armbandbot.ManagerPermissionLiveTest",
+        "passed": true,
+        "declared": 1,
+        "completed": 1,
+        "skipped": 0,
+        "failed": 0,
+        "require_all_tests": true,
+        "width": 432,
+        "font": "1.0",
+        "artifact": "/home/haeon/workhub-tasks/live/armbandbot-1.5.4-beta1/app/build/outputs/apk/debug/app-debug.apk",
+        "sha256": "b81089907d9ad70dd568baa922b3976c60f34cf767c3ba3d8905b2123c79b528"
+      },
+      "scenarios": {
+        "version": "1.8.2-beta1",
+        "scope": "laboratory1/Test10",
+        "post_id": "2396",
+        "real_bot_service": true,
+        "fault_responses_are_synthetic": true,
+        "moderation_writes": 0,
+        "tls_validation_unchanged": true,
+        "real_owned_scan": true,
+        "logs": [
+          "[21:17:32] [시작 진단] 이전 시작 단계: intent_received / action=START",
+          "[21:17:33] [갤러리 설정 갱신] 봇 시작으로 마지막 갱신 시각을 초기화했습니다.",
+          "[21:17:33] [복구 점검] 새 Job 생성을 시작합니다.",
+          "[21:17:33] [복구 예약] watchdog 예약 완료 (inexact_allow_while_idle)",
+          "[21:17:33] [복구 점검] runBotLoop 시작 완료",
+          "[21:17:33] [복구 점검] activeBots에 Job 등록 및 시작 완료",
+          "[21:17:35] [헬스] mem=8/9MB max=192MB / threads=29 / activeBots=1 / aiResults=0 / aiPlans=0 / spamEvents=0 / logs=4",
+          "[21:17:35] [백그라운드] 권한 확인 시험 사이클 시작!",
+          "[21:17:35] [디버그][사이클] 대상 URL 목록 (1개): https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&search_head=10",
+          "[21:17:49] [디버그][사이클] URL 처리 시작 (1/1): https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&search_head=10",
+          "[21:17:49] [디버그][페이지] 처리 URL 접근 시작: https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&page=1&s_type=search_subject&s_keyword=AB182-20261114-8176",
+          "[21:17:51] [디버그][성능] 페이지 fetch / 1911ms / url=https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&page=1&s_type=search_subject&s_keyword=AB182-20261114-8176",
+          "[21:17:52] [디버그][페이지] 매니저 권한 상태: 있음",
+          "[21:17:53] [디버그][페이지] 게시글 행 수: 3",
+          "[21:17:54] [디버그][페이지] 번호: 2396 / 신규 글 (댓글 저장: -1, 현재: 0) → 재확인 진행",
+          "[21:17:54] [디버그][게시글] 게시글 상세 접근 시작: 번호 2396",
+          "[21:17:58] [디버그][성능] 상세 fetch / 글번호: 2396 / 3495ms",
+          "[21:17:58] [디버그][게시글] 번호: 2396 / 댓글 수 (API): 0 / 검사 대상: 0",
+          "[21:17:58] [디버그][성능] 댓글 fetch / 글번호: 2396 / 267ms",
+          "[21:17:59] [디버그][게시글] 번호: 2396 / 분석 결과: 정상",
+          "[21:17:59] [디버그][성능] 게시글 처리 전체 / 글번호: 2396 / 245ms",
+          "[21:18:00] [권한 확인 시험] 사이클 완료! 20.0초 대기.",
+          "[21:18:01] [시작 진단] 이전 시작 단계: intent_received / action=STOP",
+          "[21:18:01] [복구 점검] 남은 활성 Job 없음, 서비스 종료 절차 진행",
+          "[21:18:03] [시작 진단] 이전 시작 단계: intent_received / action=START",
+          "[21:18:03] [갤러리 설정 갱신] 봇 시작으로 마지막 갱신 시각을 초기화했습니다.",
+          "[21:18:03] [복구 점검] 새 Job 생성을 시작합니다.",
+          "[21:18:03] [복구 예약] watchdog 예약 완료 (inexact_allow_while_idle)",
+          "[21:18:03] [복구 점검] runBotLoop 시작 완료",
+          "[21:18:03] [복구 점검] activeBots에 Job 등록 및 시작 완료",
+          "[21:18:04] [헬스] mem=12/15MB max=192MB / threads=28 / activeBots=1 / aiResults=0 / aiPlans=0 / spamEvents=0 / logs=31",
+          "[21:18:04] [백그라운드] 권한 확인 시험 사이클 시작!",
+          "[21:18:04] [디버그][사이클] 대상 URL 목록 (1개): https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&search_head=10",
+          "[21:18:06] [디버그][사이클] URL 처리 시작 (1/1): https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&search_head=10",
+          "[21:18:06] [디버그][페이지] 처리 URL 접근 시작: https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&page=1&s_type=search_subject&s_keyword=AB182-20261114-8176",
+          "[21:18:06] [디버그][성능] 페이지 fetch / 17ms / url=https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&page=1&s_type=search_subject&s_keyword=AB182-20261114-8176",
+          "[21:18:06] [디버그][페이지] 매니저 권한 상태: 확인 실패",
+          "[21:18:06] [확인 실패] 목록 응답에서 관리 권한을 확인하지 못했습니다 / 주소=gall.dcinside.com/mgallery/board/lists/ / 제목=없음 / 본문 0자 / 글 행 0개",
+          "[21:18:06] [확인 실패] 목록 응답을 확인하지 못해 이번 사이클은 삭제·차단 없이 넘어갑니다 (연속 1회). 20.0초 뒤 다시 확인합니다.",
+          "[21:18:26] [백그라운드] 권한 확인 시험 사이클 시작!",
+          "[21:18:26] [디버그][사이클] 대상 URL 목록 (1개): https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&search_head=10",
+          "[21:18:27] [디버그][사이클] URL 처리 시작 (1/1): https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&search_head=10",
+          "[21:18:27] [디버그][페이지] 처리 URL 접근 시작: https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&page=1&s_type=search_subject&s_keyword=AB182-20261114-8176",
+          "[21:18:27] [디버그][성능] 페이지 fetch / 6ms / url=https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&page=1&s_type=search_subject&s_keyword=AB182-20261114-8176",
+          "[21:18:27] [디버그][페이지] 매니저 권한 상태: 확인 실패",
+          "[21:18:27] [확인 실패] 목록 응답에서 관리 권한을 확인하지 못했습니다 / 주소=gall.dcinside.com/mgallery/board/lists/ / 제목=없음 / 본문 11자 / 글 행 0개",
+          "[21:18:27] [확인 실패] 목록 응답을 확인하지 못해 이번 사이클은 삭제·차단 없이 넘어갑니다 (연속 2회). 40.0초 뒤 다시 확인합니다.",
+          "[21:19:07] [백그라운드] 권한 확인 시험 사이클 시작!",
+          "[21:19:07] [디버그][사이클] 대상 URL 목록 (1개): https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&search_head=10",
+          "[21:19:08] [디버그][사이클] URL 처리 시작 (1/1): https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&search_head=10",
+          "[21:19:08] [디버그][페이지] 처리 URL 접근 시작: https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&page=1&s_type=search_subject&s_keyword=AB182-20261114-8176",
+          "[21:19:09] [디버그][성능] 페이지 fetch / 962ms / url=https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&page=1&s_type=search_subject&s_keyword=AB182-20261114-8176",
+          "[21:19:09] [디버그][페이지] 매니저 권한 상태: 있음",
+          "[21:19:09] [디버그][페이지] 게시글 행 수: 3",
+          "[21:19:09] [디버그][페이지] 번호: 2396 / 필터·자동화 설정 재검사 (댓글 저장: 0, 현재: 0) → 재확인 진행",
+          "[21:19:09] [디버그][게시글] 게시글 상세 접근 시작: 번호 2396",
+          "[21:19:10] [디버그][성능] 상세 fetch / 글번호: 2396 / 247ms",
+          "[21:19:10] [디버그][게시글] 번호: 2396 / 댓글 수 (API): 0 / 검사 대상: 0",
+          "[21:19:10] [디버그][성능] 댓글 fetch / 글번호: 2396 / 41ms",
+          "[21:19:10] [디버그][게시글] 번호: 2396 / 분석 결과: 정상",
+          "[21:19:10] [디버그][성능] 게시글 처리 전체 / 글번호: 2396 / 9ms",
+          "[21:19:11] [권한 확인 시험] 사이클 완료! 20.0초 대기.",
+          "[21:19:11] [시작 진단] 이전 시작 단계: intent_received / action=STOP",
+          "[21:19:11] [복구 점검] 남은 활성 Job 없음, 서비스 종료 절차 진행",
+          "[21:19:13] [시작 진단] 이전 시작 단계: intent_received / action=START",
+          "[21:19:13] [갤러리 설정 갱신] 봇 시작으로 마지막 갱신 시각을 초기화했습니다.",
+          "[21:19:13] [복구 점검] 새 Job 생성을 시작합니다.",
+          "[21:19:13] [복구 예약] watchdog 예약 완료 (inexact_allow_while_idle)",
+          "[21:19:13] [복구 점검] activeBots에 Job 등록 및 시작 완료",
+          "[21:19:13] [복구 점검] runBotLoop 시작 완료",
+          "[21:19:13] [헬스] mem=11/19MB max=192MB / threads=30 / activeBots=1 / aiResults=0 / aiPlans=0 / spamEvents=0 / logs=74",
+          "[21:19:13] [백그라운드] 권한 확인 시험 사이클 시작!",
+          "[21:19:13] [디버그][사이클] 대상 URL 목록 (1개): https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&search_head=10",
+          "[21:19:14] [디버그][사이클] URL 처리 시작 (1/1): https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&search_head=10",
+          "[21:19:14] [디버그][페이지] 처리 URL 접근 시작: https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&page=1&s_type=search_subject&s_keyword=AB182-20261114-8176",
+          "[21:19:14] [디버그][성능] 페이지 fetch / 3ms / url=https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&page=1&s_type=search_subject&s_keyword=AB182-20261114-8176",
+          "[21:19:14] [디버그][페이지] 매니저 권한 상태: 없음",
+          "[21:19:17] [인증 재검증] 권한 없음 판정 ? 일반 목록 확인 결과: 있음",
+          "[21:19:17] [확인 실패] 목록 응답을 확인하지 못해 이번 사이클은 삭제·차단 없이 넘어갑니다 (연속 1회). 20.0초 뒤 다시 확인합니다.",
+          "[21:19:37] [백그라운드] 권한 확인 시험 사이클 시작!",
+          "[21:19:37] [디버그][사이클] 대상 URL 목록 (1개): https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&search_head=10",
+          "[21:19:39] [디버그][사이클] URL 처리 시작 (1/1): https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&search_head=10",
+          "[21:19:39] [디버그][페이지] 처리 URL 접근 시작: https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&page=1&s_type=search_subject&s_keyword=AB182-20261114-8176",
+          "[21:19:40] [디버그][성능] 페이지 fetch / 1023ms / url=https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&page=1&s_type=search_subject&s_keyword=AB182-20261114-8176",
+          "[21:19:40] [디버그][페이지] 매니저 권한 상태: 있음",
+          "[21:19:40] [디버그][페이지] 게시글 행 수: 3",
+          "[21:19:40] [디버그][페이지] 번호: 2396 / 필터·자동화 설정 재검사 (댓글 저장: 0, 현재: 0) → 재확인 진행",
+          "[21:19:40] [디버그][게시글] 게시글 상세 접근 시작: 번호 2396",
+          "[21:19:41] [디버그][성능] 상세 fetch / 글번호: 2396 / 567ms",
+          "[21:19:41] [디버그][게시글] 번호: 2396 / 댓글 수 (API): 0 / 검사 대상: 0",
+          "[21:19:41] [디버그][성능] 댓글 fetch / 글번호: 2396 / 83ms",
+          "[21:19:41] [디버그][게시글] 번호: 2396 / 분석 결과: 정상",
+          "[21:19:41] [디버그][성능] 게시글 처리 전체 / 글번호: 2396 / 36ms",
+          "[21:19:42] [권한 확인 시험] 사이클 완료! 20.0초 대기.",
+          "[21:19:42] [시작 진단] 이전 시작 단계: intent_received / action=STOP",
+          "[21:19:42] [복구 점검] 남은 활성 Job 없음, 서비스 종료 절차 진행",
+          "[21:19:45] [시작 진단] 이전 시작 단계: intent_received / action=START",
+          "[21:19:45] [갤러리 설정 갱신] 봇 시작으로 마지막 갱신 시각을 초기화했습니다.",
+          "[21:19:45] [복구 점검] 새 Job 생성을 시작합니다.",
+          "[21:19:45] [복구 예약] watchdog 예약 완료 (inexact_allow_while_idle)",
+          "[21:19:45] [복구 점검] runBotLoop 시작 완료",
+          "[21:19:45] [복구 점검] activeBots에 Job 등록 및 시작 완료",
+          "[21:19:45] [헬스] mem=21/22MB max=192MB / threads=31 / activeBots=1 / aiResults=0 / aiPlans=0 / spamEvents=0 / logs=108",
+          "[21:19:45] [백그라운드] 권한 확인 시험 사이클 시작!",
+          "[21:19:45] [디버그][사이클] 대상 URL 목록 (1개): https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&search_head=10",
+          "[21:19:46] [디버그][사이클] URL 처리 시작 (1/1): https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&search_head=10",
+          "[21:19:46] [디버그][페이지] 처리 URL 접근 시작: https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&page=1&s_type=search_subject&s_keyword=AB182-20261114-8176",
+          "[21:19:46] [디버그][성능] 페이지 fetch / 3ms / url=https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&page=1&s_type=search_subject&s_keyword=AB182-20261114-8176",
+          "[21:19:46] [디버그][페이지] 매니저 권한 상태: 로그인 필요",
+          "[21:19:46] [인증 재검증] 검색 페이지 로그인 필요 판정 ? 일반 목록 확인 결과: 확인 실패",
+          "[21:19:46] [확인 실패] 목록 응답을 확인하지 못해 이번 사이클은 삭제·차단 없이 넘어갑니다 (연속 1회). 20.0초 뒤 다시 확인합니다.",
+          "[21:20:06] [백그라운드] 권한 확인 시험 사이클 시작!",
+          "[21:20:06] [디버그][사이클] 대상 URL 목록 (1개): https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&search_head=10",
+          "[21:20:07] [디버그][사이클] URL 처리 시작 (1/1): https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&search_head=10",
+          "[21:20:07] [디버그][페이지] 처리 URL 접근 시작: https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&page=1&s_type=search_subject&s_keyword=AB182-20261114-8176",
+          "[21:20:08] [디버그][성능] 페이지 fetch / 1227ms / url=https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&page=1&s_type=search_subject&s_keyword=AB182-20261114-8176",
+          "[21:20:08] [디버그][페이지] 매니저 권한 상태: 있음",
+          "[21:20:08] [디버그][페이지] 게시글 행 수: 3",
+          "[21:20:08] [디버그][페이지] 번호: 2396 / 필터·자동화 설정 재검사 (댓글 저장: 0, 현재: 0) → 재확인 진행",
+          "[21:20:08] [디버그][게시글] 게시글 상세 접근 시작: 번호 2396",
+          "[21:20:08] [디버그][성능] 상세 fetch / 글번호: 2396 / 377ms",
+          "[21:20:09] [디버그][게시글] 번호: 2396 / 댓글 수 (API): 0 / 검사 대상: 0",
+          "[21:20:09] [디버그][성능] 댓글 fetch / 글번호: 2396 / 69ms",
+          "[21:20:09] [디버그][게시글] 번호: 2396 / 분석 결과: 정상",
+          "[21:20:09] [디버그][성능] 게시글 처리 전체 / 글번호: 2396 / 19ms",
+          "[21:20:10] [권한 확인 시험] 사이클 완료! 20.0초 대기.",
+          "[21:20:10] [시작 진단] 이전 시작 단계: intent_received / action=STOP",
+          "[21:20:10] [복구 점검] 남은 활성 Job 없음, 서비스 종료 절차 진행",
+          "[21:20:13] [시작 진단] 이전 시작 단계: intent_received / action=START",
+          "[21:20:13] [갤러리 설정 갱신] 봇 시작으로 마지막 갱신 시각을 초기화했습니다.",
+          "[21:20:13] [복구 점검] 새 Job 생성을 시작합니다.",
+          "[21:20:13] [복구 예약] watchdog 예약 완료 (inexact_allow_while_idle)",
+          "[21:20:13] [복구 점검] activeBots에 Job 등록 및 시작 완료",
+          "[21:20:13] [복구 점검] runBotLoop 시작 완료",
+          "[21:20:13] [헬스] mem=17/19MB max=192MB / threads=32 / activeBots=1 / aiResults=0 / aiPlans=0 / spamEvents=0 / logs=142",
+          "[21:20:13] [백그라운드] 권한 확인 시험 사이클 시작!",
+          "[21:20:13] [디버그][사이클] 대상 URL 목록 (1개): https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&search_head=10",
+          "[21:20:14] [디버그][사이클] URL 처리 시작 (1/1): https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&search_head=10",
+          "[21:20:14] [디버그][페이지] 처리 URL 접근 시작: https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&page=1&s_type=search_subject&s_keyword=AB182-20261114-8176",
+          "[21:20:14] [디버그][성능] 페이지 fetch / 6ms / url=https://gall.dcinside.com/mgallery/board/lists/?id=laboratory1&page=1&s_type=search_subject&s_keyword=AB182-20261114-8176",
+          "[21:20:14] [디버그][페이지] 매니저 권한 상태: 없음",
+          "[21:20:17] [인증 재검증] 권한 없음 판정 ? 일반 목록 확인 결과: 없음",
+          "[21:20:17] [권한 없음] 다시 확인해도 매니저 권한이 없다는 응답이 와서 작업을 중단합니다.",
+          "[21:20:17] [복구 점검] finalizeBot에서 현재 Job 제거 완료",
+          "[21:20:17] [권한 확인 시험] 종료: 봇 루프 종료",
+          "[21:20:18] [복구 점검] 남은 활성 Job 없음, 서비스 종료 절차 진행",
+          "[21:20:18] [시작 진단] 이전 시작 단계: intent_received / action=STOP",
+          "[21:20:18] [복구 점검] 남은 활성 Job 없음, 서비스 종료 절차 진행",
+          "[21:20:20] [시작 진단] 이전 시작 단계: intent_received / action=STOP",
+          "[21:20:20] [복구 점검] 남은 활성 Job 없음, 서비스 종료 절차 진행"
+        ],
+        "requests": [
+          {
+            "path": "/",
+            "kind": "real",
+            "at_ms": 181921,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/mgallery/board/lists/",
+            "kind": "real",
+            "at_ms": 195435,
+            "list": true,
+            "search": true
+          },
+          {
+            "path": "/mgallery/board/view/",
+            "kind": "real",
+            "at_ms": 200385,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/board/comment/",
+            "kind": "real",
+            "at_ms": 203966,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/mgallery/board/view/",
+            "kind": "real",
+            "at_ms": 208238,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/",
+            "kind": "real",
+            "at_ms": 209596,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/mgallery/board/lists/",
+            "kind": "synthetic",
+            "at_ms": 211984,
+            "list": true,
+            "search": true
+          },
+          {
+            "path": "/",
+            "kind": "real",
+            "at_ms": 232123,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/mgallery/board/lists/",
+            "kind": "synthetic",
+            "at_ms": 232859,
+            "list": true,
+            "search": true
+          },
+          {
+            "path": "/",
+            "kind": "real",
+            "at_ms": 272944,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/mgallery/board/lists/",
+            "kind": "real",
+            "at_ms": 274366,
+            "list": true,
+            "search": true
+          },
+          {
+            "path": "/mgallery/board/view/",
+            "kind": "real",
+            "at_ms": 275372,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/board/comment/",
+            "kind": "real",
+            "at_ms": 275621,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/mgallery/board/view/",
+            "kind": "real",
+            "at_ms": 278466,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/",
+            "kind": "real",
+            "at_ms": 278865,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/mgallery/board/lists/",
+            "kind": "synthetic",
+            "at_ms": 279943,
+            "list": true,
+            "search": true
+          },
+          {
+            "path": "/mgallery/board/lists/",
+            "kind": "real",
+            "at_ms": 282954,
+            "list": true,
+            "search": false
+          },
+          {
+            "path": "/",
+            "kind": "real",
+            "at_ms": 303186,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/mgallery/board/lists/",
+            "kind": "real",
+            "at_ms": 304838,
+            "list": true,
+            "search": true
+          },
+          {
+            "path": "/mgallery/board/view/",
+            "kind": "real",
+            "at_ms": 306047,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/board/comment/",
+            "kind": "real",
+            "at_ms": 306618,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/mgallery/board/view/",
+            "kind": "real",
+            "at_ms": 310123,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/",
+            "kind": "real",
+            "at_ms": 310601,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/mgallery/board/lists/",
+            "kind": "synthetic",
+            "at_ms": 311606,
+            "list": true,
+            "search": true
+          },
+          {
+            "path": "/mgallery/board/lists/",
+            "kind": "synthetic",
+            "at_ms": 311616,
+            "list": true,
+            "search": false
+          },
+          {
+            "path": "/",
+            "kind": "real",
+            "at_ms": 331678,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/mgallery/board/lists/",
+            "kind": "real",
+            "at_ms": 332731,
+            "list": true,
+            "search": true
+          },
+          {
+            "path": "/mgallery/board/view/",
+            "kind": "real",
+            "at_ms": 334059,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/board/comment/",
+            "kind": "real",
+            "at_ms": 334443,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/mgallery/board/view/",
+            "kind": "real",
+            "at_ms": 338043,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/",
+            "kind": "real",
+            "at_ms": 338801,
+            "list": false,
+            "search": false
+          },
+          {
+            "path": "/mgallery/board/lists/",
+            "kind": "synthetic",
+            "at_ms": 340399,
+            "list": true,
+            "search": true
+          },
+          {
+            "path": "/mgallery/board/lists/",
+            "kind": "synthetic",
+            "at_ms": 343422,
+            "list": true,
+            "search": false
+          },
+          {
+            "path": "/mgallery/board/view/",
+            "kind": "real",
+            "at_ms": 345091,
+            "list": false,
+            "search": false
+          }
+        ],
+        "empty_response_backoff_then_live_recovery": true,
+        "synthetic_denial_then_real_permission_recheck": true,
+        "search_login_then_unverified_recheck": true,
+        "two_synthetic_denials_stop_without_moderation": true,
+        "owned_post_preserved": true,
+        "passed": true
+      },
+      "source_equivalence_after_settings_export_fix": {
+        "live_debug_apk_sha256": "b81089907d9ad70dd568baa922b3976c60f34cf767c3ba3d8905b2123c79b528",
+        "scope": "Live results apply to unchanged permission/service and restriction runtime source; exact APK changed later only for settings export/import. Live server post was cleaned, no repeat live writes.",
+        "unchanged": {
+          "app/src/main/java/com/example/armbandbot/BotService.kt": true,
+          "app/src/main/java/com/example/armbandbot/ManagerPermissionPolicy.kt": true,
+          "app/src/main/java/com/example/armbandbot/GalleryRestrictionTimes.kt": true
+        },
+        "later_product_change": "BotSettingsTransfer.kt: add two mobile restriction minute fields to export/int defaults"
+      }
+    },
+    "formal_source_equivalence": {
+      "beta": "297254ec8d46b945e606cfd5f9de990a4be3ab56",
+      "formal": "7fba32960ac83a8f2e4a7fb1ecd2498dc4d5ca9f",
+      "app_source_diff_empty": true,
+      "only_product_build_change": "versionName1.8.2-beta1/code200 →1.8.2/code201",
+      "live_evidence": "../armbandbot-1.8.2-beta1/codex-live35-final",
+      "new_live_actions": 0
+    },
+    "new_formal_test_server_actions": 0,
+    "owned_fixture_cleanup": {
+      "scope": "laboratory1",
+      "headtext": 10,
+      "marker": "AB182-20261114-8176",
+      "post_id": "2396",
+      "title": "AB182-20261114-8176 관리자만 확인하는 연결 검증",
+      "body": "완장봇 1.8.2-beta1 연결 확인 및 권한 재확인 시험용 글입니다. 본인 계정으로 작성했으며 테스트가 끝나면 정리합니다. 다른 게시물에는 조치하지 않습니다.",
+      "author_uid": "optimist8781",
+      "created_via": "normal_registered_composer",
+      "status": "cleaned",
+      "allowed_actions": "read-only validation, then cleanup only this post",
+      "cleanup": {
+        "method": "authenticated owner delete form through browser",
+        "public_http_status": 404,
+        "public_search_owned_post_absent": true,
+        "browser_logged_out": true,
+        "note": "Delete request succeeded. Browser post-action state timed out; fresh public HTTP read confirmed404 before any retry. No duplicate deletion request.",
+        "screenshot": "cleanup-public-search.png",
+        "checked_at": "2026-11-14T21:22:41.585532+09:00"
+      }
+    }
+  },
+  "docs": {
+    "passed": true,
+    "reviewed_at": "2026-11-14T22:52:21.551550+09:00",
+    "native": {
+      "manual": {
+        "revision": "AHj4eMTxleUsATk4yiwxPVL4NQP7YgKNQyWbUfxDZyy5n_egZ5HM6-mWBA6Dl4FenKNJ7Ur7lEQ6LNDRLLQnEOr11ldVVNbMUaqUwks17sSH",
+        "checks": [
+          {
+            "tab": "t.0",
+            "paragraphs": 414,
+            "images": 20,
+            "unchanged_content_and_styles_preserved": true,
+            "blank_bullets": 0
+          },
+          {
+            "tab": "t.qvnp48gaes2n",
+            "paragraphs": 278,
+            "images": 0,
+            "unchanged_content_and_styles_preserved": true,
+            "blank_bullets": 0
+          }
+        ]
+      },
+      "guide": {
+        "revision": "AHj4eMQAuBpeFkjOvgGUMkWwQ-j7nug32Tl21bd5U51RO4EP7mkrUxjloOW5bqih24mtGjbSGa83ylCgO2_S5K_VvCyzv-Qw5PClnqk8k0ql",
+        "checks": [
+          {
+            "tab": "t.0",
+            "paragraphs": 95,
+            "images": 7,
+            "unchanged_content_and_styles_preserved": true,
+            "blank_bullets": 0
+          }
+        ]
+      }
+    },
+    "pdf": {
+      "manual": {
+        "pdf_sha256": "4641407221a2523b42411c269e8fd09f359633d084de73e313c102ba935674fb",
+        "pages": 48,
+        "rendered": [
+          {
+            "page": 1,
+            "path": "/home/haeon/Documents/Codex/2026-10-05/default/armbandbot-1.8.2/docs/rendered/manual-p1.png",
+            "sha256": "2cbc7402cec619230646e68cf48091539561365a75ff850d2fb1d17c166bffe1"
+          },
+          {
+            "page": 8,
+            "path": "/home/haeon/Documents/Codex/2026-10-05/default/armbandbot-1.8.2/docs/rendered/manual-p8.png",
+            "sha256": "1c5e733063ee2da9e163584e4701348bb28324f6b4610b921ac554337af3ac30"
+          },
+          {
+            "page": 9,
+            "path": "/home/haeon/Documents/Codex/2026-10-05/default/armbandbot-1.8.2/docs/rendered/manual-p9.png",
+            "sha256": "8a16efb6e9e29655005a034bf2864ceb4059ad5814f57ffe7e6e7078317a934f"
+          },
+          {
+            "page": 10,
+            "path": "/home/haeon/Documents/Codex/2026-10-05/default/armbandbot-1.8.2/docs/rendered/manual-p10.png",
+            "sha256": "c7a82bb8550b75fd14d12ea1ce21bf33111abd3538e4dab4ac39c4d7d036bf43"
+          },
+          {
+            "page": 11,
+            "path": "/home/haeon/Documents/Codex/2026-10-05/default/armbandbot-1.8.2/docs/rendered/manual-p11.png",
+            "sha256": "037160437e17336fb0673bca6ed819f623d1af49c0fe5eeb8f89fd82e8b36463"
+          },
+          {
+            "page": 22,
+            "path": "/home/haeon/Documents/Codex/2026-10-05/default/armbandbot-1.8.2/docs/rendered/manual-p22.png",
+            "sha256": "c62e29973156b81d7a4bbbb67faf37436f16f7f15ac6106a42c34f46ed50083e"
+          },
+          {
+            "page": 23,
+            "path": "/home/haeon/Documents/Codex/2026-10-05/default/armbandbot-1.8.2/docs/rendered/manual-p23.png",
+            "sha256": "dc8647802dd0bc13921f44594c10bfeb8c5e149df911e3d5c295348ea7616475"
+          },
+          {
+            "page": 30,
+            "path": "/home/haeon/Documents/Codex/2026-10-05/default/armbandbot-1.8.2/docs/rendered/manual-p30.png",
+            "sha256": "7ee2eb91408764e6182a7fbd129faab8e4340ef0cfbd81ed63f0eae5b26e7faf"
+          },
+          {
+            "page": 31,
+            "path": "/home/haeon/Documents/Codex/2026-10-05/default/armbandbot-1.8.2/docs/rendered/manual-p31.png",
+            "sha256": "545f13b95230a54c7a3113f5bf4916c66c2f349268588d57e9eda338f8d68939"
+          },
+          {
+            "page": 36,
+            "path": "/home/haeon/Documents/Codex/2026-10-05/default/armbandbot-1.8.2/docs/rendered/manual-p36.png",
+            "sha256": "29ae3e6a6a41706c04a8ccf8b438feb6efe05601aad5f3f22b4191d376b5bab1"
+          },
+          {
+            "page": 37,
+            "path": "/home/haeon/Documents/Codex/2026-10-05/default/armbandbot-1.8.2/docs/rendered/manual-p37.png",
+            "sha256": "21fe1285bfe8d246f5c77a2d8258698ab48ccb2839068f3a4d452693dd4d66b3"
+          },
+          {
+            "page": 38,
+            "path": "/home/haeon/Documents/Codex/2026-10-05/default/armbandbot-1.8.2/docs/rendered/manual-p38.png",
+            "sha256": "fd3f2b01e73cba513b2dd4ae5872d7921886877dabf7a48b00ad6aeb98148cdb"
+          },
+          {
+            "page": 39,
+            "path": "/home/haeon/Documents/Codex/2026-10-05/default/armbandbot-1.8.2/docs/rendered/manual-p39.png",
+            "sha256": "2abd6d637a67a92635e50dcfb6c1aacaae56bb18d44af3c590254c6deb7ccde0"
+          }
+        ]
+      },
+      "guide": {
+        "pdf_sha256": "770a2ace03fa21f20e7cf83e969d76573596d03625acfe8c36317a3e08691158",
+        "pages": 6,
+        "rendered": [
+          {
+            "page": 1,
+            "path": "/home/haeon/Documents/Codex/2026-10-05/default/armbandbot-1.8.2/docs/rendered/guide-p1.png",
+            "sha256": "689b34c96c3fb39180237520d2ce5f64c81cec4c73b5bfdc5441e923f12eee7d"
+          },
+          {
+            "page": 4,
+            "path": "/home/haeon/Documents/Codex/2026-10-05/default/armbandbot-1.8.2/docs/rendered/guide-p4.png",
+            "sha256": "7b87369c1124d16ccd08c97b68b952c48a1e562e1b0df67d633328f8f75d25c6"
+          },
+          {
+            "page": 5,
+            "path": "/home/haeon/Documents/Codex/2026-10-05/default/armbandbot-1.8.2/docs/rendered/guide-p5.png",
+            "sha256": "c4733351b053d8132f1303ff9612bab2d57c2c745c81b1211af9b3990868a71f"
+          }
+        ]
+      }
+    },
+    "visual_review": {
+      "sheets": [
+        "review-sheets/sheet-1.png",
+        "review-sheets/sheet-2.png",
+        "review-sheets/sheet-3.png",
+        "review-sheets/sheet-4.png"
+      ],
+      "reviewed_pages": 16,
+      "readability": true,
+      "no_clipping_or_overlap": true,
+      "existing_images_and_styles_preserved": true,
+      "guide_numbering": "1..8",
+      "patch_latest": "v1.8.2 (2026-11-14)",
+      "historical_patch_content_preserved": true
+    },
+    "urls": {
+      "manual": "https://docs.google.com/document/d/1AHVTh0MBFlqyCkFmPma0uYkU5k4g-hMTcOMmh6LGeGU",
+      "guide": "https://docs.google.com/document/d/1aJNupe_DjjzQy0DWMkbSe_p6S0-ilclpN5vbVFMiZvE"
+    }
+  },
+  "drive": {
+    "passed": true,
+    "verified_at": "2026-11-14T22:53:03.477037+09:00",
+    "sha256": "474ee5f2d263ede0c4fc03232feff2effad88282adbcc40d286f9955ed1eb26a",
+    "size": 13535394,
+    "current": {
+      "id": "1tXF4uhK_3BbyB8ssKGwkkHZnS8BohN1e",
+      "title": "완장봇_v1.8.2.apk",
+      "mime_type": "application/vnd.android.package-archive",
+      "size": "13535394",
+      "url": "https://drive.google.com/file/d/1tXF4uhK_3BbyB8ssKGwkkHZnS8BohN1e/view?usp=drivesdk",
+      "display_url": "https://drive.google.com/file/d/1tXF4uhK_3BbyB8ssKGwkkHZnS8BohN1e/view?usp=drivesdk",
+      "file_or_folder": "file",
+      "created_time": null,
+      "modified_time": null,
+      "parent_ids": [
+        "1zyy7Yl8nmAge83JOaFBONm438432rxA3"
+      ],
+      "drive_id": null,
+      "current_user_can_share": null,
+      "has_augmented_permissions": null,
+      "shared": null,
+      "permissions": null,
+      "source_visibility_status": "access_not_verified"
+    },
+    "previous": {
+      "id": "1J7WrAa9HpH_KkeunXmijKQir5V_zYjzJ",
+      "title": "완장봇_v1.8.1.apk",
+      "mime_type": "application/vnd.android.package-archive",
+      "size": "13535394",
+      "url": "https://drive.google.com/file/d/1J7WrAa9HpH_KkeunXmijKQir5V_zYjzJ/view?usp=drivesdk",
+      "display_url": "https://drive.google.com/file/d/1J7WrAa9HpH_KkeunXmijKQir5V_zYjzJ/view?usp=drivesdk",
+      "file_or_folder": "file",
+      "created_time": null,
+      "modified_time": null,
+      "parent_ids": [
+        "1yuw4n3wGyMcJxjq-S14z1HjaVQCK-Cj1"
+      ],
+      "drive_id": null,
+      "current_user_can_share": null,
+      "has_augmented_permissions": null,
+      "shared": null,
+      "permissions": null,
+      "source_visibility_status": "access_not_verified"
+    },
+    "staging_download": {
+      "id": "1tXF4uhK_3BbyB8ssKGwkkHZnS8BohN1e",
+      "name": "완장봇_v1.8.2.apk",
+      "parent": "1D9_B1pr8qycWJkxuPIVgl1I6nib6ivi9",
+      "sha256": "474ee5f2d263ede0c4fc03232feff2effad88282adbcc40d286f9955ed1eb26a",
+      "size": 13535394,
+      "download_sha_matches": true
+    },
+    "formal_download_sha_matches": true,
+    "permissions_explicitly_changed": false,
+    "previous_file_deleted": false
+  },
+  "user_approval": {
+    "required_by": "User instruction item3",
+    "received": true,
+    "commit_done": true,
+    "push_done": true,
+    "drive_deployment_done": true,
+    "formal_release_done": false,
+    "announcement_done": false,
+    "received_at": "2026-11-14T22:16:57.951215+09:00",
+    "request": "좋아 진행해 줘. 그리고 정식 릴리즈 및 공지까지 이어서 부탁해.",
+    "scope": [
+      "commit",
+      "push",
+      "beta_deployment",
+      "formal_release",
+      "announcement"
+    ]
+  },
+  "limits": [
+    "Server error/denial bodies were injected into real BotService. Subsequent recovery/permission requests used actual authenticated DC responses; naturally occurring outage or real role revocation was not induced.",
+    "The gallery-wide seven-day restriction was not applied to the live gallery. Actual management values, UI save/reentry, runtime config, backup and signed update were checked.",
+    "Live result is linked to its earlier debug APK; later product change was limited to two settings export/default fields. Permission/service source equivalence is recorded.",
+    "Android7/15 emulators were tested; no physical Android17 or long-duration deployment trial. Session validation and cookie collection retain existing behavior."
+  ],
+  "failed_attempts": [],
+  "preserved": [
+    "original dirty master checkout",
+    "other project servers",
+    "full beta ancestry",
+    "all previous patch notices"
+  ],
+  "announcement": {
+    "status": "pending",
+    "post_id": null
+  },
+  "evidence_root": "/home/haeon/Documents/Codex/2026-10-05/default/armbandbot-1.8.2"
+}
