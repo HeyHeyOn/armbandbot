@@ -17,17 +17,23 @@ internal fun ensureRemoteListSettings(p:SharedPreferences) {
 internal fun effectiveRemoteLists(p:SharedPreferences):RemoteLists? {
     ensureRemoteListSettings(p)
     val values=linkedMapOf<String,List<String>>()
-    REMOTE_CHANNEL_KEYS.forEach { channel -> runCatching {
-        fun k(field:String)=remoteListPrefKey(channel,field)
-        if(!p.getBoolean(k("enabled"),false))return@runCatching
-        val kind=RemoteSourceKind.valueOf(p.getString(k("kind"),"GITHUB")!!)
-        val source=remoteListSourceId(resolveRemoteUrl(p.getString(k("url"),"").orEmpty(),kind),kind,p.getString(k("format"),"SIMPLE")!!)
-        if(p.getString(k("cache_source"),"")!=source)return@runCatching
-        val cache=p.getString(k("cache"),null) ?: return@runCatching
-        values[channel]=parseSimpleRemoteList(cache,RemoteSourceKind.JSON)
-    } }
+    REMOTE_CHANNEL_KEYS.forEach { channel ->
+        cachedRemoteChannelValues(p, channel)?.let { values[channel] = it }
+    }
     return if(values.isEmpty())null else RemoteLists(values)
 }
+
+internal fun cachedRemoteChannelValues(p: SharedPreferences, channel: String): List<String>? = runCatching {
+    fun key(field: String) = remoteListPrefKey(channel, field)
+    if (!p.getBoolean(key("enabled"), false)) return null
+    val kind = RemoteSourceKind.valueOf(p.getString(key("kind"), "GITHUB")!!)
+    val url = resolveRemoteUrl(p.getString(key("url"), "").orEmpty(), kind)
+    val source = remoteListSourceId(url, kind, p.getString(key("format"), "SIMPLE")!!)
+    if (p.getString(key("cache_source"), "") != source) return null
+    val cache = p.getString(key("cache"), null) ?: return null
+    parseSimpleRemoteList(cache, RemoteSourceKind.JSON)
+}.getOrNull()
+
 internal fun automationPolicyRevision(p:SharedPreferences):String {
     val move=if(p.getBoolean(MOVE_ENABLED_KEY,false))p.getString(MOVE_RULES_KEY,"[]").orEmpty() else ""
     val remote=effectiveRemoteLists(p)?.revision.orEmpty()

@@ -1,0 +1,211 @@
+{
+  "version": "1.9.0-beta1",
+  "version_code": 202,
+  "baseline": "v1.8.2 / 201",
+  "package": {
+    "package": "package: name='com.heyheyon.armbandbot' versionCode='202' versionName='1.9.0-beta1' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'",
+    "sha256": "cb333de92d2c894bb99322564a5c009999abd9dfe8010f08957becd3febb344c",
+    "bytes": 13551790,
+    "signer": "06fb3453e0f0d73a33dc8676cc118096d2c72e2d8d085635211c5371999deb7f",
+    "dex_count": 5,
+    "invoke": "DEX invoke-range safety check passed: /home/haeon/workhub-tasks/live/armbandbot-1.5.4-beta1/releases/완장봇_v1.9.0-beta1.apk (max ins=240, headroom=15, method=Lcom/heyheyon/armbandbot/BotDetailScreenKt$BotDetailScreen$12;.<init>)"
+  },
+  "unit_tests": {
+    "debug": {
+      "tests": 843,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "release": {
+      "tests": 843,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "lint": {
+    "debug": {
+      "Warning": 33,
+      "Information": 29
+    },
+    "release": {
+      "Warning": 33,
+      "Information": 29
+    }
+  },
+  "android": {
+    "24": {
+      "emulator": true,
+      "debug_sha256": "43be70bc5c48ea3345c78675833cff62fbee3a9979d41c27e00761024630354e",
+      "instrumentation_count": 23,
+      "signed_upgrade_from": "1.8.2",
+      "signed_checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_beta190_version",
+        "both_bots_preserved",
+        "candidate_database_opens",
+        "only_matching_local_light",
+        "cancel_keeps_full_list_light",
+        "only_matching_local_dark",
+        "cancel_keeps_full_list_dark",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "benchmarks": [
+        {
+          "rows": 12000,
+          "query": "",
+          "matches": 100,
+          "baseline_median_us": 130936,
+          "candidate_median_us": 7845
+        },
+        {
+          "rows": 12000,
+          "query": "17",
+          "matches": 100,
+          "baseline_median_us": 130064,
+          "candidate_median_us": 3044
+        }
+      ]
+    },
+    "35": {
+      "emulator": true,
+      "debug_sha256": "43be70bc5c48ea3345c78675833cff62fbee3a9979d41c27e00761024630354e",
+      "instrumentation_count": 25,
+      "signed_upgrade_from": "1.8.2",
+      "signed_checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_beta190_version",
+        "both_bots_preserved",
+        "candidate_database_opens",
+        "only_matching_local_light",
+        "cancel_keeps_full_list_light",
+        "only_matching_local_dark",
+        "cancel_keeps_full_list_dark",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "benchmarks": [
+        {
+          "rows": 12000,
+          "query": "",
+          "matches": 100,
+          "baseline_median_us": 87952,
+          "candidate_median_us": 11395
+        },
+        {
+          "rows": 12000,
+          "query": "17",
+          "matches": 100,
+          "baseline_median_us": 110958,
+          "candidate_median_us": 6736
+        }
+      ]
+    }
+  },
+  "server_actions": 0,
+  "physical_devices": 0,
+  "earlier_attempts": [
+    {
+      "candidate": "first build",
+      "api": 35,
+      "event": "Dashboard screen failed DEX verification in debug instrumentation. Load state and common row search extracted; candidate rebuilt."
+    },
+    {
+      "candidate": "final build",
+      "api": 35,
+      "event": "4 dialog-dismissal cases lost window focus during a system messaging app ANR on the emulator. All 25 cases repeated on a fresh guest with the same APK."
+    }
+  ],
+  "dex": {
+    "apk": "/home/haeon/workhub-tasks/live/armbandbot-1.5.4-beta1/releases/완장봇_v1.9.0-beta1.apk",
+    "dex_count": 5,
+    "dex": [
+      {
+        "dex": "classes.dex",
+        "methods": 65466,
+        "method_headroom": 70,
+        "fields": 35009,
+        "field_headroom": 30527,
+        "classes": 17981,
+        "max_parameter_words": 175,
+        "max_words_with_receiver_upper_bound": 176,
+        "invoke_range_word_headroom_upper_bound": 79
+      },
+      {
+        "dex": "classes2.dex",
+        "methods": 15,
+        "method_headroom": 65521,
+        "fields": 0,
+        "field_headroom": 65536,
+        "classes": 14,
+        "max_parameter_words": 0,
+        "max_words_with_receiver_upper_bound": 1,
+        "invoke_range_word_headroom_upper_bound": 254
+      },
+      {
+        "dex": "classes3.dex",
+        "methods": 2145,
+        "method_headroom": 63391,
+        "fields": 547,
+        "field_headroom": 64989,
+        "classes": 175,
+        "max_parameter_words": 10,
+        "max_words_with_receiver_upper_bound": 11,
+        "invoke_range_word_headroom_upper_bound": 244
+      },
+      {
+        "dex": "classes4.dex",
+        "methods": 65507,
+        "method_headroom": 29,
+        "fields": 22720,
+        "field_headroom": 42816,
+        "classes": 8162,
+        "max_parameter_words": 239,
+        "max_words_with_receiver_upper_bound": 240,
+        "invoke_range_word_headroom_upper_bound": 15
+      },
+      {
+        "dex": "classes5.dex",
+        "methods": 14924,
+        "method_headroom": 50612,
+        "fields": 5005,
+        "field_headroom": 60531,
+        "classes": 1791,
+        "max_parameter_words": 22,
+        "max_words_with_receiver_upper_bound": 23,
+        "invoke_range_word_headroom_upper_bound": 232
+      }
+    ],
+    "minimum_method_headroom": 29,
+    "minimum_field_headroom": 30527,
+    "maximum_parameter_words": 239,
+    "maximum_words_with_receiver_upper_bound": 240
+  },
+  "source_files": {
+    "app/build.gradle.kts": "b0b848585e09c4690b9461a31304b735fe44e1c49813df6ec037850f11450cb2",
+    "app/src/androidTest/java/com/example/armbandbot/Beta190AndroidTest.kt": "2094d2739241c3606a5adfaf7382cb30a92e9a46b3ba55685fc0b5de42ede441",
+    "app/src/main/java/com/example/armbandbot/AppDatabase.kt": "b05df463ca991d1001210f6fc0d1f09a7f11e215cef77fddaeddada081b8ed8b",
+    "app/src/main/java/com/example/armbandbot/AutomationPreferences.kt": "7df401b06be9a0adbb0b6546a081af221dd1c04c5678f28a6abbb5e4d734752d",
+    "app/src/main/java/com/example/armbandbot/BotDetailScreen.kt": "6ac6617b35a5a81c57aef93360fcec22f4a13695c58db5369c4b45f4c6c1e9cc",
+    "app/src/main/java/com/example/armbandbot/BotService.kt": "971fdb99a3e4e98a701803d52b1fefe531d687b770b098db222c413f9931e615",
+    "app/src/main/java/com/example/armbandbot/DashboardQuery.kt": "784e62a113f0c83c5da6e63b5ea797c78dc0b6d4db47ad2f31126cf5ab952625",
+    "app/src/main/java/com/example/armbandbot/DbDashboardScreen.kt": "fd9087f88c89ac381342c355f22402ffdf929b5f5cde3a1efb97b053bcf27db5",
+    "app/src/main/java/com/example/armbandbot/DbDashboardSearch.kt": "a1f34be2b9d9ef0551cbdd1c03bf340eac59b1d820b4f0eb379ebce80617b7ba",
+    "app/src/main/java/com/example/armbandbot/SearchableListEditor.kt": "94ac89b9c2603ab56c407315e0cf04fcfa881d1faf9beedd384b8ea1b19dfde1",
+    "app/src/test/java/com/example/armbandbot/ListAndDashboardSearchTest.kt": "5c7ad78fd2e9fe3da5bb91ba494916bf515746585c8859ac78711211b37146c4"
+  }
+}

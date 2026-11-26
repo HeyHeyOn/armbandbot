@@ -2259,7 +2259,13 @@ fun BotDetailScreen(botId: String, openBlockLogTrigger: Boolean, onTriggerConsum
                 containerColor = dialogBgColor, titleContentColor = textColor, textContentColor = textColor,
                 onDismissRequest = { editDialogType = null }, title = { Text(title, fontWeight = FontWeight.Bold) },
                 text = {
-                    OutlinedTextField(
+                    val channel = editDialogType
+                    if (channel != null && channel in REMOTE_CHANNEL_KEYS) {
+                        SearchableListEditor(channel, botPref, tempEditValue, placeholderMsg, colors) { value ->
+                            tempEditValue = value
+                            tempEditText = value.text
+                        }
+                    } else OutlinedTextField(
                         value = tempEditValue,
                         onValueChange = { updatedValue ->
                             tempEditValue = updatedValue

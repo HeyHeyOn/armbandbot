@@ -71,6 +71,15 @@ data class HoldHistory(
 
 @Dao
 interface PostDao {
+    @RawQuery
+    fun dashboardPosts(query: androidx.sqlite.db.SupportSQLiteQuery): List<CheckedPost>
+
+    @RawQuery
+    fun dashboardBlocks(query: androidx.sqlite.db.SupportSQLiteQuery): List<BlockHistory>
+
+    @RawQuery
+    fun dashboardHolds(query: androidx.sqlite.db.SupportSQLiteQuery): List<HoldHistory>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertOrUpdate(post: CheckedPost)
 

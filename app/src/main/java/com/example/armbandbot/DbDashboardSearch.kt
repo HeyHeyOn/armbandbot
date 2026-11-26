@@ -166,6 +166,8 @@ internal suspend fun <T> searchDashboardRows(
     documentIndex: DashboardRowDocumentIndex? = null,
     rowIdentity: (T) -> Any = { it as Any },
     enabledCodes: Set<DashboardSearchMatchCode> = ALL_DASHBOARD_SEARCH_MATCH_CODES,
+    inDisplayOrder: Boolean = false,
+    hasSnapshot: (T) -> Boolean = { true },
 ): List<DashboardMatched<T>> {
     require(limit >= 0) { "Dashboard search limit must not be negative" }
     if (query.isBlank()) {
@@ -178,23 +180,35 @@ internal suspend fun <T> searchDashboardRows(
             .toList()
     }
     currentCoroutineContext().ensureActive()
-    if (enabledCodes.isEmpty()) return emptyList()
+    if (enabledCodes.isEmpty() || limit == 0) return emptyList()
 
     val matched = ArrayList<DashboardMatched<T>>()
     for (row in candidates) {
         currentCoroutineContext().ensureActive()
         if (!includeRow(row)) continue
         val direct = directDocument(row)
-        val document = documentIndex?.getOrBuild(
-            identity = rowIdentity(row),
-            freshness = DashboardRowDocumentFreshness(direct, snapshotFreshness(row)),
-        ) {
-            mergeDashboardSearchDocuments(direct, snapshotDocument(row))
-        } ?: mergeDashboardSearchDocuments(direct, snapshotDocument(row))
-        val matches = dashboardSearchMatchCodes(document, query, enabledCodes)
-        if (matches.isNotEmpty()) matched += DashboardMatched(row, matches)
+        val directMatches = dashboardSearchMatchCodes(direct, query, enabledCodes)
+        // Snapshots can contribute every field except the post number. Preserve all badges,
+        // including matches found only in the initial or latest version.
+        val needsSnapshot = hasSnapshot(row) && enabledCodes.any {
+            it != DashboardSearchMatchCode.POST_NUMBER && it !in directMatches
+        }
+        val matches = if (needsSnapshot) {
+            val document = documentIndex?.getOrBuild(
+                identity = rowIdentity(row),
+                freshness = DashboardRowDocumentFreshness(direct, snapshotFreshness(row)),
+            ) {
+                mergeDashboardSearchDocuments(direct, snapshotDocument(row))
+            } ?: mergeDashboardSearchDocuments(direct, snapshotDocument(row))
+            dashboardSearchMatchCodes(document, query, enabledCodes)
+        } else directMatches
+        if (matches.isNotEmpty()) {
+            matched += DashboardMatched(row, matches)
+            if (inDisplayOrder && matched.size == limit) break
+        }
     }
     currentCoroutineContext().ensureActive()
+    if (inDisplayOrder) return matched
     return matched
         .asSequence()
         .sortedWith { first, second -> comparator.compare(first.row, second.row) }

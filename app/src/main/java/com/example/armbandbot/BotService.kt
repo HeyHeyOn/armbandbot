@@ -3828,6 +3828,15 @@ img.written_dccon{max-width:80px;max-height:80px}
                             sendLog("[AI 배치][사이클후처리] 댓글 실행계획 소비 / 글번호: ${aiCommentPlan.postNo} / comment=${aiCommentPlan.commentNo} / reason=${aiCommentPlan.reason}", botId)
                         }
                     }
+                    // A queued AI decision is consumed above. The current author's protection
+                    // still applies if the decision came from an earlier inspection.
+                    if (commentAnalysis.isWhitelistedUser) {
+                        if (aiCommentPlan != null) {
+                            consumedAiBatchResult = consumedAiBatchResult?.withoutComment(commentNo)
+                            aiBatchResults[botId]?.computeIfPresent(postKey) { _, result -> result.withoutComment(commentNo) }
+                        }
+                        continue
+                    }
                     val isBlacklistedCmtUserId = commentAnalysis.isBlacklistedUserId
                     val isBlacklistedCmtUserNick = commentAnalysis.isBlacklistedUserNick
                     val matchedVoiceIdComment = commentAnalysis.matchedVoiceIdComment
@@ -4129,19 +4138,19 @@ img.written_dccon{max-width:80px;max-height:80px}
         author: String,
         nick: String
     ): UserFilterResult {
-        val isBlacklistedUserId =
-            config.isUserFilterMode && config.userBlacklist.contains(author)
-
         val isWhitelistedUser =
             (config.isUserFilterMode && config.userWhitelist.contains(author)) ||
                     (config.isNicknameFilterMode && config.nicknameWhitelist.contains(nick))
 
+        if (isWhitelistedUser) return UserFilterResult(false, false, null, true)
+
+        val isBlacklistedUserId = config.isUserFilterMode && config.userBlacklist.contains(author)
         val isBlacklistedUserNick =
-            config.isNicknameFilterMode && !isWhitelistedUser &&
+            config.isNicknameFilterMode &&
                     ModerationTextRules.isExactNicknameBlacklisted(nick, config.nicknameBlacklist)
 
         val nicknameBypassMatch =
-            if (config.isNicknameFilterMode && !isWhitelistedUser) {
+            if (config.isNicknameFilterMode) {
                 ModerationTextRules.findNicknameBypassMatch(
                     nickname = nick,
                     blockedNicknames = config.nicknameBypassBlacklist,

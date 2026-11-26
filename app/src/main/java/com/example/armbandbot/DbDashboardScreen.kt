@@ -99,6 +99,46 @@ private fun DbDashboardScreen(
     singletonOperationsEnabled: Boolean,
     loaderDependencies: DashboardLoaderDependencies = DefaultDashboardLoaderDependencies,
 ) {
+    val loadState = remember { DashboardLoadState() }
+    loadState.DashboardContent(botId, onBack, database, singletonOperationsEnabled, loaderDependencies)
+}
+
+private class DashboardLoadState {
+    var generalLimit by mutableStateOf(100)
+    var blockLimit by mutableStateOf(100)
+    var holdLimit by mutableStateOf(100)
+    var generalPosts by mutableStateOf<List<CheckedPost>>(emptyList())
+    var blockPosts by mutableStateOf<List<BlockHistory>>(emptyList())
+    var holdPosts by mutableStateOf<List<HoldHistory>>(emptyList())
+    var generalMatches by mutableStateOf<Map<CheckedPostDashboardIdentity, List<DashboardSearchMatchCode>>>(emptyMap())
+    var blockMatches by mutableStateOf<Map<Int, List<DashboardSearchMatchCode>>>(emptyMap())
+    var holdMatches by mutableStateOf<Map<Int, List<DashboardSearchMatchCode>>>(emptyMap())
+    var generalLoadVersion by mutableIntStateOf(0)
+    var blockLoadVersion by mutableIntStateOf(0)
+    var holdLoadVersion by mutableIntStateOf(0)
+    val generalDocumentIndex = DashboardRowDocumentIndex()
+    val blockDocumentIndex = DashboardRowDocumentIndex()
+    val holdDocumentIndex = DashboardRowDocumentIndex()
+    var isGeneralSearchLoading by mutableStateOf(false)
+    var isBlockSearchLoading by mutableStateOf(false)
+    var isHoldSearchLoading by mutableStateOf(false)
+    var generalLoadError by mutableStateOf<String?>(null)
+    var blockLoadError by mutableStateOf<String?>(null)
+    var holdLoadError by mutableStateOf<String?>(null)
+    var isGeneralRefreshing by mutableStateOf(false)
+    var isBlockRefreshing by mutableStateOf(false)
+    var isHoldRefreshing by mutableStateOf(false)
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterialApi::class)
+@Composable
+private fun DashboardLoadState.DashboardContent(
+    botId: String,
+    onBack: () -> Unit,
+    database: AppDatabase?,
+    singletonOperationsEnabled: Boolean,
+    loaderDependencies: DashboardLoaderDependencies,
+) {
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
     val masterPref = context.getSharedPreferences("bot_master", Context.MODE_PRIVATE)
@@ -116,7 +156,6 @@ private fun DbDashboardScreen(
         DashboardScopeBot(id, pref.getString("bot_name", "이름 없는 봇") ?: "이름 없는 봇", pref.getBoolean("independent_scan_state_enabled", false), pref.getBoolean("independent_scan_state_initialized", false))
     }
     val recordScopeOptions = dashboardScopeOptions(scopeBots, recordFilterUi.retainedScopeIds)
-
 
     // 🌟 다크모드 색상 팔레트 적용
     val isDarkMode = LocalIsDarkMode.current
@@ -153,39 +192,14 @@ private fun DbDashboardScreen(
     var showSearchScopeDialog by remember { mutableStateOf(false) }
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    var generalLimit by remember { mutableStateOf(100) }
-    var blockLimit by remember { mutableStateOf(100) }
-    var holdLimit by remember { mutableStateOf(100) }
-
-    var generalPosts by remember { mutableStateOf<List<CheckedPost>>(emptyList()) }
-    var blockPosts by remember { mutableStateOf<List<BlockHistory>>(emptyList()) }
-    var holdPosts by remember { mutableStateOf<List<HoldHistory>>(emptyList()) }
-    var generalMatches by remember { mutableStateOf<Map<CheckedPostDashboardIdentity, List<DashboardSearchMatchCode>>>(emptyMap()) }
-    var blockMatches by remember { mutableStateOf<Map<Int, List<DashboardSearchMatchCode>>>(emptyMap()) }
-    var holdMatches by remember { mutableStateOf<Map<Int, List<DashboardSearchMatchCode>>>(emptyMap()) }
-    var generalLoadVersion by remember { mutableIntStateOf(0) }
-    var blockLoadVersion by remember { mutableIntStateOf(0) }
-    var holdLoadVersion by remember { mutableIntStateOf(0) }
     val snapshotSearchAllowedRoots = remember(context) { listOf(context.cacheDir) }
     val snapshotSearchCache = remember(context, loaderDependencies) {
         SnapshotSearchDocumentCache(allowedRoots = snapshotSearchAllowedRoots, parser = loaderDependencies::parseSnapshotFile)
     }
-    val generalDocumentIndex = remember { DashboardRowDocumentIndex() }
-    val blockDocumentIndex = remember { DashboardRowDocumentIndex() }
-    val holdDocumentIndex = remember { DashboardRowDocumentIndex() }
-    var isGeneralSearchLoading by remember { mutableStateOf(false) }
-    var isBlockSearchLoading by remember { mutableStateOf(false) }
-    var isHoldSearchLoading by remember { mutableStateOf(false) }
-    var generalLoadError by remember { mutableStateOf<String?>(null) }
-    var blockLoadError by remember { mutableStateOf<String?>(null) }
-    var holdLoadError by remember { mutableStateOf<String?>(null) }
+
     val generalListState = rememberLazyListState()
     val blockListState = rememberLazyListState()
     val holdListState = rememberLazyListState()
-
-    var isGeneralRefreshing by remember { mutableStateOf(false) }
-    var isBlockRefreshing by remember { mutableStateOf(false) }
-    var isHoldRefreshing by remember { mutableStateOf(false) }
 
     var snapshotViewerPath by remember { mutableStateOf<String?>(null) }
     var showBackupDialog by remember { mutableStateOf(false) }
@@ -254,33 +268,25 @@ private fun DbDashboardScreen(
         try {
             val result = loaderDependencies.generalWork(requestScope, requestVersion, query) {
                 withContext(Dispatchers.IO) {
-                val rowsAndMatches = if (query.isBlank()) {
-                    val rows = postDao?.getAllPostsForBackupMerge().orEmpty()
-                        .filter { dashboardIncludesPost(requestScope.scope, gallFilter, it) }
-                        .sortedWith(checkedPostDashboardComparator(field, ascending))
-                        .take(limit)
-                    rows to emptyMap()
-                } else {
-                    val matched = searchDashboardRows(
-                        candidates = postDao?.getAllPostsForBackupMerge() ?: emptyList(),
+                    val candidates = postDao?.dashboardPosts(dashboardQuery(
+                        DashboardTable.POSTS, requestScope.scope, gallFilter, "ALL",
+                        field, ascending, query, enabledCodes, limit,
+                    )).orEmpty()
+                    val rowsAndMatches = dashboardRowsAndMatches(
+                        candidates = candidates,
                         query = query,
                         enabledCodes = enabledCodes,
                         includeRow = { dashboardIncludesPost(requestScope.scope, gallFilter, it) },
                         comparator = checkedPostDashboardComparator(field, ascending),
                         limit = limit,
                         directDocument = CheckedPost::toDashboardSearchDocument,
-                        snapshotDocument = { snapshotSearchCache.loadBlocking(it.snapshotPath) },
-                        snapshotFreshness = {
-                            snapshotSearchFreshnessToken(it.snapshotPath, snapshotSearchAllowedRoots)
-                        },
+                        snapshotPath = { it.snapshotPath },
+                        cache = snapshotSearchCache,
+                        roots = snapshotSearchAllowedRoots,
                         documentIndex = generalDocumentIndex,
                         rowIdentity = ::checkedPostDashboardIdentity,
                     )
-                    matched.map { it.row } to matched.associate { match ->
-                        checkedPostDashboardIdentity(match.row) to match.matches
-                    }
-                }
-                Triple(rowsAndMatches.first, rowsAndMatches.second, (postDao?.getPostCount() ?: 0) to postDao?.getHistoryScopeIds().orEmpty().toSet())
+                    Triple(rowsAndMatches.first, rowsAndMatches.second, (postDao?.getPostCount() ?: 0) to postDao?.getHistoryScopeIds().orEmpty().toSet())
                 }
             }
             if (requestScope.isCurrent(recordFilterUi.recordScope, dashboardDataEpoch) && shouldPublishDashboardSearchResult(
@@ -331,29 +337,24 @@ private fun DbDashboardScreen(
         blockLoadError = null
         try {
             val result = withContext(Dispatchers.IO) {
-                val rowsAndMatches = if (query.isBlank()) {
-                    val rows = postDao?.getAllBlockHistoryForBackupMerge()
-                        .orEmpty()
-                        .filter { dashboardIncludesHistory(requestScope.scope, gallFilter, it.scopeId, it.gallId) && (typeFilter == "ALL" || it.targetType == typeFilter) }
-                        .sortedWith(blockHistoryDashboardComparator(field, ascending))
-                        .take(limit)
-                    rows to emptyMap()
-                } else {
-                    val matched = searchDashboardRows(
-                        candidates = postDao?.getAllBlockHistoryForBackupMerge() ?: emptyList(),
-                        query = query,
-                        enabledCodes = enabledCodes,
-                        includeRow = { dashboardIncludesHistory(requestScope.scope, gallFilter, it.scopeId, it.gallId) && (typeFilter == "ALL" || it.targetType == typeFilter) },
-                        comparator = blockHistoryDashboardComparator(field, ascending),
-                        limit = limit,
-                        directDocument = BlockHistory::toDashboardSearchDocument,
-                        snapshotDocument = { snapshotSearchCache.loadBlocking(it.snapshotPath) },
-                        snapshotFreshness = { snapshotSearchFreshnessToken(it.snapshotPath, snapshotSearchAllowedRoots) },
-                        documentIndex = blockDocumentIndex,
-                        rowIdentity = { it.id },
-                    )
-                    matched.map { it.row } to matched.associate { it.row.id to it.matches }
-                }
+                val candidates = postDao?.dashboardBlocks(dashboardQuery(
+                    DashboardTable.BLOCKS, requestScope.scope, gallFilter, typeFilter,
+                    field, ascending, query, enabledCodes, limit,
+                )).orEmpty()
+                val rowsAndMatches = dashboardRowsAndMatches(
+                    candidates = candidates,
+                    query = query,
+                    enabledCodes = enabledCodes,
+                    includeRow = { dashboardIncludesHistory(requestScope.scope, gallFilter, it.scopeId, it.gallId) && (typeFilter == "ALL" || it.targetType == typeFilter) },
+                    comparator = blockHistoryDashboardComparator(field, ascending),
+                    limit = limit,
+                    directDocument = BlockHistory::toDashboardSearchDocument,
+                    snapshotPath = { it.snapshotPath },
+                    cache = snapshotSearchCache,
+                    roots = snapshotSearchAllowedRoots,
+                    documentIndex = blockDocumentIndex,
+                    rowIdentity = { it.id },
+                )
                 Triple(rowsAndMatches.first, rowsAndMatches.second, postDao?.getPostCount() ?: 0)
             }
             if (requestScope.isCurrent(recordFilterUi.recordScope, dashboardDataEpoch) && shouldPublishDashboardSearchResult(
@@ -399,29 +400,24 @@ private fun DbDashboardScreen(
         holdLoadError = null
         try {
             val result = withContext(Dispatchers.IO) {
-                val rowsAndMatches = if (query.isBlank()) {
-                    val rows = postDao?.getAllHoldHistoryForBackupMerge()
-                        .orEmpty()
-                        .filter { dashboardIncludesHistory(requestScope.scope, gallFilter, it.scopeId, it.gallId) && (typeFilter == "ALL" || it.targetType == typeFilter) }
-                        .sortedWith(holdHistoryDashboardComparator(field, ascending))
-                        .take(limit)
-                    rows to emptyMap()
-                } else {
-                    val matched = searchDashboardRows(
-                        candidates = postDao?.getAllHoldHistoryForBackupMerge() ?: emptyList(),
-                        query = query,
-                        enabledCodes = enabledCodes,
-                        includeRow = { dashboardIncludesHistory(requestScope.scope, gallFilter, it.scopeId, it.gallId) && (typeFilter == "ALL" || it.targetType == typeFilter) },
-                        comparator = holdHistoryDashboardComparator(field, ascending),
-                        limit = limit,
-                        directDocument = HoldHistory::toDashboardSearchDocument,
-                        snapshotDocument = { snapshotSearchCache.loadBlocking(it.snapshotPath) },
-                        snapshotFreshness = { snapshotSearchFreshnessToken(it.snapshotPath, snapshotSearchAllowedRoots) },
-                        documentIndex = holdDocumentIndex,
-                        rowIdentity = { it.id },
-                    )
-                    matched.map { it.row } to matched.associate { it.row.id to it.matches }
-                }
+                val candidates = postDao?.dashboardHolds(dashboardQuery(
+                    DashboardTable.HOLDS, requestScope.scope, gallFilter, typeFilter,
+                    field, ascending, query, enabledCodes, limit,
+                )).orEmpty()
+                val rowsAndMatches = dashboardRowsAndMatches(
+                    candidates = candidates,
+                    query = query,
+                    enabledCodes = enabledCodes,
+                    includeRow = { dashboardIncludesHistory(requestScope.scope, gallFilter, it.scopeId, it.gallId) && (typeFilter == "ALL" || it.targetType == typeFilter) },
+                    comparator = holdHistoryDashboardComparator(field, ascending),
+                    limit = limit,
+                    directDocument = HoldHistory::toDashboardSearchDocument,
+                    snapshotPath = { it.snapshotPath },
+                    cache = snapshotSearchCache,
+                    roots = snapshotSearchAllowedRoots,
+                    documentIndex = holdDocumentIndex,
+                    rowIdentity = { it.id },
+                )
                 Triple(rowsAndMatches.first, rowsAndMatches.second, postDao?.getPostCount() ?: 0)
             }
             if (requestScope.isCurrent(recordFilterUi.recordScope, dashboardDataEpoch) && shouldPublishDashboardSearchResult(
@@ -597,7 +593,7 @@ private fun DbDashboardScreen(
 
     if (snapshotViewerPath != null) {
         SnapshotViewerScreen(snapshotPath = snapshotViewerPath!!, onBack = { snapshotViewerPath = null })
-        return@DbDashboardScreen
+        return@DashboardContent
     }
 
     if (showBackupDialog) {
@@ -784,7 +780,7 @@ private fun DbDashboardScreen(
             topBarColor = topBarColor,
             onBack = { webViewUrl = null }
         )
-        return@DbDashboardScreen
+        return@DashboardContent
     }
 
     Column(modifier = Modifier.fillMaxSize().background(bgColor)) {
@@ -817,7 +813,6 @@ private fun DbDashboardScreen(
                     color = subTextColor
                 )
             }
-
 
             Spacer(modifier = Modifier.width(8.dp))
             Surface(
@@ -946,9 +941,6 @@ private fun DbDashboardScreen(
                 item { FilterChip(selected = selectedBlockType == "COMMENT", onClick = { selectedBlockType = "COMMENT"; blockLimit = 100; holdLimit = 100 }, label = { Text(if (tabIndex == 2) "댓글 보류" else "댓글 차단", color=if(selectedBlockType == "COMMENT") Color.White else textColor) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = chipColor, selectedLabelColor = Color.White)) }
             }
         }
-
-
-
 
         Box(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
             if (tabIndex == 0) {
