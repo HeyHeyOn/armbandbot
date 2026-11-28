@@ -160,6 +160,22 @@
   "patches": "* DB 기록 검색\n- 기록이 많을 때 모니터링·차단·보류 기록의 목록 조회와 글 번호 검색 속도를 개선했습니다.\n\n* 필터 목록 검색\n- 클라우드 연결을 지원하는 7개 목록에서 직접 입력한 항목과 원격 항목을 함께 검색할 수 있습니다. 직접 입력한 항목을 누르면 해당 줄을 수정할 수 있습니다.\n\n* 작성자 화이트리스트\n- 활성화된 ID/IP 또는 닉네임 화이트리스트와 차단 목록에 동시에 해당하는 작성자의 글과 댓글을 보호하도록 수정했습니다.\n- 이전 검사에서 AI가 차단 대상으로 판정한 댓글도 작성자가 화이트리스트에 해당하면 자동 차단에서 제외합니다.\n",
   "scope": "Android 7/15 로컬 검증. 실서버 글·댓글 조치를 추가로 수행하지 않음.",
   "announcement": {
-    "status": "pending"
-  }
+    "status": "completed",
+    "version": "1.9.0",
+    "post_id": 345,
+    "url": "https://gall.dcinside.com/mini/board/view/?id=armbandbot&no=345",
+    "category": "[📝패치]",
+    "anonymous_author": "완갤러",
+    "author_uid_empty": true,
+    "body_exact_normalized": true,
+    "body_links": 0,
+    "logged_out": true,
+    "previous_patch_entries_preserved": true,
+    "previous_patch_count": 31,
+    "patch_count_after": 32,
+    "patch_added_ids": [
+      345
+    ]
+  },
+  "publication_git": "b4854694c53f202e3ecf01ef2fa5d394fcf81031"
 }

@@ -5,6 +5,7 @@
 - 활성 작성자 화이트리스트가 차단 목록과 충돌하거나 AI 댓글 판정이 대기 중일 때도 해당 글·댓글을 보호합니다.
 - [정식 APK](https://drive.google.com/file/d/1MxrxPa1-VUxzUCDoECVLr7119VUSQWYd/view) · [공식 매뉴얼·패치노트](https://docs.google.com/document/d/1AHVTh0MBFlqyCkFmPma0uYkU5k4g-hMTcOMmh6LGeGU) · [처음 사용 가이드](https://docs.google.com/document/d/1aJNupe_DjjzQy0DWMkbSe_p6S0-ilclpN5vbVFMiZvE)
 - 배포·검증 기록은 `releases/완장봇_v1.9.0_검증.json`에 있습니다.
+- [완장봇 갤러리 패치 공지 345번](https://gall.dcinside.com/mini/board/view/?id=armbandbot&no=345)
 
 ---
 
