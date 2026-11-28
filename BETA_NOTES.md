@@ -1,3 +1,13 @@
+# 1.9.0 정식 릴리즈
+
+- 대량 DB 기록의 목록 조회와 글 번호 검색 속도를 개선했습니다.
+- 클라우드 지원 목록 7개에서 로컬·원격 항목을 함께 검색하고 로컬 결과의 해당 줄로 이동할 수 있습니다.
+- 활성 작성자 화이트리스트가 차단 목록과 충돌하거나 AI 댓글 판정이 대기 중일 때도 해당 글·댓글을 보호합니다.
+- [정식 APK](https://drive.google.com/file/d/1MxrxPa1-VUxzUCDoECVLr7119VUSQWYd/view) · [공식 매뉴얼·패치노트](https://docs.google.com/document/d/1AHVTh0MBFlqyCkFmPma0uYkU5k4g-hMTcOMmh6LGeGU) · [처음 사용 가이드](https://docs.google.com/document/d/1aJNupe_DjjzQy0DWMkbSe_p6S0-ilclpN5vbVFMiZvE)
+- 배포·검증 기록은 `releases/완장봇_v1.9.0_검증.json`에 있습니다.
+
+---
+
 # 1.9.0-beta1
 
 - DB 기록 목록과 글 번호 검색에서 불필요한 행 조회와 스냅샷 읽기를 줄였습니다.

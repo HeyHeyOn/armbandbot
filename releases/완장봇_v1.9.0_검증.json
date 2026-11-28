@@ -1,0 +1,165 @@
+{
+  "version": "1.9.0",
+  "code": 203,
+  "source": "ad1577a2d5cf916fbe3f1ff439401d9f2e37cdc3",
+  "beta": "9a18ea160c75da3eac001f928b27b45c2be77104",
+  "previous_formal": "4fec87210c20b874e4bfdc667abac3f0ad94aa2a",
+  "package": {
+    "package": "package: name='com.heyheyon.armbandbot' versionCode='203' versionName='1.9.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'",
+    "sha256": "c85b8f9cec4f2b513eb230f344fc90ebfe01639592b1081f5957344776e8e6f6",
+    "bytes": 13551778,
+    "signer": "06fb3453e0f0d73a33dc8676cc118096d2c72e2d8d085635211c5371999deb7f",
+    "dex_count": 5,
+    "invoke": "DEX invoke-range safety check passed: /home/haeon/workhub-tasks/live/armbandbot-1.5.4-beta1/releases/완장봇_v1.9.0.apk (max ins=240, headroom=15, method=Lcom/heyheyon/armbandbot/BotDetailScreenKt$BotDetailScreen$12;.<init>)"
+  },
+  "tests": {
+    "Debug": {
+      "jvm": {
+        "tests": 843,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "lint": {
+        "Fatal": 0,
+        "Error": 0,
+        "Warning": 33
+      }
+    },
+    "Release": {
+      "jvm": {
+        "tests": 843,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "lint": {
+        "Fatal": 0,
+        "Error": 0,
+        "Warning": 33
+      }
+    }
+  },
+  "android": {
+    "24": {
+      "previous": "releases/완장봇_v1.8.2.apk",
+      "signed_checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_formal190_version",
+        "both_bots_preserved",
+        "candidate_database_opens",
+        "only_matching_local_light",
+        "cancel_keeps_full_list_light",
+        "only_matching_local_dark",
+        "cancel_keeps_full_list_dark",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "screens": [
+        "before-upgrade",
+        "after-upgrade",
+        "candidate-db-screen",
+        "list-search-light",
+        "list-jump-light",
+        "list-search-dark",
+        "list-jump-dark"
+      ],
+      "instrumentation": {
+        "completed": 23,
+        "declared": 23,
+        "skipped": 0,
+        "failed": 0,
+        "api": "24",
+        "sha256": "788bdfe6ac05df005d748023a931763c4b424fe562edca0d3d4f4448ce80b11b"
+      }
+    },
+    "35": {
+      "previous": "releases/완장봇_v1.9.0-beta1.apk",
+      "signed_checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_formal190_version",
+        "both_bots_preserved",
+        "candidate_database_opens",
+        "only_matching_local_light",
+        "cancel_keeps_full_list_light",
+        "only_matching_local_dark",
+        "cancel_keeps_full_list_dark",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "screens": [
+        "startup-system-ui-anr-0",
+        "before-upgrade",
+        "after-upgrade",
+        "candidate-db-screen",
+        "list-search-light",
+        "list-jump-light",
+        "list-search-dark",
+        "list-jump-dark"
+      ],
+      "instrumentation": {
+        "completed": 25,
+        "declared": 25,
+        "skipped": 0,
+        "failed": 0,
+        "api": "35",
+        "sha256": "788bdfe6ac05df005d748023a931763c4b424fe562edca0d3d4f4448ce80b11b"
+      }
+    }
+  },
+  "docs": {
+    "manual": {
+      "revision": "AHj4eMRiTu0e76X3z8SY5dQpL8WvqarbQR0m1ufQQx_ApL3rVAD0_Cr1Zk5ECKDTM2f-jqWioYHtP4iWFPfgMo6Db3Vs0-sayLdG8tVt7QCr",
+      "checks": [
+        {
+          "tab": "t.0",
+          "paragraphs": 414,
+          "images": 20,
+          "unchanged_content_and_styles_preserved": true,
+          "blank_bullets": 0
+        },
+        {
+          "tab": "t.qvnp48gaes2n",
+          "paragraphs": 289,
+          "images": 0,
+          "unchanged_content_and_styles_preserved": true,
+          "blank_bullets": 0
+        }
+      ]
+    },
+    "guide": {
+      "revision": "AHj4eMQV70zZd_poI5NFsR0K-lG4NQLdKWZK1wyoq8uWJKBw-HkhqOknm8PI2c42WWFQ1LSKVu5Ji6crwh0ljdLHyK6W19OKi8QBlaRgPX38",
+      "checks": [
+        {
+          "tab": "t.0",
+          "paragraphs": 95,
+          "images": 7,
+          "unchanged_content_and_styles_preserved": true,
+          "blank_bullets": 0
+        }
+      ]
+    }
+  },
+  "drive": {
+    "apk_id": "1MxrxPa1-VUxzUCDoECVLr7119VUSQWYd",
+    "download_sha256": "c85b8f9cec4f2b513eb230f344fc90ebfe01639592b1081f5957344776e8e6f6",
+    "previous_archived": true
+  },
+  "patches": "* DB 기록 검색\n- 기록이 많을 때 모니터링·차단·보류 기록의 목록 조회와 글 번호 검색 속도를 개선했습니다.\n\n* 필터 목록 검색\n- 클라우드 연결을 지원하는 7개 목록에서 직접 입력한 항목과 원격 항목을 함께 검색할 수 있습니다. 직접 입력한 항목을 누르면 해당 줄을 수정할 수 있습니다.\n\n* 작성자 화이트리스트\n- 활성화된 ID/IP 또는 닉네임 화이트리스트와 차단 목록에 동시에 해당하는 작성자의 글과 댓글을 보호하도록 수정했습니다.\n- 이전 검사에서 AI가 차단 대상으로 판정한 댓글도 작성자가 화이트리스트에 해당하면 자동 차단에서 제외합니다.\n",
+  "scope": "Android 7/15 로컬 검증. 실서버 글·댓글 조치를 추가로 수행하지 않음.",
+  "announcement": {
+    "status": "pending"
+  }
+}
