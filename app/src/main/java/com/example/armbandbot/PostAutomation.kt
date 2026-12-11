@@ -34,10 +34,38 @@ internal fun parseBumpTimes(text:String):List<Int> {
     val tokens=text.split(',').map{it.trim()};require(tokens.isNotEmpty() && tokens.size<=24)
     return tokens.map { require(it.matches(Regex("(?:[01][0-9]|2[0-3]):[0-5][0-9]"))) { "시각은 09:00, 18:30 형식으로 입력하세요." };it.take(2).toInt()*60+it.takeLast(2).toInt() }.distinct().sorted()
 }
-internal fun parseBumpRules(text:String):List<BumpRule> = try { parseBumpRulesUnchecked(text) } catch(e:Exception) { throw IllegalArgumentException("저장된 끌올 예약 형식을 확인하세요.",e) }
-private fun parseBumpRulesUnchecked(text:String):List<BumpRule> {
-    require(text.length<=131072);val a=JSONArray(text);require(a.length()<=64)
-    return (0 until a.length()).map { val j=a.getJSONObject(it);val times=j.getJSONArray("minutes");BumpRule(j.getString("id"),j.getString("url"),(0 until times.length()).map{n->times.getInt(n)}) }.also { require(it.map{r->r.id}.distinct().size==it.size) }
+internal data class SavedBumpRules(val rules: List<BumpRule>, val invalidCount: Int)
+
+internal fun readBumpRules(text: String): SavedBumpRules {
+    require(text.length <= 131072)
+    val array = JSONArray(text)
+    require(array.length() <= 64)
+    val rules = mutableListOf<BumpRule>()
+    val ids = mutableSetOf<String>()
+    val ambiguousIds = mutableSetOf<String>()
+    for (index in 0 until array.length()) {
+        val entry = array.optJSONObject(index) ?: continue
+        val id = entry.optString("id")
+        if (!ids.add(id)) ambiguousIds.add(id)
+        try {
+            val minutes = entry.getJSONArray("minutes")
+            rules.add(BumpRule(id, entry.getString("url"), (0 until minutes.length()).map { minutes.getInt(it) }))
+        } catch (_: org.json.JSONException) {
+            continue
+        } catch (_: IllegalArgumentException) {
+            continue
+        }
+    }
+    val valid = rules.filter { it.id !in ambiguousIds }
+    return SavedBumpRules(valid, array.length() - valid.size)
+}
+
+internal fun parseBumpRules(text: String): List<BumpRule> = try {
+    val saved = readBumpRules(text)
+    require(saved.invalidCount == 0)
+    saved.rules
+} catch (e: Exception) {
+    throw IllegalArgumentException("저장된 끌올 예약 형식을 확인하세요.", e)
 }
 internal fun encodeBumpRules(rules:List<BumpRule>):String=JSONArray().apply { rules.forEach { r -> put(JSONObject().put("id",r.id).put("url",r.url).put("minutes",JSONArray(r.minutes))) } }.toString()
 /** Both lists use literal entries; punctuation such as C# remains part of a keyword. */

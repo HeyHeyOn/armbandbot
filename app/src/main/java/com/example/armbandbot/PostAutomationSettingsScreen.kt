@@ -44,7 +44,7 @@ internal fun PostAutomationSettingsScreen(p:SharedPreferences,colors:BotColorSch
     var error by remember {mutableStateOf<String?>(null)}
     var bumpEnabled by remember {mutableStateOf(p.getBoolean(BUMP_ENABLED_KEY,false))}
     var moveEnabled by remember {mutableStateOf(p.getBoolean(MOVE_ENABLED_KEY,false))}
-    var bumps by remember {mutableStateOf(if(page==AutomationSettingsPage.BUMP)runCatching {parseBumpRules(p.getString(BUMP_RULES_KEY,"[]")!!)}.getOrElse {error=it.message;emptyList()}else emptyList())}
+    var bumps by remember {mutableStateOf(if(page==AutomationSettingsPage.BUMP)runCatching { readBumpRules(p.getString(BUMP_RULES_KEY,"[]").orEmpty()).also { if (it.invalidCount > 0) error = "형식이 잘못된 예약 ${it.invalidCount}개를 제외했습니다. 목록을 저장하면 제외된 항목이 정리됩니다." }.rules }.getOrElse {error=it.message;emptyList()}else emptyList())}
     var moves by remember {mutableStateOf(if(page==AutomationSettingsPage.TAB)runCatching {parseTabMoveRules(p.getString(MOVE_RULES_KEY,"[]")!!)}.getOrElse {error=it.message;emptyList()}else emptyList())}
     var bumpUrl by remember {mutableStateOf("")}
     var bumpTimes by remember {mutableStateOf(listOf(540))}

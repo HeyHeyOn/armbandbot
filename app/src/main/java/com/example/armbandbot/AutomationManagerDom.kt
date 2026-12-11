@@ -11,4 +11,8 @@ internal fun automationTabs(document:Document):List<GalleryCategory> =
  parseGalleryCategories(document.outerHtml()).filter { it.label !in setOf("공지","개념","추천") }
 
 internal fun automationHasBumpControl(document:Document):Boolean =
- automationManagerFragments(document).any { it.select("[onclick*=update_bump]").isNotEmpty() }
+ automationManagerFragments(document).any { fragment ->
+     fragment.select("button[onclick*=update_bump], a[onclick*=update_bump]").any { control ->
+         control.closest(".write_div, .comment_wrap, .cmt_list") == null
+     }
+ }

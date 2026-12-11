@@ -73,7 +73,7 @@ class PostAutomationLiveTest {
     assertEquals("[테스트]",verify().select(".title_headtext").text())
     p.edit().putBoolean("is_running",true).commit()
     runner.runDueBumps(now);assertEquals(2,posts)
-    assertTrue(p.getString("automation_last_status","").orEmpty().endsWith("success"))
+    assertTrue(p.getString("automation_last_status","").orEmpty().endsWith("끌올 완료"))
     PostAutomationRunner(ctx,id,p,cookie,claim,{}).runDueBumps(now);assertEquals(2,posts)
    }
    val after=verify();assertTrue(after.select(".title_subject").text().contains(marker))

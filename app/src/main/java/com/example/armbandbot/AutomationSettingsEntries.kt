@@ -49,7 +49,7 @@ private fun AutomationFeatureSettingItem(p:SharedPreferences,colors:BotColorSche
     }
     val checked=remember(p,key,revision) { p.getBoolean(key,false) }
     val summary=remember(p,page,revision) { when(page) {
-        AutomationSettingsPage.BUMP->runCatching { "예약 ${parseBumpRules(p.getString(BUMP_RULES_KEY,"[]")!!).size}개" }.getOrDefault("예약 설정 확인")
+        AutomationSettingsPage.BUMP->runCatching { "예약 ${readBumpRules(p.getString(BUMP_RULES_KEY,"[]")!!).rules.size}개" }.getOrDefault("예약 설정 확인")
         AutomationSettingsPage.TAB->runCatching { "분류 규칙 ${parseTabMoveRules(p.getString(MOVE_RULES_KEY,"[]")!!).size}개" }.getOrDefault("분류 규칙 확인")
     } }
     var error by remember(p,page) { mutableStateOf<String?>(null) }
@@ -58,7 +58,7 @@ private fun AutomationFeatureSettingItem(p:SharedPreferences,colors:BotColorSche
         ModernSettingItem(page.title,summary,icon,colors,checked,{next ->
             try {
                 if(next) when(page) {
-                    AutomationSettingsPage.BUMP->require(parseBumpRules(p.getString(BUMP_RULES_KEY,"[]")!!).isNotEmpty()) { "예약을 먼저 추가해 주세요." }
+                    AutomationSettingsPage.BUMP->require(readBumpRules(p.getString(BUMP_RULES_KEY,"[]")!!).rules.isNotEmpty()) { "예약을 먼저 추가해 주세요." }
                     AutomationSettingsPage.TAB->require(parseTabMoveRules(p.getString(MOVE_RULES_KEY,"[]")!!).isNotEmpty()) { "분류 규칙을 먼저 추가해 주세요." }
                 }
                 check(p.edit().putBoolean(key,next).commit()) { "설정을 저장하지 못했습니다." }

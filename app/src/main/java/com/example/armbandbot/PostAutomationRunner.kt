@@ -24,29 +24,47 @@ internal class PostAutomationRunner(private val context:Context,private val botI
         val r=Jsoup.connect(nativeActionUrl(key,action)).userAgent("Mozilla/5.0").header("Cookie",cookie).header("Referer",DcinsidePostUrls.canonicalDetailUrl(key)).header("X-Requested-With","XMLHttpRequest").followRedirects(false).timeout(MODERATION_REQUEST_TIMEOUT_MS).ignoreContentType(true).data(payload).method(org.jsoup.Connection.Method.POST).also { RuntimeRequestGate.requireCurrent().beforeRequest() }.execute()
         return r.body()
     }
-    fun runDueBumps(now:Long=System.currentTimeMillis()) {
-        if(!p.getBoolean(BUMP_ENABLED_KEY,false))return
-        try {
-            val due=dueBumps(parseBumpRules(p.getString(BUMP_RULES_KEY,"[]").orEmpty()),now,ZoneId.systemDefault())
-            for(task in due) {
-                gate();if(!p.getBoolean(BUMP_ENABLED_KEY,false) || !targetAllowed(task.key))continue
-                val d=detail(task.key)
-                if(!automationHasBumpControl(d) || d.select(".title_headtext, .gallview_head .gall_subject").text().contains(Regex("공지|고정")))continue
-                val response=claim(task.key,"BUMP:${task.occurrence}") {
-                    gate();require(p.getBoolean(BUMP_ENABLED_KEY,false));require(parseBumpRules(p.getString(BUMP_RULES_KEY,"[]").orEmpty()).any{it==task.rule})
-                    val token=dcCookieToken(cookie);require(token.isNotEmpty())
-                    val body=post(task.key,"update_bump",nativeBumpPayload(task.key,token))
-                    val json=runCatching{JSONObject(body)}.getOrNull()
-                    // Native UI reloads even on a failure; explicit success + actual list readback is required.
-                    if(json?.optString("result")!="success")return@claim body
-                    val list=fetch(automationGalleryUrl(task.key.gallType to task.key.gallId))
-                    val first=list.select("tr.ub-content").firstOrNull{it.attr("data-type") !in setOf("icon_notice","icon_slow") && it.attr("data-no").matches(Regex("[1-9][0-9]*"))}
-                    if(first?.attr("data-no")!=task.key.postNo) "{\"result\":\"unknown\"}" else body
-                }
-                val status=runCatching{JSONObject(response).optString("result")}.getOrDefault("unknown")
-                if(status!="skipped") { p.edit().putString("automation_last_status","끌올 ${task.key.postNo}: $status").apply();log("[예약 끌올] 글 ${task.key.postNo} · $status") }
-            }
-        }catch(e:CancellationException){throw e}catch(e:SchedulePausedException){throw e}catch(_:Exception){p.edit().putString("automation_last_status","끌올 확인 실패 · 권한/예약/일반 글 여부를 확인하세요.").apply();log("[예약 끌올] 확인 실패 · 자동 중복 재요청 없이 다음 검사에서 상태 확인")}
+    fun runDueBumps(now: Long = System.currentTimeMillis()) {
+        if (!p.getBoolean(BUMP_ENABLED_KEY, false)) return
+        fun savedRules() = p.getString(BUMP_RULES_KEY, "[]").orEmpty()
+        val saved = try {
+            readBumpRules(savedRules())
+        } catch (_: Exception) {
+            reportBump("요청 전 · 저장된 예약 목록을 읽을 수 없습니다.")
+            return
+        }
+        if (saved.invalidCount > 0) reportBump("요청 전 · 형식이 잘못된 예약 ${saved.invalidCount}개 제외")
+        for (task in dueBumps(saved.rules, now, ZoneId.systemDefault())) {
+            gate()
+            if (!p.getBoolean(BUMP_ENABLED_KEY, false) || !targetAllowed(task.key)) continue
+            val key = task.key
+            val token = dcCookieToken(cookie)
+            val status = runScheduledBump(
+                key = key,
+                loadDetail = { fetch(DcinsidePostUrls.canonicalDetailUrl(key)) },
+                readyToSend = {
+                    gate()
+                    check(token.isNotEmpty())
+                    p.getBoolean(BUMP_ENABLED_KEY, false) && targetAllowed(key) && task.rule in readBumpRules(savedRules()).rules
+                },
+                claim = { action -> claim(key, "BUMP:${task.occurrence}", action) },
+                send = { post(key, "update_bump", nativeBumpPayload(key, token)) },
+                verify = {
+                    val list = fetch(automationGalleryUrl(key.gallType to key.gallId))
+                    val first = list.select("tr.ub-content").firstOrNull {
+                        it.attr("data-type") !in setOf("icon_notice", "icon_slow") &&
+                            it.attr("data-no").matches(Regex("[1-9][0-9]*"))
+                    }
+                    first?.attr("data-no") == key.postNo
+                },
+            )
+            if (status != null) reportBump("${key.gallId} 글 ${key.postNo} · $status")
+        }
+    }
+
+    private fun reportBump(message: String) {
+        p.edit().putString("automation_last_status", "끌올 $message").apply()
+        log("[예약 끌올] $message")
     }
     fun maybeMove(key:PostKey,text:String,whitelisted:Boolean,exempt:Boolean,alreadyHandled:Boolean):Boolean {
         if(!p.getBoolean(MOVE_ENABLED_KEY,false) || !targetAllowed(key))return true
