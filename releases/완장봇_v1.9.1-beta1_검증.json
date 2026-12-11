@@ -1,0 +1,150 @@
+{
+  "version": "1.9.1-beta1",
+  "versionCode": 204,
+  "source": "74f3415f9510551ffc54f13eba13d68330958a02",
+  "package": {
+    "package": "package: name='com.heyheyon.armbandbot' versionCode='204' versionName='1.9.1-beta1' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'",
+    "sha256": "0d7ce2c9efe49eab1048190d74f31bb94d7c72283f132f0d2c675967d3f8e988",
+    "bytes": 13551790,
+    "signer": "06fb3453e0f0d73a33dc8676cc118096d2c72e2d8d085635211c5371999deb7f",
+    "dex_count": 5,
+    "invoke": "DEX invoke-range safety check passed: /home/haeon/workhub-tasks/live/armbandbot-1.5.4-beta1/releases/완장봇_v1.9.1-beta1.apk (max ins=240, headroom=15, method=Lcom/heyheyon/armbandbot/BotDetailScreenKt$BotDetailScreen$12;.<init>)"
+  },
+  "jvm_lint": {
+    "Debug": {
+      "jvm": {
+        "tests": 852,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "lint_errors": []
+    },
+    "Release": {
+      "jvm": {
+        "tests": 852,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "lint_errors": []
+    }
+  },
+  "android": {
+    "24": {
+      "source_apk": "releases/완장봇_v1.9.0.apk",
+      "signed_checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_candidate_version",
+        "both_bots_preserved",
+        "candidate_database_opens",
+        "bump_rule_visible_light",
+        "bump_rules_preserved_light",
+        "bump_rule_visible_dark",
+        "bump_rules_preserved_dark",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "instrumentation": {
+        "declared": 10,
+        "completed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "sha256": "d2b413cb80ced68a1805fbf42455c429da2b5473bb1fe7cfeb95fd703c0b0e19"
+      }
+    },
+    "35": {
+      "source_apk": "releases/완장봇_v1.9.0.apk",
+      "signed_checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_candidate_version",
+        "both_bots_preserved",
+        "candidate_database_opens",
+        "bump_rule_visible_light",
+        "bump_rules_preserved_light",
+        "bump_rule_visible_dark",
+        "bump_rules_preserved_dark",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "instrumentation": {
+        "declared": 10,
+        "completed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "sha256": "d2b413cb80ced68a1805fbf42455c429da2b5473bb1fe7cfeb95fd703c0b0e19"
+      }
+    }
+  },
+  "beta_live": {
+    "post": "2414",
+    "scope": "laboratory1/Test10",
+    "before_top": "2415",
+    "scheduled_at": 1797033300000,
+    "before_due_no_claim": true,
+    "after_top": "2414",
+    "claimed_at": 1797033300850,
+    "after_restart_claims": 1,
+    "passed": true
+  },
+  "live_build_sha256": "d2b413cb80ced68a1805fbf42455c429da2b5473bb1fe7cfeb95fd703c0b0e19",
+  "scope": "실험실 마이너 테스트 탭 소유 글의 Android 15 BotService 예약 실행. 오류 분기는 모의 응답으로 검증. 실제 제보 기기의 원인은 미확정.",
+  "drive": {
+    "apk": {
+      "id": "1HRdNAYiSO-ELInpjwA50amiHvjvCu-Fo",
+      "url": "https://drive.google.com/file/d/1HRdNAYiSO-ELInpjwA50amiHvjvCu-Fo/view?usp=drivesdk",
+      "parents": [
+        "1D9_B1pr8qycWJkxuPIVgl1I6nib6ivi9"
+      ],
+      "size": "13551790",
+      "sha256": "0d7ce2c9efe49eab1048190d74f31bb94d7c72283f132f0d2c675967d3f8e988",
+      "name": "완장봇_v1.9.1-beta1.apk"
+    },
+    "guide": {
+      "id": "1CuMEdqFFJNY3R5QTNhFpOmJghAuDKVdV",
+      "url": "https://drive.google.com/file/d/1CuMEdqFFJNY3R5QTNhFpOmJghAuDKVdV/view?usp=drivesdk",
+      "parents": [
+        "1D9_B1pr8qycWJkxuPIVgl1I6nib6ivi9"
+      ],
+      "size": "654",
+      "sha256": "def68a1785ac2580af13d214585cbc723b6cca5e9065c3411dd40ff3afab89b2",
+      "name": "완장봇_v1.9.1-beta1_사용안내.txt"
+    }
+  },
+  "test_posts_cleanup": {
+    "scope": "laboratory1/Test10",
+    "checked_at": "2026-12-11T23:55:34.023077+00:00",
+    "posts": [
+      {
+        "id": "2414",
+        "attempted_at": "2026-12-11T23:55:37.997579+00:00",
+        "request_status": 200,
+        "response": "{\"result\":\"success\",\"msg\":\"\\uc0ad\\uc81c\\ub418\\uc5c8\\uc2b5\\ub2c8\\ub2e4.\"}",
+        "deleted": true,
+        "readback_status": 404
+      },
+      {
+        "id": "2415",
+        "attempted_at": "2026-12-11T23:55:40.524237+00:00",
+        "request_status": 200,
+        "response": "{\"result\":\"success\",\"msg\":\"\\uc0ad\\uc81c\\ub418\\uc5c8\\uc2b5\\ub2c8\\ub2e4.\"}",
+        "deleted": true,
+        "readback_status": 404
+      }
+    ],
+    "all_removed": true,
+    "absent_from_test_list": true
+  }
+}

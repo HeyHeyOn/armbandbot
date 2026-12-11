@@ -1,3 +1,14 @@
+# 1.9.1-beta1 베타
+
+* 예약 끌올
+- 말머리 목록을 읽지 못해도 관리 화면에서 끌올할 수 있는 글은 예약대로 처리합니다.
+- 한 예약의 설정이나 게시글 확인에 문제가 생겨도 같은 시간대의 다른 예약을 계속 처리합니다.
+- 활동 로그에 갤러리와 글 번호를 표시하고 요청 전 오류, 서버 거절, 서버 승인 후 목록 확인 실패를 구분합니다.
+
+[베타 APK](https://drive.google.com/file/d/1HRdNAYiSO-ELInpjwA50amiHvjvCu-Fo/view?usp=drivesdk) · [사용 안내](https://drive.google.com/file/d/1CuMEdqFFJNY3R5QTNhFpOmJghAuDKVdV/view?usp=drivesdk)
+
+---
+
 # 1.9.0 정식 릴리즈
 
 - 대량 DB 기록의 목록 조회와 글 번호 검색 속도를 개선했습니다.
