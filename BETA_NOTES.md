@@ -1,3 +1,14 @@
+# 1.9.1 정식 릴리즈
+
+* 예약 끌올
+- 말머리 목록을 읽지 못해도 관리 화면에서 끌올할 수 있는 글은 예약대로 처리합니다.
+- 한 예약의 설정이나 게시글 확인에 문제가 생겨도 같은 시간대의 다른 예약을 계속 처리합니다.
+- 활동 로그에 갤러리와 글 번호를 표시하고 요청 전 오류, 서버 거절, 서버 승인 후 목록 확인 실패를 구분합니다.
+
+[정식 APK](https://drive.google.com/file/d/1E2if_2FzG9Chm_ikRCKP9G44p2QW5V5p/view?usp=drivesdk) · [매뉴얼·패치노트](https://docs.google.com/document/d/1AHVTh0MBFlqyCkFmPma0uYkU5k4g-hMTcOMmh6LGeGU/edit)
+
+---
+
 # 1.9.1-beta1 베타
 
 * 예약 끌올
