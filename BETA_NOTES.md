@@ -6,6 +6,7 @@
 - 활동 로그에 갤러리와 글 번호를 표시하고 요청 전 오류, 서버 거절, 서버 승인 후 목록 확인 실패를 구분합니다.
 
 [정식 APK](https://drive.google.com/file/d/1E2if_2FzG9Chm_ikRCKP9G44p2QW5V5p/view?usp=drivesdk) · [매뉴얼·패치노트](https://docs.google.com/document/d/1AHVTh0MBFlqyCkFmPma0uYkU5k4g-hMTcOMmh6LGeGU/edit)
+- [완장봇 갤러리 패치 공지 350번](https://gall.dcinside.com/mini/board/view/?id=armbandbot&no=350)
 
 ---
 
