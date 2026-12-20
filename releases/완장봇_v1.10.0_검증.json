@@ -298,8 +298,8 @@
   "announcement": {
     "status": "completed",
     "version": "1.10.0",
-    "post_id": 352,
-    "url": "https://gall.dcinside.com/mini/board/view/?id=armbandbot&no=352",
+    "post_id": 353,
+    "url": "https://gall.dcinside.com/mini/board/view/?id=armbandbot&no=353",
     "category": "[📝패치]",
     "anonymous_author": "완갤러",
     "author_uid_empty": true,
@@ -310,7 +310,7 @@
     "previous_patch_count": 33,
     "patch_count_after": 34,
     "patch_added_ids": [
-      352
+      353
     ]
   },
   "publication_git": "8d80136d03bfca14ab8d19c2caeb5fc321d5f0d8"
