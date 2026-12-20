@@ -11,6 +11,7 @@
 - 같은 내용의 판정을 재사용하고 묶음 검사와 오류 후 재시도를 개선했습니다.
 
 [정식 APK](https://drive.google.com/file/d/188Q04LVpuyDzSeMSQUh0knGx9IzzdrgV/view?usp=drivesdk) · [매뉴얼·패치노트](https://docs.google.com/document/d/1AHVTh0MBFlqyCkFmPma0uYkU5k4g-hMTcOMmh6LGeGU) · [처음 사용 가이드](https://docs.google.com/document/d/1aJNupe_DjjzQy0DWMkbSe_p6S0-ilclpN5vbVFMiZvE)
+- [완장봇 갤러리 패치 공지 352번](https://gall.dcinside.com/mini/board/view/?id=armbandbot&no=352)
 
 ---
 
