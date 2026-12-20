@@ -1,0 +1,211 @@
+{
+  "version": "1.10.0-beta9",
+  "code": 214,
+  "status": "local_beta_verified",
+  "base": "c7e235ac7",
+  "branch": "feature/1.10.0-beta9",
+  "package": "package: name='com.heyheyon.armbandbot' versionCode='214' versionName='1.10.0-beta9' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'",
+  "sha256": "7732bfdd675d44e651ce7795694974fee149f81b6b8729fde4159fa4270bb15e",
+  "bytes": 13617322,
+  "signer": "06fb3453e0f0d73a33dc8676cc118096d2c72e2d8d085635211c5371999deb7f",
+  "previous_signer_match": true,
+  "dex_count": 5,
+  "invoke_max": 240,
+  "jvm": {
+    "Debug": {
+      "tests": 891,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "Release": {
+      "tests": 891,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "lint": {
+    "debug": {
+      "errors": 0,
+      "warnings": 33
+    },
+    "release": {
+      "errors": 0,
+      "warnings": 33
+    }
+  },
+  "instrumentation": {
+    "24": {
+      "classes": "com.heyheyon.armbandbot.JevAndroidTest,com.heyheyon.armbandbot.AiBeta7AndroidTest,com.heyheyon.armbandbot.AiBeta9AndroidTest,com.heyheyon.armbandbot.AiPipelineAndroidTest,com.heyheyon.armbandbot.AiBeta6AndroidTest",
+      "declared": 18,
+      "completed": 18,
+      "skipped": 0,
+      "failed": 0,
+      "sha256": "850f939d36266eb11e285fcb4cf698ec20b826b490c9963b51395fbf87d5f6a0"
+    },
+    "35": {
+      "classes": "com.heyheyon.armbandbot.JevAndroidTest,com.heyheyon.armbandbot.AiBeta7AndroidTest,com.heyheyon.armbandbot.AiBeta9AndroidTest,com.heyheyon.armbandbot.AiPipelineAndroidTest,com.heyheyon.armbandbot.AiBeta6AndroidTest",
+      "declared": 18,
+      "completed": 18,
+      "skipped": 0,
+      "failed": 0,
+      "sha256": "850f939d36266eb11e285fcb4cf698ec20b826b490c9963b51395fbf87d5f6a0"
+    }
+  },
+  "upgrade": {
+    "24": {
+      "from": "1.9.1",
+      "checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_candidate_version",
+        "both_bots_preserved",
+        "jev_provider_light",
+        "jev_action_light",
+        "jev_confirm_light",
+        "cancel_keeps_review_light",
+        "correct_menu_light",
+        "duration_preserved_light",
+        "jev_provider_dark",
+        "jev_action_dark",
+        "jev_confirm_dark",
+        "cancel_keeps_review_dark",
+        "correct_menu_dark",
+        "duration_preserved_dark",
+        "prior_ai_configuration_preserved",
+        "all_targets_no_limit_no_meter_on_upgrade",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "passed": true
+    },
+    "35": {
+      "from": "1.10.0-beta8",
+      "checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_candidate_version",
+        "both_bots_preserved",
+        "jev_provider_light",
+        "jev_action_light",
+        "jev_confirm_light",
+        "cancel_keeps_review_light",
+        "correct_menu_light",
+        "duration_preserved_light",
+        "jev_provider_dark",
+        "jev_action_dark",
+        "jev_confirm_dark",
+        "cancel_keeps_review_dark",
+        "correct_menu_dark",
+        "duration_preserved_dark",
+        "prior_ai_configuration_preserved",
+        "all_targets_no_limit_no_meter_on_upgrade",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "passed": true
+    }
+  },
+  "published": false,
+  "authenticated_provider_calls": 0,
+  "live_gallery_actions": 0,
+  "offline_transport_cases_per_variant": 6,
+  "scope": "검사 실패 후 첫 정상 판정 시 재개 기록, 비활성 Jev 확률 저장 제외, 차단 기본 설정 메뉴 이름 일치, AI 기간 미지정 시 봇 기본 기간 사용.",
+  "limitations": [
+    "실제 AI 제공자와 디시 서버의 연속 조치 및 장시간 운영은 검증하지 않았다.",
+    "실제 키를 사용한 유료 추론은 수행하지 않았다."
+  ],
+  "usage_transport": "429 then 200 counts as 2, 1 usage report. Two cached items reused, subsequent preview sent no bytes.",
+  "reuse_experiment": {
+    "initial": {
+      "comments": 100,
+      "payload_bytes": 36604,
+      "questions": 101,
+      "requests": 4,
+      "case": "initial"
+    },
+    "reordered": {
+      "comments": 101,
+      "payload_bytes": 0,
+      "questions": 0,
+      "requests": 0,
+      "case": "reordered"
+    },
+    "incremental": {
+      "comments": 101,
+      "payload_bytes": 441,
+      "questions": 1,
+      "requests": 1,
+      "case": "added_one"
+    },
+    "full": {
+      "comments": 101,
+      "payload_bytes": 36963,
+      "questions": 102,
+      "requests": 4,
+      "case": "other_bot_cold"
+    }
+  },
+  "validation_retries": [
+    {
+      "api": 24,
+      "adb_fixture_retries": 2
+    }
+  ],
+  "runner_notes": [
+    "첫 서명본 Android 7 화면에서 미지정 기간이 -1시간으로 표시되는 문제를 발견했습니다. 해당 빌드의 Android 15 시험과 lint는 중단하고 최종 수정본으로 양쪽 모두 처음부터 다시 검증했습니다. 초기 결과는 최종 집계에서 제외했습니다."
+  ],
+  "regression_before": {
+    "suite": "AiScanPipelineTest",
+    "failed": 2
+  },
+  "ux": {
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "screens": [
+      "candidate-ai-top",
+      "candidate-action",
+      "candidate-confirm",
+      "candidate-legacy"
+    ]
+  },
+  "name_check": {
+    "previous_apk_matched": true,
+    "sources_and_docs_scanned": 322,
+    "debug": {
+      "previous_matches": [],
+      "labels": [
+        "Jev (OpenRouter)",
+        "Jev 위반 기준",
+        "Jev 위반 확률",
+        "Jev 자동 조치를 켤까요?",
+        "Jev 전용 키",
+        "Jev 확률 기준"
+      ]
+    },
+    "release": {
+      "previous_matches": [],
+      "labels": [
+        "Jev (OpenRouter)",
+        "Jev 위반 기준",
+        "Jev 위반 확률",
+        "Jev 자동 조치를 켤까요?",
+        "Jev 전용 키",
+        "Jev 확률 기준"
+      ]
+    }
+  }
+}

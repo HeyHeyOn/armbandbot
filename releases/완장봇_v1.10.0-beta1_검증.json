@@ -1,0 +1,110 @@
+{
+  "version": "1.10.0-beta1",
+  "code": 206,
+  "status": "local_beta_verified",
+  "base": "c7e235ac7",
+  "branch": "feature/1.10.0-beta1",
+  "package": "package: name='com.heyheyon.armbandbot' versionCode='206' versionName='1.10.0-beta1' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'",
+  "sha256": "e91495d07a4fae80b8933a8d662895303fb0879253fda5135fbe1de7b9a7ad85",
+  "bytes": 13535402,
+  "signer": "06fb3453e0f0d73a33dc8676cc118096d2c72e2d8d085635211c5371999deb7f",
+  "previous_signer_match": true,
+  "dex_count": 5,
+  "invoke_max": 240,
+  "jvm": {
+    "Debug": {
+      "tests": 861,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "Release": {
+      "tests": 861,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "lint": {
+    "debug": {
+      "errors": 0,
+      "warnings": 33
+    },
+    "release": {
+      "errors": 0,
+      "warnings": 33
+    }
+  },
+  "instrumentation": {
+    "24": {
+      "classes": "com.heyheyon.armbandbot.AiPipelineAndroidTest,com.heyheyon.armbandbot.AiFilterBatchUiTest,com.heyheyon.armbandbot.BotScheduleAndroidRuntimeTest,com.heyheyon.armbandbot.AllPostsRecheckAndroidTest,com.heyheyon.armbandbot.Beta190AndroidTest,com.heyheyon.armbandbot.BotRestartServiceTest,com.heyheyon.armbandbot.AppDatabaseV9DaoTest",
+      "declared": 24,
+      "completed": 24,
+      "skipped": 0,
+      "failed": 0,
+      "sha256": "dcf2bfe60c873e1b669ee84dd50e841684906a5f8591f147fec8f27d3b96c541"
+    },
+    "35": {
+      "classes": "com.heyheyon.armbandbot.AiPipelineAndroidTest,com.heyheyon.armbandbot.AiFilterBatchUiTest,com.heyheyon.armbandbot.BotScheduleAndroidRuntimeTest,com.heyheyon.armbandbot.AllPostsRecheckAndroidTest,com.heyheyon.armbandbot.Beta190AndroidTest,com.heyheyon.armbandbot.BotRestartServiceTest,com.heyheyon.armbandbot.AppDatabaseV9DaoTest",
+      "declared": 24,
+      "completed": 24,
+      "skipped": 0,
+      "failed": 0,
+      "sha256": "dcf2bfe60c873e1b669ee84dd50e841684906a5f8591f147fec8f27d3b96c541"
+    }
+  },
+  "upgrade": {
+    "24": {
+      "from": "1.9.1",
+      "checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_candidate_version",
+        "both_bots_preserved",
+        "candidate_database_opens",
+        "bump_rule_visible_light",
+        "bump_rules_preserved_light",
+        "bump_rule_visible_dark",
+        "bump_rules_preserved_dark",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "passed": true
+    },
+    "35": {
+      "from": "1.9.1",
+      "checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_candidate_version",
+        "both_bots_preserved",
+        "candidate_database_opens",
+        "bump_rule_visible_light",
+        "bump_rules_preserved_light",
+        "bump_rule_visible_dark",
+        "bump_rules_preserved_dark",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "passed": true
+    }
+  },
+  "published": false,
+  "live_provider_calls": 0,
+  "live_gallery_actions": 0,
+  "scope": "AI 독립 대기 및 묶음 처리, 판정 재확인, 댓글 검토 보류. API 응답은 합성 자료로 검증했다.",
+  "limitations": [
+    "실제 AI 제공자와 디시 서버의 연속 조치 및 장시간 운영은 검증하지 않았다.",
+    "제브 전용 연동은 다음 단계다."
+  ]
+}

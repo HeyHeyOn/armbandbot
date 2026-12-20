@@ -16,6 +16,7 @@ internal data class AiInputFingerprint(val value: String) {
             add(input.postKey.gallType)
             add(input.postKey.gallId)
             add(input.postKey.postNo)
+            add(input.includePost.toString())
             add(input.title)
             add(input.authorIdOrIp)
             add(input.nickname)
@@ -91,18 +92,18 @@ internal object AiImmediateExecutionPolicy {
 internal data class AiBatchQueueItem(
     val postKey: PostKey,
     val postInput: AiFilterPostInput,
-    val createdAtMs: Long = System.currentTimeMillis(),
+    val createdAtMs: Long = System.nanoTime() / 1_000_000,
+    val revision: Long = 0,
 ) {
     init {
         require(postInput.postKey == postKey) { "Queue identity must match input identity" }
     }
 
     val postNo: String get() = postKey.postNo
-    val estimatedWeight: Int
-        get() {
+    val estimatedWeight: Int = run {
             val mediaWeight = postInput.mediaSources.sumOf { it.length }
             val commentsWeight = postInput.comments.sumOf { it.body.length + it.nickname.length + it.authorIdOrIp.length }
-            return postInput.title.length +
+            postInput.title.length +
                 postInput.authorIdOrIp.length +
                 postInput.nickname.length +
                 postInput.body.length +
@@ -148,7 +149,7 @@ internal class AiBatchQueue(
     fun addOrReplace(item: AiBatchQueueItem) {
         val existingIndex = items.indexOfFirst { it.postKey == item.postKey }
         if (existingIndex >= 0) {
-            items[existingIndex] = item
+            items[existingIndex] = item.copy(createdAtMs = items[existingIndex].createdAtMs)
         } else {
             items += item
         }
@@ -176,20 +177,28 @@ internal class AiBatchQueue(
     fun isEmpty(): Boolean = items.isEmpty()
 
     @Synchronized
-    fun shouldFlush(nowMs: Long = System.currentTimeMillis()): Boolean {
-        if (items.isEmpty()) return false
-        if (interruptedKeys.isNotEmpty()) return true
-        val totalWeight = items.sumOf { it.estimatedWeight }
-        val firstWaitMs = nowMs - (items.minOfOrNull { it.createdAtMs } ?: nowMs)
-        return totalWeight >= maxWeight || items.size >= maxPosts || firstWaitMs >= maxWaitMs
-    }
+    fun shouldFlush(nowMs: Long = System.nanoTime() / 1_000_000): Boolean = waitMillis(nowMs) == 0L
 
     @Synchronized
+    fun waitMillis(nowMs: Long): Long {
+        if (items.isEmpty()) return Long.MAX_VALUE
+        if (interruptedKeys.isNotEmpty() || items.size >= maxPosts ||
+            items.sumOf { it.estimatedWeight.toLong() } >= maxWeight) return 0
+        return (maxWaitMs - (nowMs - items.minOf { it.createdAtMs })).coerceAtLeast(0)
+    }
+
+    // A backlog can exceed both thresholds while a previous request is in flight.
+    @Synchronized
     fun drainFlushable(): List<AiBatchQueueItem> {
-        if (items.isEmpty()) return emptyList()
-        val drained = items.toList()
-        items.clear()
-        interruptedKeys.clear()
-        return drained
+        var weight = 0L
+        val batch = mutableListOf<AiBatchQueueItem>()
+        for (item in items) {
+            if (batch.size >= maxPosts || (batch.isNotEmpty() && weight + item.estimatedWeight > maxWeight)) break
+            batch += item
+            weight += item.estimatedWeight
+            interruptedKeys.remove(item.postKey)
+        }
+        items.subList(0, batch.size).clear()
+        return batch
     }
 }

@@ -121,16 +121,16 @@ class AiOuterStageTest {
         assertTrue(queue.isEmpty())
     }
 
-    @Test fun serviceUsesBoundaryAroundDrainAndBeforeCheckedCompletion() {
-        val source = java.io.File("src/main/java/com/example/armbandbot/BotService.kt").readText().replace("\r\n", "\n")
-        assertTrue(source.contains("val interruptedAiRetry = aiBatchQueues[botId]?.needsInterruptedRetry("))
-        assertTrue(source.contains("if (!automationRecheck && !interruptedAiRetry && !shouldRecheckPost("))
-        assertTrue(source.contains("val automationRecheck = automationRechecks[botId]?.needs("))
-        val stage = source.substringAfter("if (shouldRunAiStage) {\n            if (config.isDebugMode")
-            .substringBefore("var dbBlockReason:")
-        assertTrue(stage.contains("runAiOuterStage(aiStageAttempt) {"))
-        assertTrue(stage.contains("aiStageAttempt.drain(queue,"))
-        assertTrue(stage.indexOf("aiStageAttempt.drain(queue,") < stage.indexOf("requireActiveScheduleForRequest(botId)"))
-        assertFalse(stage.contains("queue.drainFlushable()"))
+    @Test fun workerOwnsTheDrainAndOnlyTheScanOwnerCommits() {
+        val root = java.io.File("src/main/java/com/example/armbandbot")
+        val worker = root.resolve("AiScanPipeline.kt").readText()
+        val service = root.resolve("BotService.kt").readText()
+        assertTrue(worker.contains("attempt.drain(queue)"))
+        assertTrue(worker.contains("runAiOuterStage(attempt)"))
+        assertFalse(worker.contains("GlobalBotState"))
+        assertTrue(service.contains("config.aiPipeline.processReady(cycleDelay)"))
+        assertTrue(service.contains("if (submitAi) {"))
+        assertTrue(service.contains("} else saveChecked()"))
+        assertTrue(service.contains("aiJob?.cancel()"))
     }
 }

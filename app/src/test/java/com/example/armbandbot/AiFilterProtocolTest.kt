@@ -117,7 +117,7 @@ class AiFilterProtocolTest {
             val payload = client(provider).buildProviderPayloadForTest(request)
             assertTrue("$provider missing p0", payload.contains("p0"))
             assertTrue("$provider missing p1", payload.contains("p1"))
-            assertTrue("$provider missing opaque comment", payload.contains("p0:c0"))
+            assertTrue("$provider missing opaque comment", payload.contains(if (provider == AiFilterProvider.JEV) "p0_c0" else "p0:c0"))
             assertFalse("$provider leaked gallery A", payload.contains("gallery-a"))
             assertFalse("$provider leaked gallery B", payload.contains("gallery-b"))
             assertFalse("$provider leaked real post number", payload.contains("\"post_no\":\"77\""))

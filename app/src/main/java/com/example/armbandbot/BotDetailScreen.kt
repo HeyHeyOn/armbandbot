@@ -922,7 +922,9 @@ fun BotDetailScreen(botId: String, openBlockLogTrigger: Boolean, onTriggerConsum
                 }
             }
             if (activeSubScreen != null) {
-                if (activeSubScreen == "SCHEDULE") {
+                if (activeSubScreen == "AI") {
+                    AiFilterSettingsPanel(botId, onEnabledChange = { isAiFilterMode = it }, onBack = { currentSubScreen = null })
+                } else if (activeSubScreen == "SCHEDULE") {
                     BotRunScheduleSettingsScreen(botPref, colors) { currentSubScreen = null }
                 } else if (activeSubScreen == RECOMMEND_GUARD_ROUTE) {
                     RecommendationSettingsScreen(botPref, colors) { currentSubScreen = null }
@@ -949,7 +951,6 @@ fun BotDetailScreen(botId: String, openBlockLogTrigger: Boolean, onTriggerConsum
                                     "SPEED" -> "탐색 속도 및 범위"
                                     "KKANG" -> "깡계 필터"
                                     "SPAM_BURST" -> "도배 방지"
-                                    "AI" -> "AI 필터"
                                     "GALLERY_REFRESH" -> "갤러리 설정 자동 갱신"
                                     "BLOCK_SETTING" -> "차단 기본 설정"
                                     "BLOCK_EXEMPT_POSTS" -> "차단 예외 글 설정"
@@ -1658,9 +1659,6 @@ fun BotDetailScreen(botId: String, openBlockLogTrigger: Boolean, onTriggerConsum
                                         }
                                     }
                                 }
-                                "AI" -> {
-                                    AiFilterSettingsPanel(botId = botId)
-                                }
                                 "SPAM" -> {
                                     Card(colors = CardDefaults.cardColors(containerColor = cardColor), shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(bottom = 16.dp)) {
                                         Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1838,7 +1836,7 @@ fun BotDetailScreen(botId: String, openBlockLogTrigger: Boolean, onTriggerConsum
                                     ModernSettingItem("디시콘 필터", "디시콘 URL/토큰 기반 차단", Icons.Filled.Image, colors, isDcconFilterMode, { isDcconFilterMode = it; botPref.edit().putBoolean("is_dccon_filter_mode", it).apply() }) { currentSubScreen = "DCCON" }
                                     ModernSettingItem("보이스 필터", "보이스 리플 차단", Icons.Filled.Call, colors, isVoiceFilterMode, { isVoiceFilterMode = it; botPref.edit().putBoolean("is_voice_filter_mode", it).apply() }) { currentSubScreen = "VOICE" }
                                     if (isAiFilterVisible) {
-                                        ModernSettingItem("AI 필터", "게시글 2차 AI 검토", Icons.Filled.AutoAwesome, colors, isAiFilterMode, { isAiFilterMode = it; botPref.edit().putBoolean("is_ai_filter_mode", it).apply() }) { currentSubScreen = "AI" }
+                                        AiFilterListItem(botPref, isAiFilterMode, { isAiFilterMode = it }) { currentSubScreen = "AI" }
                                     }
                                     ModernSettingItem("스팸코드 필터", "대문자+숫자 조합 문자열 차단", Icons.Filled.Warning, colors, isSpamCodeFilterMode, { isSpamCodeFilterMode = it; botPref.edit().putBoolean("is_spam_code_filter_mode", it).apply() }) { currentSubScreen = "SPAM" }
                                     ModernSettingItem("특수문자 필터", "일반 허용 문자 외 특수문자 차단", Icons.Filled.AlternateEmail, colors, isSpecialCharFilterMode, { isSpecialCharFilterMode = it; botPref.edit().putBoolean("is_special_char_filter_mode", it).apply() }) { currentSubScreen = "SPECIAL_CHAR" }

@@ -18,6 +18,7 @@ internal const val BOT_SETTINGS_MAX_IMPORT_BYTES = 1024 * 1024
 private val DEFAULT_URL_WHITELIST = setOf("dcinside.com", "dcinside.kr", "youtube.com", "youtu.be")
 
 internal val EXPORTABLE_STRING_KEYS = listOf(
+    JEV_PROMPT, AI_TARGETS,
     RUN_SCHEDULE_WINDOWS_JSON_KEY,
     BUMP_RULES_KEY, MOVE_RULES_KEY, "remote_lists_kind", "remote_lists_url",
     "target_urls",
@@ -31,6 +32,7 @@ internal val EXPORTABLE_STRING_KEYS = listOf(
 ) + ORDERED_MULTILINE_SETTING_KEYS.map(::orderedMultilineTextKey) + REMOTE_CHANNEL_EXPORT_STRING_KEYS
 
 internal val EXPORTABLE_BOOLEAN_KEYS = listOf(
+    AI_GUEST_ONLY,
     REPEAT_CONTENT_ENABLED_KEY, RATE_ENABLED_KEY, RATE_YUDONG_KEY, RATE_KKANG_KEY, RATE_CUSTOM_KEY, RATE_DELETE_KEY,
     REPEAT_ENABLED_KEY, REPEAT_OBSERVE_KEY, REPEAT_YUDONG_KEY, REPEAT_KKANG_KEY,
     REPEAT_CUSTOM_ACTION_KEY, REPEAT_DELETE_POST_KEY,
@@ -50,6 +52,7 @@ internal val EXPORTABLE_BOOLEAN_KEYS = listOf(
 ) + REMOTE_CHANNEL_EXPORT_BOOLEAN_KEYS
 
 internal val EXPORTABLE_INT_KEYS = listOf(
+    JEV_REVIEW, JEV_BLOCK, AI_DAILY_LIMIT,
     "gallery_setting_mobile_time_minutes", "gallery_setting_mobile_ips_time_minutes",
     RECOMMEND_GUARD_SECONDS, RECOMMEND_GUARD_COUNT,
     RATE_IP_SECONDS_KEY, RATE_IP_COUNT_KEY, RATE_UID_SECONDS_KEY, RATE_UID_COUNT_KEY, RATE_DURATION_KEY,
@@ -294,6 +297,9 @@ internal fun defaultStringValue(key: String): String? = when (key) {
 }
 
 internal fun defaultIntValue(key: String): Int = when (key) {
+    AI_DAILY_LIMIT -> 0
+    JEV_REVIEW -> 70
+    JEV_BLOCK -> 95
     "gallery_setting_mobile_time_minutes" -> 720
     "gallery_setting_mobile_ips_time_minutes" -> 1440
     RATE_IP_SECONDS_KEY, RATE_UID_SECONDS_KEY -> 60

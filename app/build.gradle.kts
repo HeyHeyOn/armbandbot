@@ -13,8 +13,8 @@ android {
         applicationId = "com.heyheyon.armbandbot"
         minSdk = 24
         targetSdk = 35
-        versionCode = 205
-        versionName = "1.9.1"
+        versionCode = 214
+        versionName = "1.10.0-beta9"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

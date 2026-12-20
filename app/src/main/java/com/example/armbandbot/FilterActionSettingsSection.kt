@@ -22,6 +22,10 @@ import com.heyheyon.armbandbot.ui.*
 internal val FILTER_ACTION_MODE_LABELS = linkedMapOf("DELETE" to "삭제", "BLOCK" to "차단", "HOLD" to "보류")
 internal val FILTER_BLOCK_DURATION_LABELS = linkedMapOf(1 to "1시간", 6 to "6시간", 24 to "24시간 (1일)", 168 to "168시간 (7일)", 336 to "336시간 (14일)", 744 to "744시간 (31일)")
 
+// Legacy AI preferences use -1 for an unset duration. Keep explicit old periods intact.
+internal fun filterDurationOverride(prefix: String, hours: Int): Int? =
+    hours.takeUnless { prefix == "ai" && it == -1 }
+
 /** Keys of one filter's 개별 차단 설정, following the shared `<prefix>_...` convention. */
 internal class FilterActionKeys(prefix: String) {
     val custom = "${prefix}_use_custom_action_config"
@@ -50,12 +54,14 @@ internal fun FilterActionSettingsSection(
     editorTransform: SharedPreferences.Editor.() -> SharedPreferences.Editor = { this },
 ) {
     val k = remember(prefix) { FilterActionKeys(prefix) }
-    val baseDuration = p.getInt("block_duration_hours", 6)
+    val baseDuration = p.safeInt("block_duration_hours", 6)
     val baseDeletePost = p.getBoolean("delete_post_on_block", true)
     val baseReason = p.getString("block_reason_text", "커뮤니티 규칙 위반") ?: "커뮤니티 규칙 위반"
     var useCustom by remember(p, prefix) { mutableStateOf(p.getBoolean(k.custom, customDefault)) }
     var mode by remember(p, prefix) { mutableStateOf(initialMode) }
-    var duration by remember(p, prefix) { mutableStateOf(if (p.contains(k.duration)) p.getInt(k.duration, baseDuration) else baseDuration) }
+    var duration by remember(p, prefix) { mutableIntStateOf(
+        filterDurationOverride(prefix, p.safeInt(k.duration, baseDuration)) ?: baseDuration
+    ) }
     var deletePost by remember(p, prefix) { mutableStateOf(if (p.contains(k.deletePost)) p.getBoolean(k.deletePost, true) else baseDeletePost) }
     var reason by remember(p, prefix) { mutableStateOf(p.getString(k.reason, null) ?: baseReason) }
     var modeMenu by remember { mutableStateOf(false) }
@@ -70,7 +76,7 @@ internal fun FilterActionSettingsSection(
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
                 Text("개별 차단 설정 사용", fontWeight = FontWeight.Bold, color = colors.text)
-                Text("끄면 기본 차단 설정을 따릅니다.", fontSize = 12.sp, color = colors.subText)
+                Text("끄면 ‘차단 기본 설정’을 따릅니다.", fontSize = 12.sp, color = colors.subText)
             }
             Switch(checked = useCustom, enabled = enabled, onCheckedChange = {
                 useCustom = it; save { putBoolean(k.custom, it) }
@@ -115,9 +121,14 @@ internal fun FilterActionSettingsSection(
                             }
                         }
                     }
+                    if (active && duration !in FILTER_BLOCK_DURATION_LABELS) {
+                        Text("이전 버전에서 선택한 기간입니다. 현재 목록에서 차단 기간을 다시 선택해 주세요.",
+                            color = colors.warningRed, fontSize = 13.sp,
+                            modifier = Modifier.padding(bottom = 12.dp).testTag("$prefix-legacy-duration"))
+                    }
                     HorizontalDivider(color = colors.divider, modifier = Modifier.padding(bottom = 8.dp))
                     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("차단 시 글/댓글 함께 삭제", color = colors.text)
+                        Text("차단 시 글/댓글 함께 삭제", modifier = Modifier.weight(1f), color = colors.text)
                         Switch(enabled = active, checked = deletePost, onCheckedChange = {
                             deletePost = it; save { putBoolean(k.deletePost, it) }
                         }, colors = modernSwitchColors(colors), modifier = Modifier.testTag("$prefix-delete-post"))

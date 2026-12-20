@@ -1,0 +1,207 @@
+{
+  "version": "1.10.0-beta7",
+  "code": 212,
+  "status": "local_beta_verified",
+  "base": "c7e235ac7",
+  "branch": "feature/1.10.0-beta7",
+  "package": "package: name='com.heyheyon.armbandbot' versionCode='212' versionName='1.10.0-beta7' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'",
+  "sha256": "7c656180cc26401a8cc0b7faca18c7a84d284272b2567e089b179e99af80f686",
+  "bytes": 13617322,
+  "signer": "06fb3453e0f0d73a33dc8676cc118096d2c72e2d8d085635211c5371999deb7f",
+  "previous_signer_match": true,
+  "dex_count": 5,
+  "invoke_max": 240,
+  "jvm": {
+    "Debug": {
+      "tests": 888,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "Release": {
+      "tests": 888,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "lint": {
+    "debug": {
+      "errors": 0,
+      "warnings": 33
+    },
+    "release": {
+      "errors": 0,
+      "warnings": 33
+    }
+  },
+  "instrumentation": {
+    "24": {
+      "classes": "com.heyheyon.armbandbot.AiBeta7AndroidTest,com.heyheyon.armbandbot.AiBeta6AndroidTest,com.heyheyon.armbandbot.AiBeta5AndroidTest,com.heyheyon.armbandbot.AiBeta4AndroidTest,com.heyheyon.armbandbot.AiBeta3AndroidTest,com.heyheyon.armbandbot.JevAndroidTest,com.heyheyon.armbandbot.AiPipelineAndroidTest,com.heyheyon.armbandbot.AiFilterBatchUiTest,com.heyheyon.armbandbot.BotScheduleAndroidRuntimeTest,com.heyheyon.armbandbot.AllPostsRecheckAndroidTest,com.heyheyon.armbandbot.Beta190AndroidTest,com.heyheyon.armbandbot.BotRestartServiceTest,com.heyheyon.armbandbot.AppDatabaseV9DaoTest",
+      "declared": 45,
+      "completed": 45,
+      "skipped": 0,
+      "failed": 0,
+      "sha256": "f79ed2850564b3c89bdbf26a38e4ba818913dd459f57c38401bc4a55908d141d"
+    },
+    "35": {
+      "classes": "com.heyheyon.armbandbot.AiBeta7AndroidTest,com.heyheyon.armbandbot.AiBeta6AndroidTest,com.heyheyon.armbandbot.AiBeta5AndroidTest,com.heyheyon.armbandbot.AiBeta4AndroidTest,com.heyheyon.armbandbot.AiBeta3AndroidTest,com.heyheyon.armbandbot.JevAndroidTest,com.heyheyon.armbandbot.AiPipelineAndroidTest,com.heyheyon.armbandbot.AiFilterBatchUiTest,com.heyheyon.armbandbot.BotScheduleAndroidRuntimeTest,com.heyheyon.armbandbot.AllPostsRecheckAndroidTest,com.heyheyon.armbandbot.Beta190AndroidTest,com.heyheyon.armbandbot.BotRestartServiceTest,com.heyheyon.armbandbot.AppDatabaseV9DaoTest",
+      "declared": 45,
+      "completed": 45,
+      "skipped": 0,
+      "failed": 0,
+      "sha256": "f79ed2850564b3c89bdbf26a38e4ba818913dd459f57c38401bc4a55908d141d"
+    }
+  },
+  "upgrade": {
+    "24": {
+      "from": "1.9.1",
+      "checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_candidate_version",
+        "both_bots_preserved",
+        "candidate_database_opens",
+        "bump_rule_visible_light",
+        "bump_rules_preserved_light",
+        "ai_tabs_and_setup_light",
+        "detail_master_guard",
+        "parent_setup_notice",
+        "master_off_on_reentry",
+        "examples_visible_light",
+        "example_cancel_keeps_prior_light",
+        "effective_action_light",
+        "ai_scope_and_usage_visible_light",
+        "prefill_without_save",
+        "numeric_exit_guard",
+        "discard_keeps_limit",
+        "bump_rule_visible_dark",
+        "bump_rules_preserved_dark",
+        "ai_tabs_and_setup_dark",
+        "examples_visible_dark",
+        "example_cancel_keeps_prior_dark",
+        "effective_action_dark",
+        "ai_scope_and_usage_visible_dark",
+        "prior_ai_configuration_preserved",
+        "all_targets_no_limit_no_meter_on_upgrade",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "passed": true
+    },
+    "35": {
+      "from": "1.10.0-beta6",
+      "checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_candidate_version",
+        "both_bots_preserved",
+        "candidate_database_opens",
+        "bump_rule_visible_light",
+        "bump_rules_preserved_light",
+        "ai_tabs_and_setup_light",
+        "detail_master_guard",
+        "parent_setup_notice",
+        "master_off_on_reentry",
+        "examples_visible_light",
+        "example_cancel_keeps_prior_light",
+        "effective_action_light",
+        "confirm_uses_saved_action_light",
+        "confirm_cancel_off_light",
+        "explicit_enable_only",
+        "disable_without_dialog",
+        "ai_scope_and_usage_visible_light",
+        "prefill_without_save",
+        "numeric_exit_guard",
+        "discard_keeps_limit",
+        "bump_rule_visible_dark",
+        "bump_rules_preserved_dark",
+        "ai_tabs_and_setup_dark",
+        "examples_visible_dark",
+        "example_cancel_keeps_prior_dark",
+        "effective_action_dark",
+        "confirm_uses_saved_action_dark",
+        "confirm_cancel_off_dark",
+        "ai_scope_and_usage_visible_dark",
+        "signed_list_search_local_and_remote",
+        "signed_list_jump_preserves_local_text",
+        "prior_ai_configuration_preserved",
+        "all_targets_no_limit_no_meter_on_upgrade",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "passed": true
+    }
+  },
+  "published": false,
+  "authenticated_provider_calls": 0,
+  "live_gallery_actions": 0,
+  "offline_transport_cases_per_variant": 6,
+  "scope": "베타6 추가 검토 7개 항목. 제브 자동 조치 확인, 이전 기간 경고, 한도 기본 입력, 중복 로그 방지, 유효한 값만 저장, 켜진 상태의 필수 설정 경고, 용어 통일.",
+  "limitations": [
+    "실제 AI 제공자와 디시 서버의 연속 조치 및 장시간 운영은 검증하지 않았다.",
+    "실제 키를 사용한 유료 추론은 수행하지 않았다."
+  ],
+  "usage_transport": "429 then 200 counts as 2, 1 usage report. Two cached items reused, subsequent preview sent no bytes.",
+  "reuse_experiment": {
+    "initial": {
+      "comments": 100,
+      "payload_bytes": 36604,
+      "questions": 101,
+      "requests": 4,
+      "case": "initial"
+    },
+    "reordered": {
+      "comments": 101,
+      "payload_bytes": 0,
+      "questions": 0,
+      "requests": 0,
+      "case": "reordered"
+    },
+    "incremental": {
+      "comments": 101,
+      "payload_bytes": 441,
+      "questions": 1,
+      "requests": 1,
+      "case": "added_one"
+    },
+    "full": {
+      "comments": 101,
+      "payload_bytes": 36963,
+      "questions": 102,
+      "requests": 4,
+      "case": "other_bot_cold"
+    }
+  },
+  "validation_retries": [],
+  "runner_notes": [
+    "Android 15 부팅 중 대기/시험 셸이 143으로 종료되어 같은 전용 guest와 PID, 앱 미설치 상태를 확인한 뒤 resume-35.py로 계측을 수행했다. 결과 45/45 통과 후 guest를 정리했다."
+  ],
+  "ux": {
+    "compact_width_dp": 320,
+    "font_scale": 1.2,
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "screens": [
+      "candidate-ai-top",
+      "candidate-action",
+      "candidate-ai-targets",
+      "candidate-confirm",
+      "candidate-exit",
+      "candidate-limit"
+    ],
+    "missing_setup_guard_verified": true
+  }
+}

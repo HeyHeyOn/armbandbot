@@ -3,17 +3,15 @@ package com.heyheyon.armbandbot
 import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
 import java.net.URLEncoder
 import java.security.MessageDigest
-import java.util.LinkedHashMap
 
 internal enum class AiFilterProvider {
     OPENAI_COMPATIBLE,
+    JEV,
     GEMINI_DIRECT,
     GROQ,
     LM_STUDIO,
@@ -22,7 +20,8 @@ internal enum class AiFilterProvider {
 internal val DefaultAiFilterSystemPrompt = """
         당신은 커뮤니티 게시글/댓글 전용 2차 AI 필터입니다.
         기존 1차 룰 기반 필터를 통과한 게시글 묶음을 입력으로 받습니다.
-        입력은 항상 원문 전체이며, 게시글과 댓글을 반드시 분리해서 판단해야 합니다.
+        title_chars는 제목, body_chars는 해당 글 본문 또는 해당 댓글의 공백 포함 글자 수입니다. 글자 수 조건은 이 숫자로 판단하세요.
+        게시글과 댓글을 반드시 분리해서 판단해야 합니다. inspect_post가 false인 글은 P 항목을 0으로 출력하고 댓글만 판단하세요.
         출력은 반드시 JSON 객체 1개만 허용됩니다. 마크다운, 설명, 코드블록, 일반 문장, compact line 출력 금지.
         최상위 JSON 형식은 정확히 다음과 같습니다.
         {"results":[{"type":"P","key":"POST_ID","decision":0,"reason":"문제없음","evidence":"-"},{"type":"C","key":"POST_ID:COMMENT_ID","decision":0,"reason":"단순호응","evidence":"-"}]}
@@ -72,6 +71,10 @@ internal data class AiFilterConfig(
     val reviewMode: Boolean = true,
     val timeoutMs: Int = 20000,
     val debugLoggingEnabled: Boolean = false,
+    val thresholds: JevThresholds = JevThresholds(),
+    val scope: AiScope = AiScope.ALL,
+    val guestsOnly: Boolean = false,
+    val cacheScope: String = "",
 )
 
 internal data class AiFilterCommentInput(
@@ -89,6 +92,7 @@ internal data class AiFilterPostInput(
     val body: String,
     val mediaSources: List<String>,
     val comments: List<AiFilterCommentInput>,
+    val includePost: Boolean = true,
 ) {
     val postNo: String get() = postKey.postNo
 }
@@ -183,18 +187,14 @@ internal class AiFilterClient(
     private val logger: (String) -> Unit = {},
     private val clockMillis: () -> Long = System::currentTimeMillis,
     private val apiCaller: ((AiFilterBatchRequest, AiWireRegistry) -> String)? = null,
+    private val decisionCaller: ((JSONObject) -> String)? = null,
+    private val preview: Boolean = false,
+    private val meter: AiUsageMeter? = null,
     private val beforeRequest: () -> Unit = {},
 ) {
     companion object {
-        private const val CACHE_LIMIT = 100
         internal const val CACHE_TTL_MS = 5 * 60 * 1000L
-        private data class CacheEntry(val evaluation: AiFilterBatchEvaluation, val createdAtMillis: Long)
-        private val evaluationCache = object : LinkedHashMap<String, CacheEntry>(CACHE_LIMIT, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CacheEntry>?): Boolean = size > CACHE_LIMIT
-        }
-        private val cacheLock = Any()
-
-        internal fun clearCacheForTest() = synchronized(cacheLock) { evaluationCache.clear() }
+        internal fun clearCacheForTest() = AiVerdictCache.clear()
 
         internal fun sanitizeUrlForLog(url: String): String = runCatching {
             val uri = URI(url)
@@ -208,6 +208,8 @@ internal class AiFilterClient(
     }
 
     private val systemPrompt = config.systemPrompt.ifBlank { DefaultAiFilterSystemPrompt }
+    private val progress = if (!preview && config.provider == AiFilterProvider.JEV) JevProgress() else null
+    private val cacheNamespace by lazy { aiDigest(buildCacheKey(AiFilterBatchRequest(emptyList()))) }
 
     private fun redactForLog(value: String): String {
         var redacted = value
@@ -233,17 +235,25 @@ internal class AiFilterClient(
             return AiFilterBatchEvaluation(failureReason = "AI endpoint 가 비어 있습니다")
         }
 
-        val cacheKey = buildCacheKey(request)
-        synchronized(cacheLock) {
-            evaluationCache[cacheKey]?.let { entry ->
-                if (clockMillis() - entry.createdAtMillis < CACHE_TTL_MS) {
-                    logger("AI 배치 캐시 사용 (post=${entry.evaluation.postDecisions.size})")
-                    return entry.evaluation
-                }
-                evaluationCache.remove(cacheKey)
-            }
+        if (config.provider == AiFilterProvider.JEV) {
+            if (config.userPrompt.isBlank()) return AiFilterBatchEvaluation(failureReason = "Jev 위반 기준을 입력하세요.")
+            if (!config.thresholds.valid) return AiFilterBatchEvaluation(failureReason = "Jev 확률 기준을 확인하세요.")
+        }
+        if (request.posts.distinctBy { it.postKey }.size != request.posts.size || request.posts.any { p ->
+                p.comments.distinctBy { it.commentId }.size != p.comments.size
+            }) return AiFilterBatchEvaluation(failureReason = "AI 검사 대상 중복")
+        val limited = meter?.exhausted() == true
+        val now = clockMillis()
+        if (limited) progress?.pause(now) else progress?.resume(now)
+        val plan = AiItemPlan(request, cacheNamespace,
+            config.provider == AiFilterProvider.JEV, now, preview, progress)
+        val pending = plan.missing
+        if (pending.posts.isEmpty()) {
+            if (plan.hits > 0) meter?.reuse(plan.hits)
+            return plan.merge(AiFilterBatchEvaluation(), clockMillis())
         }
 
+        if (limited) return AiFilterBatchEvaluation(failureReason = AI_LIMIT_MESSAGE)
         val requestUri = runCatching { URI(buildRequestUrl()) }.getOrNull()
         val debugSummary = buildString {
             append("provider=${config.provider.name}")
@@ -257,27 +267,52 @@ internal class AiFilterClient(
             if (config.debugLoggingEnabled) {
                 logger("MARKER_AI_ENTER_V2 posts=${request.posts.size}")
             }
-            val registry = AiWireRegistry.create(request)
-            val responseText = if (apiCaller != null) {
-                beforeRequest()
-                apiCaller.invoke(request, registry)
-            } else callApi(request, registry)
-            parseBatchResponse(responseText, request, registry).copy(debugSummary = debugSummary)
+            val registry = AiWireRegistry.create(pending)
+            if (config.provider == AiFilterProvider.JEV) {
+                val checkpoint = if (pending.posts.sumOf { it.comments.size + if (it.includePost) 1 else 0 } > JevDecisions.MAX_TARGETS)
+                    plan.checkpoint(registry, clockMillis) else { _ -> Unit }
+                JevDecisions.evaluate(config, registry, checkpoint) { payload ->
+                    if (decisionCaller == null) postJson(payload) else {
+                        measured { decisionCaller.invoke(payload) }
+                    }
+                }.copy(debugSummary = debugSummary)
+            } else {
+                val responseText = if (apiCaller != null) {
+                    measured { apiCaller.invoke(pending, registry) }
+                } else postJson(chatPayload(registry))
+                parseBatchResponse(responseText, pending, registry).copy(debugSummary = debugSummary)
+            }
         } catch (e: Exception) {
             if (e is SchedulePausedException || e is java.util.concurrent.CancellationException) throw e
-            val failureMessage = redactForLog(e.message ?: "AI 배치 호출 실패")
+            val failureMessage = when {
+                e is AiLimitReached -> { progress?.pause(clockMillis()); AI_LIMIT_MESSAGE }
+                e is AiHttpError -> "HTTP ${e.status}"
+                e is java.net.SocketTimeoutException -> "응답 시간 초과"
+                e is java.io.IOException -> "네트워크 연결 실패"
+                config.provider == AiFilterProvider.JEV || preview -> "AI 응답 형식 오류"
+                else -> redactForLog(e.message ?: "AI 배치 호출 실패")
+            }
             logger("AI 배치 호출 실패 [MARKER_AI_CATCH_V2]: $failureMessage")
             AiFilterBatchEvaluation(failureReason = failureMessage, debugSummary = debugSummary)
         }
 
-        if (evaluation.failureReason == null && evaluation.postDecisions.isNotEmpty()) {
-            synchronized(cacheLock) {
-                evaluationCache[cacheKey] = CacheEntry(evaluation, clockMillis())
-            }
-        } else {
-            logger("AI 배치 캐시 저장 생략 (failure=${evaluation.failureReason != null}, postDecisions=${evaluation.postDecisions.size})")
-        }
-        return evaluation
+        val merged = plan.merge(evaluation, clockMillis())
+        if (merged.failureReason == null && plan.hits > 0) meter?.reuse(plan.hits)
+        return merged
+    }
+
+    private fun measured(exchange: () -> String): String {
+        beforeRequest()
+        val ticket = meter?.reserve()
+        return exchange().also { if (ticket != null) recordUsage(ticket, it) }
+    }
+
+    private fun recordUsage(ticket: String, text: String) {
+        val openRouter = runCatching {
+            val uri = URI(buildRequestUrl())
+            uri.scheme == "https" && uri.host.equals("openrouter.ai", true)
+        }.getOrDefault(false)
+        meter?.finish(ticket, AiBill.read(text, openRouter))
     }
 
     internal fun buildCacheKeyForTest(request: AiFilterBatchRequest): String = buildCacheKey(request)
@@ -285,6 +320,9 @@ internal class AiFilterClient(
     private fun buildCacheKey(request: AiFilterBatchRequest): String {
         return buildString {
             fun field(value: String) { append(value.length).append(':').append(value).append('|') }
+            field(config.cacheScope)
+            field(config.scope.name)
+            field(config.guestsOnly.toString())
             field(config.provider.name)
             field(config.endpoint)
             field(credentialNamespace(config.apiKey))
@@ -292,10 +330,12 @@ internal class AiFilterClient(
             field(config.userPrompt)
             field(systemPrompt)
             field(config.reviewMode.toString())
+            if (config.provider == AiFilterProvider.JEV) field(config.thresholds.toString())
             request.posts.forEach { post ->
                 field(post.postKey.gallType)
                 field(post.postKey.gallId)
                 field(post.postKey.postNo)
+                field(post.includePost.toString())
                 field(post.title)
                 field(post.authorIdOrIp)
                 field(post.nickname)
@@ -321,7 +361,10 @@ internal class AiFilterClient(
                     val post = wirePost.post
                     put(JSONObject().apply {
                         put("post_no", wirePost.wirePostId)
+                        if (!post.includePost) put("inspect_post", false)
                         put("title", post.title)
+                        put("title_chars", post.title.codePointCount(0, post.title.length))
+                        put("body_chars", post.body.codePointCount(0, post.body.length))
                         put("author_id_or_ip", post.authorIdOrIp)
                         put("nickname", post.nickname)
                         put("body", post.body)
@@ -334,6 +377,7 @@ internal class AiFilterClient(
                                     put("author_id_or_ip", comment.authorIdOrIp)
                                     put("nickname", comment.nickname)
                                     put("body", comment.body)
+                                    put("body_chars", comment.body.codePointCount(0, comment.body.length))
                                 })
                             }
                         })
@@ -433,6 +477,7 @@ internal class AiFilterClient(
             AiFilterProvider.GROQ -> {
                 if (config.endpoint.isNotBlank()) config.endpoint else "https://api.groq.com/openai/v1/chat/completions"
             }
+            AiFilterProvider.JEV -> JEV_ENDPOINT
             AiFilterProvider.OPENAI_COMPATIBLE -> config.endpoint
             AiFilterProvider.LM_STUDIO -> buildLmStudioRequestUrl()
         }
@@ -450,9 +495,11 @@ internal class AiFilterClient(
 
     internal fun buildRequestUrlForTest(): String = buildRequestUrl()
 
+    internal fun endpointHost(): String = runCatching { URI(buildRequestUrl()).host }.getOrNull().orEmpty()
+
     internal fun buildAuthHeadersForTest(requestUrl: String = buildRequestUrl()): Map<String, String> = buildMap {
         when (config.provider) {
-            AiFilterProvider.OPENAI_COMPATIBLE, AiFilterProvider.GROQ -> put("Authorization", "Bearer ${config.apiKey}")
+            AiFilterProvider.JEV, AiFilterProvider.OPENAI_COMPATIBLE, AiFilterProvider.GROQ -> put("Authorization", "Bearer ${config.apiKey}")
             AiFilterProvider.LM_STUDIO -> if (config.apiKey.isNotBlank()) put("Authorization", "Bearer ${config.apiKey}")
             AiFilterProvider.GEMINI_DIRECT -> if (!requestUrl.contains("key=", ignoreCase = true)) {
                 put("x-goog-api-key", config.apiKey)
@@ -460,38 +507,28 @@ internal class AiFilterClient(
         }
     }
 
-    internal fun buildProviderPayloadForTest(request: AiFilterBatchRequest): String {
+    internal fun buildProviderPayloadForTest(request: AiFilterBatchRequest) = samplePayload(request).toString()
+
+    internal fun samplePayload(request: AiFilterBatchRequest): JSONObject {
         val registry = AiWireRegistry.create(request)
-        return when (config.provider) {
-            AiFilterProvider.OPENAI_COMPATIBLE, AiFilterProvider.GROQ, AiFilterProvider.LM_STUDIO -> buildOpenAiPayload(registry)
-            AiFilterProvider.GEMINI_DIRECT -> buildGeminiPayload(registry)
-        }.toString()
+        return if (config.provider == AiFilterProvider.JEV) JevDecisions.payloads(config, registry).single()
+            else chatPayload(registry)
     }
 
-    private fun callApi(request: AiFilterBatchRequest, registry: AiWireRegistry): String {
+    private fun chatPayload(registry: AiWireRegistry) = when (config.provider) {
+        AiFilterProvider.OPENAI_COMPATIBLE, AiFilterProvider.GROQ, AiFilterProvider.LM_STUDIO -> buildOpenAiPayload(registry)
+        AiFilterProvider.GEMINI_DIRECT -> buildGeminiPayload(registry)
+        AiFilterProvider.JEV -> error("Jev uses Decisions")
+    }
+
+    private class AiHttpError(val status: Int) : Exception()
+
+    private fun postJson(payload: JSONObject): String {
         val requestUrl = buildRequestUrl()
-        val payload = when (config.provider) {
-            AiFilterProvider.OPENAI_COMPATIBLE, AiFilterProvider.GROQ, AiFilterProvider.LM_STUDIO -> buildOpenAiPayload(registry)
-            AiFilterProvider.GEMINI_DIRECT -> buildGeminiPayload(registry)
-        }
-        val sanitizedUrl = sanitizeUrlForLog(requestUrl)
-        val payloadPreview = payload.toString().replace("\n", " ").replace("\r", " ").take(400)
-
-        val authModePreview = when (config.provider) {
-            AiFilterProvider.OPENAI_COMPATIBLE, AiFilterProvider.GROQ -> "bearer"
-            AiFilterProvider.LM_STUDIO -> if (config.apiKey.isBlank()) "none" else "bearer"
-            AiFilterProvider.GEMINI_DIRECT -> if (requestUrl.contains("key=")) "url-key" else "x-goog-api-key"
-        }
-        if (config.debugLoggingEnabled) {
-            logger(
-                "AI REQUEST PREP / provider=${config.provider.name} / model=${config.model} / url=$sanitizedUrl / authMode=$authModePreview / urlHasKey=${requestUrl.contains("key=")} / customEndpoint=${config.endpoint.isNotBlank()} / payload=$payloadPreview"
-            )
-        }
-
+        val bytes = payload.toString().toByteArray(Charsets.UTF_8)
+        if (config.debugLoggingEnabled) logger("AI 요청 / ${config.provider} / ${bytes.size} bytes")
         val retryableStatuses = setOf(429, 500, 502, 503, 504)
-        val retryDelaysMs = listOf(1500L, 4000L)
-        var lastError: String? = null
-
+        val retryDelaysMs = if (preview) emptyList() else listOf(1500L, 4000L)
         for (attempt in 0..retryDelaysMs.size) {
             val connection = (URL(requestUrl).openConnection() as HttpURLConnection).apply {
                 // Provider endpoints must be explicit: redirects must not bypass beforeRequest.
@@ -504,42 +541,36 @@ internal class AiFilterClient(
                 buildAuthHeadersForTest(requestUrl).forEach(::setRequestProperty)
             }
 
-            beforeRequest()
-            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
-            val status = connection.responseCode
-            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val text = BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { it.readText() }
+            val (status, text) = try {
+                beforeRequest()
+                val ticket = meter?.reserve()
+                connection.outputStream.use { it.write(bytes) }
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val response = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                if (ticket != null) recordUsage(ticket, response)
+                status to response
+            } finally {
+                connection.disconnect()
+            }
             if (status in 200..299) {
                 return text
             }
 
-            val safeErrorText = redactForLog(text)
-            Log.w("AiFilterClient", "HTTP $status: $safeErrorText")
-            val trimmedError = safeErrorText.replace("\n", " ").replace("\r", " ").take(300)
-            val authModePreview = when (config.provider) {
-                AiFilterProvider.OPENAI_COMPATIBLE, AiFilterProvider.GROQ -> "bearer"
-                AiFilterProvider.LM_STUDIO -> if (config.apiKey.isBlank()) "none" else "bearer"
-                AiFilterProvider.GEMINI_DIRECT -> if (requestUrl.contains("key=")) "url-key" else "x-goog-api-key"
-            }
-            logger("AI HTTP 오류 / provider=${config.provider.name} / model=${config.model} / status=$status / attempt=${attempt + 1} / authMode=$authModePreview / urlHasKey=${requestUrl.contains("key=")} / customEndpoint=${config.endpoint.isNotBlank()} / body=$trimmedError")
-            lastError = "HTTP $status / $trimmedError"
-
-            val shouldRetry = status in retryableStatuses && attempt < retryDelaysMs.size
-            if (!shouldRetry) {
-                error(lastError)
-            }
-
+            logger("AI HTTP 오류 / ${config.provider} / HTTP $status / 시도 ${attempt + 1}")
+            if (status !in retryableStatuses || attempt >= retryDelaysMs.size) throw AiHttpError(status)
             val delayMs = retryDelaysMs[attempt]
             logger("AI RETRY / delayMs=${delayMs}")
             Thread.sleep(delayMs)
         }
 
-        error(lastError ?: "AI call failed")
+        error("AI call failed")
     }
 
     private fun parseBatchResponse(responseText: String, request: AiFilterBatchRequest, registry: AiWireRegistry): AiFilterBatchEvaluation {
         val root = JSONObject(responseText)
         val content = when (config.provider) {
+            AiFilterProvider.JEV -> error("Jev uses Decisions")
             AiFilterProvider.OPENAI_COMPATIBLE, AiFilterProvider.GROQ, AiFilterProvider.LM_STUDIO -> root.optJSONArray("choices")
                 ?.optJSONObject(0)
                 ?.optJSONObject("message")

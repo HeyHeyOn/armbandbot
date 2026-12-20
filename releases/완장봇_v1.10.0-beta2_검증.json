@@ -1,0 +1,135 @@
+{
+  "version": "1.10.0-beta2",
+  "code": 207,
+  "status": "local_beta_verified",
+  "base": "c7e235ac7",
+  "branch": "feature/1.10.0-beta2",
+  "package": "package: name='com.heyheyon.armbandbot' versionCode='207' versionName='1.10.0-beta2' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'",
+  "sha256": "e7bbbb9f3129bffc37703d3803140a281c2bfc9844b0ede077923e0b035c8bb4",
+  "bytes": 13551786,
+  "signer": "06fb3453e0f0d73a33dc8676cc118096d2c72e2d8d085635211c5371999deb7f",
+  "previous_signer_match": true,
+  "dex_count": 5,
+  "invoke_max": 240,
+  "jvm": {
+    "Debug": {
+      "tests": 868,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "Release": {
+      "tests": 868,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "lint": {
+    "debug": {
+      "errors": 0,
+      "warnings": 33
+    },
+    "release": {
+      "errors": 0,
+      "warnings": 33
+    }
+  },
+  "instrumentation": {
+    "24": {
+      "classes": "com.heyheyon.armbandbot.JevAndroidTest,com.heyheyon.armbandbot.AiPipelineAndroidTest,com.heyheyon.armbandbot.AiFilterBatchUiTest,com.heyheyon.armbandbot.BotScheduleAndroidRuntimeTest,com.heyheyon.armbandbot.AllPostsRecheckAndroidTest,com.heyheyon.armbandbot.Beta190AndroidTest,com.heyheyon.armbandbot.BotRestartServiceTest,com.heyheyon.armbandbot.AppDatabaseV9DaoTest",
+      "declared": 27,
+      "completed": 27,
+      "skipped": 0,
+      "failed": 0,
+      "sha256": "4869c54f35ae5d67989e20d4c7f0fbc315455db6e183ae8d3bfc3adc37290c7b"
+    },
+    "35": {
+      "classes": "com.heyheyon.armbandbot.JevAndroidTest,com.heyheyon.armbandbot.AiPipelineAndroidTest,com.heyheyon.armbandbot.AiFilterBatchUiTest,com.heyheyon.armbandbot.BotScheduleAndroidRuntimeTest,com.heyheyon.armbandbot.AllPostsRecheckAndroidTest,com.heyheyon.armbandbot.Beta190AndroidTest,com.heyheyon.armbandbot.BotRestartServiceTest,com.heyheyon.armbandbot.AppDatabaseV9DaoTest",
+      "declared": 27,
+      "completed": 27,
+      "skipped": 0,
+      "failed": 0,
+      "sha256": "4869c54f35ae5d67989e20d4c7f0fbc315455db6e183ae8d3bfc3adc37290c7b"
+    }
+  },
+  "upgrade": {
+    "24": {
+      "from": "1.9.1",
+      "checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_candidate_version",
+        "both_bots_preserved",
+        "candidate_database_opens",
+        "bump_rule_visible_light",
+        "bump_rules_preserved_light",
+        "bump_rule_visible_dark",
+        "bump_rules_preserved_dark",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "passed": true
+    },
+    "35": {
+      "from": "1.10.0-beta1",
+      "checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_candidate_version",
+        "both_bots_preserved",
+        "candidate_database_opens",
+        "bump_rule_visible_light",
+        "bump_rules_preserved_light",
+        "bump_rule_visible_dark",
+        "bump_rules_preserved_dark",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "passed": true
+    }
+  },
+  "published": false,
+  "authenticated_provider_calls": 0,
+  "live_gallery_actions": 0,
+  "provider_check": {
+    "model": "typesafe/jev-1.16",
+    "output": [
+      "decisions"
+    ],
+    "decisions_url": "https://openrouter.ai/api/v1/decisions",
+    "unauthenticated_empty_post": 401,
+    "no_keys_or_user_data": true,
+    "guide": "https://openrouter.ai/blog/tutorials/how-to-use-jev/"
+  },
+  "offline_transport_cases_per_variant": 6,
+  "scope": "제브 전용 연동 및 임계값, 연결 및 판정 테스트. API 응답은 합성 자료로 검증했다.",
+  "limitations": [
+    "실제 AI 제공자와 디시 서버의 연속 조치 및 장시간 운영은 검증하지 않았다.",
+    "실제 키를 사용한 유료 추론은 수행하지 않았다."
+  ],
+  "repeat_ui_35": {
+    "completed": 3,
+    "reason": "첫 가상 기기 시스템 UI 오류 창으로 별도 기기에서 동일 APK의 화면 재검증",
+    "screens": {
+      "ai-connect.png": "e36e4a77d2959c89f832048f04c3cdb5cde1989875c1d41150b38a0a1164e0df",
+      "jev-settings-true.png": "72a4b0976a0050ac9dd3ae6f68e3db51f5678b9dd59025f48ca06d9c8113a39b",
+      "ai-sample.png": "87b60206285b301e898dd4600e540330de26addd7de41a838b9cb8d882af32b0",
+      "jev-settings-false.png": "4f0d648e33dafb43ceb60202db2d4c15aa142e95363dfc8a77609bbbbaba9163"
+    }
+  },
+  "validation_retries": [
+    "기기 작업 중단 후 서명 업데이트 별도 재실행",
+    "API 35 전체 로그 읽기 실패 후 기기 내 버퍼별 저장 및 전송으로 다시 검증"
+  ]
+}

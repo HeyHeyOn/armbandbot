@@ -8,6 +8,7 @@ internal const val BOT_PREF_APP_VERSION_KEY = "bot_settings_app_version"
 internal const val GROQ_DEFAULT_AI_MODEL = "openai/gpt-oss-120b"
 
 internal fun defaultAiFilterModel(provider: String): String = when (provider.lowercase()) {
+    JEV_PROVIDER -> JEV_MODEL
     "groq" -> GROQ_DEFAULT_AI_MODEL
     "lm_studio" -> "local-model"
     else -> "gemini-2.5-flash"
@@ -29,6 +30,7 @@ private val BOOLEAN_PREF_DEFAULTS: Map<String, Boolean> = mapOf(
     YUDONG_FILTER_ENABLED_KEY to true,
     "ai_delete_only_mode" to false,
     "ai_delete_post_on_block" to true,
+    AI_GUEST_ONLY to false,
     "ai_filter_use_custom_endpoint" to false,
     "ai_filter_use_custom_model" to false,
     "ai_use_custom_action_config" to false,
@@ -139,6 +141,8 @@ private val BOOLEAN_PREF_DEFAULTS: Map<String, Boolean> = mapOf(
 )
 
 private val INT_PREF_DEFAULTS: Map<String, Int> = mapOf(
+    AI_DAILY_LIMIT to 0,
+    JEV_REVIEW to 70, JEV_BLOCK to 95,
     RECOMMEND_GUARD_SECONDS to 180, RECOMMEND_GUARD_COUNT to 10,
     RATE_IP_SECONDS_KEY to 60, RATE_UID_SECONDS_KEY to 60, RATE_IP_COUNT_KEY to 10, RATE_UID_COUNT_KEY to 5,
     REPEAT_WINDOW_KEY to 10, REPEAT_COUNT_KEY to 4, REPEAT_SIMILARITY_KEY to 85, REPEAT_MIN_LENGTH_KEY to REPEAT_DEFAULT_MIN_LENGTH,
@@ -187,6 +191,7 @@ private val FLOAT_PREF_DEFAULTS: Map<String, Float> = mapOf(
 
 private val STRING_PREF_DEFAULTS: Map<String, String> = mapOf(
     "ai_block_process_mode" to "BLOCK",
+    AI_TARGETS to AiScope.ALL.name,
     "ai_filter_model" to "gpt-4o-mini",
     "ai_filter_provider" to "openai_compatible",
     "block_process_mode" to "BLOCK",

@@ -166,11 +166,6 @@ class BotService : Service() {
     // Main-thread lifecycle state; includes STOP intents as well as START intents.
     private var latestStartId = 0
     private val runLoopEnteredJobs = ConcurrentHashMap<String, Job>()
-    private val aiBatchQueues = ConcurrentHashMap<String, AiBatchQueue>()
-    private val aiBatchResults = ConcurrentHashMap<String, ConcurrentHashMap<PostKey, AiBatchResult>>()
-    private val aiBatchFailureBackoffUntil = ConcurrentHashMap<String, Long>()
-    private val pendingAiPostPlans = ConcurrentHashMap<String, MutableList<AiPostExecutionPlan>>()
-    private val pendingAiCommentPlans = ConcurrentHashMap<String, MutableList<AiCommentExecutionPlan>>()
     private val repeatSpamTrackers = ConcurrentHashMap<String, RepeatSpamTracker>()
     private val recentModerationFailures = ConcurrentHashMap<String, Long>()
     private val recentPumResolutionFailures = ConcurrentHashMap<String, Long>()
@@ -183,14 +178,13 @@ class BotService : Service() {
     private val dcUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
     private val healthLogIntervalMs = 60 * 60 * 1000L
     private val runtimeProtectionGcIntervalMs = 6 * 60 * 60 * 1000L
-    private val maxAiBatchResultEntriesPerBot = 120
-    private val maxPendingAiPlansPerBot = 200
 
     private val moderationFailureRetrySuppressMs = 10 * 60 * 1000L
     private val pumResolutionFailureLogIntervalMs = 10 * 60 * 1000L
 
 
     private data class BotConfig(
+        val aiPipeline: AiScanPipeline? = null,
         val scanScopeId: String,
         val isDebugMode: Boolean,
         val isExpertMode: Boolean,
@@ -295,16 +289,11 @@ class BotService : Service() {
         val pumRecheckEveryCycle: Boolean,
 
         val isAiFilterMode: Boolean,
-        val aiFilterProvider: String,
-        val aiFilterEndpoint: String,
-        val aiFilterApiKey: String,
-        val aiFilterModel: String,
-        val aiFilterUserPrompt: String,
-        val aiFilterSystemPrompt: String,
+        val aiGuard: Map<String, *>,
+        val aiClient: AiFilterConfig,
         val aiFilterBatchMaxPosts: Int,
         val aiFilterBatchMaxWaitSec: Int,
         val aiFilterBatchMaxWeight: Int,
-        val aiFilterTimeoutSec: Int,
 
         val scanPageCount: Int,
         val allPostsRecheckEveryCycle: Boolean,
@@ -779,10 +768,6 @@ class BotService : Service() {
     private fun cleanupRuntimeState(botId: String, aggressive: Boolean = false) {
         runCatching {
             if (aggressive) {
-                aiBatchQueues.remove(botId)
-                aiBatchResults.remove(botId)
-                pendingAiPostPlans.remove(botId)
-                pendingAiCommentPlans.remove(botId)
                 repeatSpamTrackers.remove(botId)?.clear()
                 if (getSharedPreferences("bot_prefs_$botId", MODE_PRIVATE).getBoolean(REPEAT_ENABLED_KEY, false)) automationRechecks.remove(botId)
                 recentModerationFailures.keys.filter { it.startsWith("$botId:") }.forEach { recentModerationFailures.remove(it) }
@@ -790,18 +775,6 @@ class BotService : Service() {
                 lastHealthLogAt.remove(botId)
                 runtimeProtectionLastGcAt.remove(botId)
                 return@runCatching
-            }
-
-            aiBatchResults[botId]?.let { results ->
-                if (results.size > maxAiBatchResultEntriesPerBot) {
-                    results.keys.take(results.size - maxAiBatchResultEntriesPerBot).forEach { results.remove(it) }
-                }
-            }
-            pendingAiPostPlans[botId]?.let { plans ->
-                if (plans.size > maxPendingAiPlansPerBot) plans.subList(0, plans.size - maxPendingAiPlansPerBot).clear()
-            }
-            pendingAiCommentPlans[botId]?.let { plans ->
-                if (plans.size > maxPendingAiPlansPerBot) plans.subList(0, plans.size - maxPendingAiPlansPerBot).clear()
             }
 
         }
@@ -818,12 +791,9 @@ class BotService : Service() {
         val totalMb = runtime.totalMemory() / (1024 * 1024)
         val maxMb = runtime.maxMemory() / (1024 * 1024)
         val threadCount = Thread.getAllStackTraces().size
-        val aiResults = aiBatchResults[botId]?.size ?: 0
-        val aiPostPlans = pendingAiPostPlans[botId]?.size ?: 0
-        val aiCommentPlans = pendingAiCommentPlans[botId]?.size ?: 0
         val spamEvents = repeatSpamTrackers.values.sumOf { it.size() }
         val inMemoryLogs = GlobalBotState.logs[botId]?.size ?: 0
-        sendLog("[헬스] mem=${usedMb}/${totalMb}MB max=${maxMb}MB / threads=$threadCount / activeBots=${activeBots.size} / aiResults=$aiResults / aiPlans=${aiPostPlans + aiCommentPlans} / spamEvents=$spamEvents / logs=$inMemoryLogs", botId)
+        sendLog("[헬스] mem=${usedMb}/${totalMb}MB max=${maxMb}MB / threads=$threadCount / activeBots=${activeBots.size} / spamEvents=$spamEvents / logs=$inMemoryLogs", botId)
 
         val lastGc = runtimeProtectionLastGcAt[botId] ?: 0L
         if (now - lastGc > runtimeProtectionGcIntervalMs && usedMb > maxMb * 0.70) {
@@ -1418,6 +1388,8 @@ class BotService : Service() {
                 runRecommendationMonitor(botId, botPref, cookie)
             }
         }
+        var pipeline: AiScanPipeline? = null
+        var aiJob: Job? = null
         var consecutiveUnverifiedCycles = 0
         try {
         while (isActive) {
@@ -1429,7 +1401,34 @@ class BotService : Service() {
             }
             val scanPreferences = snapshotScanPreferences(botPref)
             automationRechecks.getOrPut(botId) { AutomationRecheckState() }.update(automationPolicyRevision(scanPreferences))
-            val config = loadBotConfig(botId, scanPreferences).copy(scanScopeId = scanScopeId)
+            val base = loadBotConfig(botId, scanPreferences).copy(scanScopeId = scanScopeId)
+            val settings = base.aiSettings()
+            if (pipeline?.settings != settings || aiJob?.isCompleted == true) {
+                aiJob?.cancelAndJoin()
+                pipeline = settings?.let { spec ->
+                    val client = AiFilterClient(
+                        config = spec.client,
+                        meter = AiUsageMeter(botPref),
+                        beforeRequest = { RuntimeRequestGate.requireCurrent().beforeRequest() },
+                        logger = { if (spec.client.debugLoggingEnabled) sendLog("[AI 배치] $it", botId) },
+                    )
+                    AiScanPipeline(spec, client::evaluateBatch,
+                        checkActive = { RuntimeRequestGate.requireCurrent().check() },
+                        log = { sendLog(it, botId) },
+                        logState = pipeline?.logState ?: AiScanLogState())
+                }
+                aiJob = pipeline?.let { worker ->
+                    launch(Dispatchers.IO) {
+                        val gate = RuntimeRequestGate(currentCoroutineContext().job, RuntimeRequestGate.requireCurrent().spacing) {
+                            isScheduleActiveNow(botId) && botPref.getBoolean("is_running", false) &&
+                                botPref.getBoolean("is_ai_filter_mode", false) &&
+                                aiGuardValues(botPref) == worker.settings.guard
+                        }
+                        withContext(RuntimeRequestGate.context.asContextElement(gate)) { worker.run() }
+                    }
+                }
+            }
+            val config = base.copy(aiPipeline = pipeline)
             repeatSpamTrackers.getOrPut(botId) { RepeatSpamTracker() }.updatePolicy(config.repeatSpamRevision, config.repeatSpam)
             val blockDuration = config.blockDurationHours.toString()
             val blockReason = config.blockReason
@@ -1624,7 +1623,7 @@ class BotService : Service() {
                 }
 
                 if (urlIndex < urlList.size - 1) {
-                    delay(randomDelay(pageMinMs, pageMaxMs))
+                    config.waitBetweenScans(randomDelay(pageMinMs, pageMaxMs))
                 }
             }
             if (completedAllTargets && isActive && config.yudongDcMediaActivationRecheckPending) {
@@ -1652,12 +1651,46 @@ class BotService : Service() {
             } else {
                 sendLog("[$botName] 사이클 완료! ${String.format("%.1f", cycleDelay / 1000f)}초 대기.", botId)
             }
-            delay(cycleDelay)
+            if (completedAllTargets && config.aiPipeline != null) {
+                config.aiPipeline.finishCycle()
+                try {
+                    config.aiPipeline.processReady(cycleDelay)
+                } catch (_: SchedulePausedException) {
+                    continue
+                }
+            } else delay(cycleDelay)
         }
         } finally {
+            aiJob?.cancel()
             withContext(NonCancellable) { recommendationJob.cancelAndJoin() }
             recommendationPages.remove(botId)
         }
+    }
+
+    // Do not rebuild all keyword and cloud lists on each AI request or ALLOW.
+    private fun aiGuardValues(p: android.content.SharedPreferences) = p.all.filterKeys {
+        it.startsWith("ai_filter_") || it == "is_ai_filter_mode" || it == "target_urls" ||
+            it == "is_search_mode" || it.startsWith("search_") || it == "independent_scan_state_enabled"
+    }
+
+    private suspend fun BotConfig.waitBetweenScans(ms: Long) {
+        if (aiPipeline == null) return delay(ms)
+        try {
+            aiPipeline.processReady(ms)
+        } catch (_: SchedulePausedException) {
+            // The next request must go through the normal schedule gate.
+        }
+    }
+
+    private fun BotConfig.aiSettings(): AiScanSettings? {
+        if (!isAiFilterMode) return null
+        return AiScanSettings(
+            client = aiClient,
+            maxPosts = aiFilterBatchMaxPosts.coerceAtLeast(1),
+            maxWaitMs = aiFilterBatchMaxWaitSec.coerceAtLeast(1) * 1000L,
+            maxWeight = aiFilterBatchMaxWeight.coerceAtLeast(1000),
+            guard = aiGuard,
+        )
     }
 
     private suspend fun processPage(
@@ -1738,6 +1771,7 @@ class BotService : Service() {
             }
         }
         recommendationOnly?.check()
+        if (recommendationOnly == null) config.aiPipeline?.processReady()
         val ciToken = document.select("input[name=ci_t]").attr("value")
         val postRows = document.select(".ub-content")
         if (config.isDebugMode) {
@@ -1796,12 +1830,12 @@ class BotService : Service() {
                 val hasPumListMarker = PumParser.hasListMarker(titleElement)
                 val snapshotBackfillRequired = savedPost != null && config.isExpertMode && config.isSnapshotAll &&
                     savedPost.snapshotPath?.takeIf { it.isNotBlank() }?.let { File(it).isFile } != true
-                val interruptedAiRetry = aiBatchQueues[botId]?.needsInterruptedRetry(
-                    PostKey(gallType, gallId, postNumStr)
-                ) == true
                 val automationRecheck = automationRechecks[botId]?.needs(PostKey(gallType, gallId, postNumStr)) == true ||
                     repeatSpamTrackers[botId]?.needsRecheck(PostKey(gallType, gallId, postNumStr), System.currentTimeMillis()) == true
-                if (!automationRecheck && !interruptedAiRetry && !shouldRecheckPost(
+                val aiPending = config.aiPipeline?.isPending(PostKey(gallType, gallId, postNumStr), text, currentCommentCount) == true
+                if (aiPending && !automationRecheck && !config.allPostsRecheckEveryCycle &&
+                    !(hasPumListMarker && config.pumRecheckEveryCycle)) continue
+                if (!automationRecheck && !shouldRecheckPost(
                         savedCommentCount = savedCommentCount,
                         currentCommentCount = currentCommentCount,
                         savedTitle = savedTitle,
@@ -1852,7 +1886,7 @@ class BotService : Service() {
                         effectiveActionIsHold = yudongDcMediaAction?.mode == ModerationActionMode.HOLD,
                         alreadyHeld = yudongDcMediaAction?.mode == ModerationActionMode.HOLD &&
                             GlobalBotState.hasHoldHistory(gallType, gallId, postNumStr, "POST", postNumStr),
-                        otherForcedRecheck = config.allPostsRecheckEveryCycle || automationRecheck || interruptedAiRetry || (hasPumListMarker && (config.pumBlockAllPosts || config.pumRecheckEveryCycle)),
+                        otherForcedRecheck = config.allPostsRecheckEveryCycle || automationRecheck || (hasPumListMarker && (config.pumBlockAllPosts || config.pumRecheckEveryCycle)),
                     )) {
                     if (config.isDebugMode) {
                         sendLog("[디버그][유동 디시 동영상][보류중복] 변경 없는 게시글의 기존 보류 기록 확인 → 상세 fetch 건너뜀 / 번호: $postNumStr", botId)
@@ -1867,7 +1901,7 @@ class BotService : Service() {
                         effectiveActionIsHold = pumBlockAllAction?.mode == ModerationActionMode.HOLD,
                         alreadyHeld = pumBlockAllAction?.mode == ModerationActionMode.HOLD &&
                             GlobalBotState.hasHoldHistory(gallType, gallId, postNumStr, "POST", postNumStr),
-                        otherForcedRecheck = config.allPostsRecheckEveryCycle || automationRecheck || interruptedAiRetry || ((config.yudongDcMediaActivationRecheckPending || config.kkangDcMediaActivationRecheckPending) && hasDcMediaListMarker),
+                        otherForcedRecheck = config.allPostsRecheckEveryCycle || automationRecheck || ((config.yudongDcMediaActivationRecheckPending || config.kkangDcMediaActivationRecheckPending) && hasDcMediaListMarker),
                     )) {
                     if (config.isDebugMode) {
                         sendLog("[디버그][PUM][보류중복] 변경 없는 펌 게시글의 기존 보류 기록 확인 → 상세 fetch 건너뜀 / 번호: $postNumStr", botId)
@@ -1931,7 +1965,7 @@ class BotService : Service() {
                         sendLog("[처리 오류] 번호: $postNumStr / ${e.javaClass.simpleName}: ${e.message ?: "원인 불명"}", botId)
                     }
                 }
-                delay(randomDelay(config.postMinMs, config.postMaxMs))
+                config.waitBetweenScans(randomDelay(config.postMinMs, config.postMaxMs))
             }
 
         }
@@ -2116,10 +2150,10 @@ class BotService : Service() {
                     currentPage++
                     currentPageUrl = "$cleanBaseUrl&page=$currentPage"
                 }
-                if (recommendationOnly == null && logicalPageCount < config.scanPageCount) delay(randomDelay(config.pageMinMs, config.pageMaxMs))
+                if (recommendationOnly == null && logicalPageCount < config.scanPageCount) config.waitBetweenScans(randomDelay(config.pageMinMs, config.pageMaxMs))
             }
 
-            if (recommendationOnly == null && config.isSearchMode && keywordIndex < activeKeywords.size - 1) delay(randomDelay(config.pageMinMs, config.pageMaxMs))
+            if (recommendationOnly == null && config.isSearchMode && keywordIndex < activeKeywords.size - 1) config.waitBetweenScans(randomDelay(config.pageMinMs, config.pageMaxMs))
         }
         if (recommendationOnly != null && !activationRecheckComplete) return UrlProcessOutcome.INCOMPLETE
         return if (shouldMarkDcMediaActivationTargetIncomplete(
@@ -2705,12 +2739,16 @@ img.written_dccon{max-width:80px;max-height:80px}
         delChk: String,
         postWriterHtml: String,
         pumSourceResolver: PumSourceResolver?,
-        notifyIfEnabled: (String, String, String) -> Unit
+        notifyIfEnabled: (String, String, String) -> Unit,
+        aiResult: AiBatchResult? = null,
+        priorSnapshot: String? = null,
+        priorBlocked: Boolean = false,
+        priorReason: String? = null,
     ): Boolean {
         if (config.isDebugMode) {
             sendLog("[디버그][게시글] 게시글 상세 접근 시작: 번호 $postNumStr", botId)
         }
-        if (!config.isSearchMode) {
+        if (aiResult == null && !config.isSearchMode) {
             updateLastCheckedNumber(botId, postNumber)
         }
 
@@ -2728,6 +2766,13 @@ img.written_dccon{max-width:80px;max-height:80px}
             .header("Cookie", cookie)
             .gatedGet()
 
+        val detailTitle = postDoc.selectFirst(".title_subject")?.text()
+        if (aiResult != null) {
+            val writer = postDoc.selectFirst(".gallview_head .gall_writer, .gallview_head .ub-writer")
+            if (writer == null || detailTitle.isNullOrBlank() || postDoc.selectFirst(".write_div") == null) return false
+            if (writer.attr("data-uid") != postUid || writer.attr("data-uid").ifEmpty { writer.attr("data-ip") } != postAuthor ||
+                writer.attr("data-nick") != postNick) return true
+        }
         val contentText = postDoc.select(".write_div").text()
         val postRawHtml = postDoc.select(".write_div").outerHtml()
         val hasDcMovie = DcMediaDetection.hasAttachedMovie(postDoc)
@@ -2822,12 +2867,10 @@ img.written_dccon{max-width:80px;max-height:80px}
                 loadModerationActionOverride(botPrefs, prefix)
             }
         }
-        val postDao = GlobalBotState.getDb()?.postDao()
 
         if (config.blockExemptPostNumbers.contains(postNumStr)) {
-            pendingAiPostPlans[botId]?.removeAll { it.postKey == postKey }
-            pendingAiCommentPlans[botId]?.removeAll { it.postKey == postKey }
-            aiBatchResults[botId]?.remove(postKey)
+            config.aiPipeline?.forget(postKey)
+            if (aiResult != null) return true
             repeatSpamTrackers[botId]?.forget(postKey)
             if (config.isDebugMode) {
                 sendLog("[디버그][차단 예외 글] 번호: $postNumStr / 게시글과 댓글 차단 검사 건너뜀", botId)
@@ -2881,11 +2924,6 @@ img.written_dccon{max-width:80px;max-height:80px}
             }
             return true
         }
-
-        val aiPostPlans = pendingAiPostPlans.getOrPut(botId) { mutableListOf() }
-        val aiPostPlanKeys = aiPostPlans.mapTo(mutableSetOf()) { it.postKey }
-        val aiCommentPlans = pendingAiCommentPlans.getOrPut(botId) { mutableListOf() }
-        val aiCommentPlanKeys = aiCommentPlans.mapTo(mutableSetOf()) { it.postKey to it.commentNo }
 
         val outerAnalysis = analyzePost(
             config = config,
@@ -2977,9 +3015,12 @@ img.written_dccon{max-width:80px;max-height:80px}
             localOrigin = pumDecision.origin,
             whitelisted = outerAnalysis.isWhitelistedUser,
         )
+        val inspectPost = shouldRunAiStage && config.aiClient.scope != AiScope.COMMENTS &&
+            (!config.aiClient.guestsOnly || postUid.isBlank())
+        val inspectComments = shouldRunAiStage && config.aiClient.scope != AiScope.POSTS
         // AI needs the typed outer+source body independently of local-filter routing. Resolve through
         // the same per-cycle lazy cache, but only when AI will actually consume source evidence.
-        if (shouldRunAiStage &&
+        if (inspectPost &&
             structuralState == PumStructuralState.DETECTED && !pumModeration.hasResolvedSource
         ) {
             pumModeration = buildPumModeration(resolveSource = true)
@@ -2987,12 +3028,8 @@ img.written_dccon{max-width:80px;max-height:80px}
         if (!shouldRunAiStage) {
             // A local/PUM winner terminates routing for this post. Remove any AI work retained from
             // an earlier pass so it cannot be consumed later as a competing blocking origin.
-            aiBatchQueues[botId]?.remove(postKey)
-            aiBatchResults[botId]?.remove(postKey)
-            aiPostPlans.removeAll { it.postKey == postKey }
-            aiPostPlanKeys.remove(postKey)
-            aiCommentPlans.removeAll { it.postKey == postKey }
-            aiCommentPlanKeys.removeAll { it.first == postKey }
+            config.aiPipeline?.forget(postKey)
+            if (aiResult != null) return true
         }
         if (config.isDebugMode && pumModeration.hasResolvedSource) {
             sendLog("[PUM_SOURCE] status=RESOLVED target=${postKey.gallType}/${postKey.gallId}/${postKey.postNo}", botId)
@@ -3004,10 +3041,10 @@ img.written_dccon{max-width:80px;max-height:80px}
                 sendLog("[디버그][게시글] 번호: $postNumStr / 분석 결과: 정상${if (postAnalysis.isWhitelistedUser) " (화이트리스트 통과)" else ""}", botId)
             }
         }
-        val repeatTracker = repeatSpamTrackers[botId]
+        val repeatTracker = if (aiResult == null) repeatSpamTrackers[botId] else null
         val repeatSettings = config.repeatSpam
         val rateSettings = repeatSettings.postingRate
-        val spamEligible = repeatSettings.enabled && postDoc.select(".write_div").isNotEmpty() &&
+        val spamEligible = aiResult == null && repeatSettings.enabled && postDoc.select(".write_div").isNotEmpty() &&
             !outerAnalysis.isWhitelistedUser && when {
                 postUid.isBlank() -> postAuthor.isNotBlank()
                 !(repeatSettings.contentEnabled && repeatSettings.kkang) && !(rateSettings.enabled && rateSettings.kkang) -> false
@@ -3031,17 +3068,21 @@ img.written_dccon{max-width:80px;max-height:80px}
         val matchedImageAlt = postAnalysis.matchedImageAlt
         val matchedVoiceIdPost = postAnalysis.matchedVoiceIdPost
         val currentAiComments = buildList {
-            if (commentsArray != null) {
+            if (inspectComments && commentsArray != null) {
                 for (i in 0 until commentsArray.length()) {
                     val commentObj = commentsArray.optJSONObject(i) ?: continue
                     val commentNo = commentObj.optString("no", "").trim()
                     if (commentNo.isBlank()) continue
                     val commentMemo = commentObj.optString("memo", "")
                     if (isDeletedCommentMemo(commentMemo)) continue
+                    val uid = commentObj.optString("user_id", "")
+                    if (config.aiClient.guestsOnly && uid.isNotBlank()) continue
+                    val author = uid.ifEmpty { commentObj.optString("ip", "") }
+                    if (evaluateUserFilter(config, author, commentObj.optString("name", "")).isWhitelistedUser) continue
                     add(
                         AiFilterCommentInput(
                             commentId = commentNo,
-                            authorIdOrIp = commentObj.optString("user_id", "").ifEmpty { commentObj.optString("ip", "") },
+                            authorIdOrIp = author,
                             nickname = commentObj.optString("name", ""),
                             body = commentMemo,
                         )
@@ -3051,555 +3092,42 @@ img.written_dccon{max-width:80px;max-height:80px}
         }
         val currentAiPostInput = AiFilterPostInput(
             postKey = postKey,
-            title = text,
+            title = detailTitle?.ifBlank { text } ?: text,
             authorIdOrIp = postAuthor,
             nickname = postNick,
-            body = pumModeration.aiBody,
+            body = if (config.aiClient.provider == AiFilterProvider.JEV && !pumModeration.hasResolvedSource)
+                contentText else pumModeration.aiBody,
             mediaSources = (pumModeration.outerOriginal.mediaSources +
                 pumModeration.resolvedSourceOnly?.mediaSources.orEmpty()).distinct(),
             comments = currentAiComments,
-        )
-        val stalePostPlans = aiPostPlans.filter { it.postKey == postKey && !it.matches(currentAiPostInput) }
-        stalePostPlans.forEach {
-            aiPostPlans.remove(it)
-            aiPostPlanKeys.remove(it.postKey)
+        ).let { if (inspectPost) it else it.withoutParent() }
+        if (aiResult != null && !aiResult.matches(postKey, currentAiPostInput)) {
+            if (config.isDebugMode) sendLog("[AI 검사] 원문 변경으로 이전 판정 폐기 / 글번호: $postNumStr", botId)
+            return true
         }
-        val staleCommentPlans = aiCommentPlans.filter { it.postKey == postKey && !it.matches(currentAiPostInput) }
-        staleCommentPlans.forEach {
-            aiCommentPlans.remove(it)
-            aiCommentPlanKeys.remove(it.postKey to it.commentNo)
-        }
-        var aiDecision = postAnalysis.aiDecision.takeIf { shouldRunAiStage }
-        var aiReviewReason = postAnalysis.aiReviewReason.takeIf { shouldRunAiStage }
-        var blockReasonPrefix = postAnalysis.blockReasonPrefix
-        var notiType = postAnalysis.notiType
-
-        val cachedAiBatchResult = if (shouldRunAiStage) aiBatchResults[botId]?.remove(postKey) else null
-        var consumedAiBatchResult = cachedAiBatchResult
-            ?.takeIf { it.matches(postKey, currentAiPostInput) }
-        val cachedAiPostDecision = consumedAiBatchResult?.decision
-        if (cachedAiBatchResult != null && cachedAiPostDecision == null && config.isDebugMode && botId.isNotEmpty()) {
-            sendLog("[AI 배치] 입력 변경으로 오래된 결과 폐기 / 글번호: $postNumStr", botId)
-        }
-        if (cachedAiPostDecision != null) {
-            val application = applyAiPostDecision(cachedAiPostDecision)
-            aiDecision = application.decision
-            application.reviewReason?.let { aiReviewReason = it }
-            application.blockReasonPrefix?.let { blockReasonPrefix = it }
-            application.notificationType?.let { notiType = it }
-            if (config.isDebugMode && botId.isNotEmpty()) {
-                sendLog("[AI 결과][게시글] 번호: $postNumStr / decision=${aiDecision?.type} / reason=${aiDecision?.reason ?: "없음"} / category=${aiDecision?.category ?: "other"} / confidence=${aiDecision?.confidence ?: 0}", botId)
-                cachedAiPostDecision.commentDecisions.forEach { commentDecision ->
-                    sendLog("[AI 결과][댓글] 글번호: $postNumStr / comment=${commentDecision.commentId} / decision=${commentDecision.decision.type} / reason=${commentDecision.decision.reason} / category=${commentDecision.decision.category} / confidence=${commentDecision.decision.confidence}", botId)
-                }
-            }
-            if (aiDecision?.type == AiFilterDecisionType.BLOCK && aiPostPlanKeys.add(postKey)) {
-                aiPostPlans += AiPostExecutionPlan(
-                    postKey = postKey,
-                    reason = aiDecision?.reason ?: "AI 판단 사유 없음",
-                    category = aiDecision?.category ?: "other",
-                    confidence = aiDecision?.confidence ?: 0,
-                    inputFingerprint = AiInputFingerprint.from(currentAiPostInput),
-                )
-            }
-            cachedAiPostDecision.commentDecisions
-                .filter { it.decision.type == AiFilterDecisionType.BLOCK }
-                .forEach { commentDecision ->
-                    val commentKey = postKey to commentDecision.commentId
-                    if (aiCommentPlanKeys.add(commentKey)) {
-                        aiCommentPlans += AiCommentExecutionPlan(
-                            postKey = postKey,
-                            commentNo = commentDecision.commentId,
-                            reason = commentDecision.decision.reason,
-                            category = commentDecision.decision.category,
-                            confidence = commentDecision.decision.confidence,
-                            inputFingerprint = AiInputFingerprint.from(currentAiPostInput),
-                        )
-                    }
-                }
-            if (aiDecision?.type == AiFilterDecisionType.REVIEW) {
-                aiReviewReason = aiDecision?.reason
-                blockReasonPrefix = "AI 필터 검토 필요"
-                notiType = "ai"
-            }
-        }
-
-        if (shouldRunAiStage) {
-            if (config.isDebugMode && botId.isNotEmpty()) {
-                sendLog("[AI 배치] AI 필터 활성 / 글 번호: $postNumStr / 댓글 수: ${commentsArray?.length() ?: 0}", botId)
-            }
-            val aiStageAttempt = AiOuterStageAttempt()
-            runAiOuterStage(aiStageAttempt) {
-                val queue = aiBatchQueues.getOrPut(botId) {
-                    AiBatchQueue(
-                        maxPosts = config.aiFilterBatchMaxPosts.coerceAtLeast(1),
-                        maxWaitMs = config.aiFilterBatchMaxWaitSec.coerceAtLeast(1) * 1000L,
-                        maxWeight = config.aiFilterBatchMaxWeight.coerceAtLeast(1000),
-                    )
-                }
-
-                val queueItem = AiBatchQueueItem(
-                    postKey = postKey,
-                    postInput = currentAiPostInput
-                )
-                queue.addOrReplace(queueItem)
-
-                if (config.isDebugMode && botId.isNotEmpty()) {
-                    sendLog("[AI 배치] 후보 적재 / 글 번호: $postNumStr / 추정 용량: ${queueItem.estimatedWeight}", botId)
-                }
-
-                val isOversizeSingle = queueItem.estimatedWeight >= config.aiFilterBatchMaxWeight.coerceAtLeast(1000)
-                val shouldFlushNow = queue.shouldFlush()
-                val aiBackoffUntil = aiBatchFailureBackoffUntil[botId] ?: 0L
-                val nowForAiBackoff = System.currentTimeMillis()
-                val aiBackoffActive = nowForAiBackoff < aiBackoffUntil
-                if (config.isDebugMode && botId.isNotEmpty()) {
-                    sendLog("[AI 배치] flush 판정 / 글 번호: $postNumStr / oversize=$isOversizeSingle / shouldFlush=$shouldFlushNow / backoff=$aiBackoffActive", botId)
-                }
-
-                if ((isOversizeSingle || shouldFlushNow) && aiBackoffActive) {
-                    val remainSec = ((aiBackoffUntil - nowForAiBackoff).coerceAtLeast(0L) / 1000L)
-                    if (botId.isNotEmpty() && config.isDebugMode) {
-                        sendLog("[AI 배치] 이전 호출 실패로 ${remainSec}초 뒤 재시도합니다.", botId)
-                    }
-                } else if (isOversizeSingle || shouldFlushNow) {
-                    val flushItems = aiStageAttempt.drain(queue, queueItem.postKey.takeIf { isOversizeSingle })
-                    val aiProviderName = when {
-                        config.aiFilterProvider.equals("gemini_direct", ignoreCase = true) -> "GEMINI_DIRECT"
-                        config.aiFilterProvider.equals("groq", ignoreCase = true) -> "GROQ"
-                        config.aiFilterProvider.equals("lm_studio", ignoreCase = true) -> "LM_STUDIO"
-                        else -> "OPENAI_COMPATIBLE"
-                    }
-                    val aiEndpointHost = runCatching {
-                        java.net.URI(config.aiFilterEndpoint).host ?: "default"
-                    }.getOrElse { if (config.aiFilterEndpoint.isBlank()) "default" else "invalid" }
-                    val aiUrlHasKey = aiProviderName == "GEMINI_DIRECT" && config.aiFilterEndpoint.isBlank()
-                    val aiKeyLen = config.aiFilterApiKey.length
-                    if (config.isDebugMode && botId.isNotEmpty()) {
-                        sendLog("AISTAMP:b8103ef [AI 배치] 호출 시작 / 묶음 ${flushItems.size}건 / postNos=${flushItems.joinToString(",") { it.postNo }} / provider=$aiProviderName / endpointHost=$aiEndpointHost / urlHasKey=$aiUrlHasKey / keyLen=$aiKeyLen", botId)
-                    }
-                    requireActiveScheduleForRequest(botId)
-                    val aiBatchEvaluation = AiFilterClient(
-                        beforeRequest = RuntimeRequestGate.requireCurrent()::beforeRequest,
-                        config = AiFilterConfig(
-                            enabled = true,
-                            provider = when {
-                                config.aiFilterProvider.equals("gemini_direct", ignoreCase = true) -> AiFilterProvider.GEMINI_DIRECT
-                                config.aiFilterProvider.equals("groq", ignoreCase = true) -> AiFilterProvider.GROQ
-                                config.aiFilterProvider.equals("lm_studio", ignoreCase = true) -> AiFilterProvider.LM_STUDIO
-                                else -> AiFilterProvider.OPENAI_COMPATIBLE
-                            },
-                            endpoint = config.aiFilterEndpoint,
-                            apiKey = config.aiFilterApiKey,
-                            model = config.aiFilterModel,
-                            userPrompt = config.aiFilterUserPrompt,
-                            systemPrompt = config.aiFilterSystemPrompt,
-                            reviewMode = false,
-                            timeoutMs = config.aiFilterTimeoutSec.coerceAtLeast(5) * 1000,
-                            debugLoggingEnabled = config.isDebugMode,
-                        ),
-                        logger = { if (botId.isNotEmpty()) sendLog("[AI 배치] $it", botId) }
-                    ).evaluateBatch(
-                        AiFilterBatchRequest(posts = flushItems.map { it.postInput })
-                    )
-
-                    if (aiBatchEvaluation.failureReason != null) {
-                        flushItems.forEach { queue.addOrReplace(it) }
-                        val backoffMs = 60_000L
-                        aiBatchFailureBackoffUntil[botId] = System.currentTimeMillis() + backoffMs
-                        if (botId.isNotEmpty()) {
-                            if (config.isDebugMode) {
-                                sendLog("AIFAILSTAMP:b8103ef [AI 배치] AI 배치 호출 실패: ${aiBatchEvaluation.failureReason.take(500)} / provider=$aiProviderName / endpointHost=$aiEndpointHost / urlHasKey=$aiUrlHasKey / keyLen=$aiKeyLen", botId)
-                            } else {
-                                sendLog("[AI 배치] AI 배치 호출 실패: ${aiBatchEvaluation.failureReason.take(500)}", botId)
-                            }
-                            sendLog("[AI 배치] 검사 실패로 묶음 ${flushItems.size}건 재큐, ${backoffMs / 1000}초 뒤 재시도", botId)
-                        }
-                    } else {
-                        aiBatchFailureBackoffUntil.remove(botId)
-                    }
-
-                    val resultCache = aiBatchResults.getOrPut(botId) { ConcurrentHashMap() }
-                    aiBatchEvaluation.postDecisions.forEach { decision ->
-                        val evaluatedInput = flushItems.firstOrNull { it.postKey == decision.postKey }?.postInput
-                            ?: return@forEach
-                        resultCache[decision.postKey] = AiBatchResult.forInput(decision, evaluatedInput)
-
-                        if (decision.decision.type == AiFilterDecisionType.BLOCK && aiPostPlanKeys.add(decision.postKey)) {
-                            aiPostPlans += AiPostExecutionPlan(
-                                postKey = decision.postKey,
-                                reason = decision.decision.reason,
-                                category = decision.decision.category,
-                                confidence = decision.decision.confidence,
-                                inputFingerprint = AiInputFingerprint.from(evaluatedInput),
-                            )
-                            if (botId.isNotEmpty() && config.isDebugMode) {
-                                sendLog("[AI 배치][즉시집행 복구] 글 실행계획 추가 / 글번호: ${decision.postNo} / reason=${decision.decision.reason} / category=${decision.decision.category} / confidence=${decision.decision.confidence}", botId)
-                            }
-                        }
-
-                        decision.commentDecisions
-                            .filter { it.decision.type == AiFilterDecisionType.BLOCK }
-                            .forEach { commentDecision ->
-                                val commentKey = decision.postKey to commentDecision.commentId
-                                if (aiCommentPlanKeys.add(commentKey)) {
-                                    aiCommentPlans += AiCommentExecutionPlan(
-                                        postKey = decision.postKey,
-                                        commentNo = commentDecision.commentId,
-                                        reason = commentDecision.decision.reason,
-                                        category = commentDecision.decision.category,
-                                        confidence = commentDecision.decision.confidence,
-                                        inputFingerprint = AiInputFingerprint.from(evaluatedInput),
-                                    )
-                                    if (botId.isNotEmpty() && config.isDebugMode) {
-                                        sendLog("[AI 배치][즉시집행 복구] 댓글 실행계획 추가 / 글번호: ${decision.postNo} / comment=${commentDecision.commentId} / reason=${commentDecision.decision.reason} / category=${commentDecision.decision.category} / confidence=${commentDecision.decision.confidence}", botId)
-                                    }
-                                }
-                            }
-                    }
-
-                    // Bound results for every post, including the current one, are consumed by the
-                    // fingerprint-checked normal scan path below. Never moderate another post from
-                    // the queued snapshot that happened to be flushed while processing this post.
-                    val immediatePostExecutions = emptyList<AiFilterPostDecision>()
-                    immediatePostExecutions.forEach { decision ->
-                        val targetInput = flushItems.firstOrNull { it.postKey == decision.postKey }?.postInput
-                        if (targetInput == null) {
-                            if (config.isDebugMode && botId.isNotEmpty()) {
-                                sendLog("[AI 배치][즉시집행 복구] 글 즉시집행 입력 누락 / 글번호: ${decision.postNo}", botId)
-                            }
-                            return@forEach
-                        }
-                        if (config.isDebugMode && botId.isNotEmpty()) {
-                            sendLog("[AI 배치][즉시집행 복구] 글 즉시집행 시작 / 글번호: ${decision.postNo} / reason=${decision.decision.reason} / confidence=${decision.decision.confidence}", botId)
-                        }
-                        requireActiveScheduleForRequest(botId)
-                        runCatching {
-                            val targetKey = decision.postKey
-                            val immediatePostDetailUrl = if (targetKey.gallType == "M") {
-                                "https://gall.dcinside.com/mgallery/board/view/?id=${targetKey.gallId}&no=${targetKey.postNo}"
-                            } else {
-                                "https://gall.dcinside.com/mini/board/view/?id=${targetKey.gallId}&no=${targetKey.postNo}"
-                            }
-                            if (!isScheduleActiveNow(botId)) throw SchedulePausedException()
-                            val immediatePostDoc = Jsoup.connect(immediatePostDetailUrl)
-                                .userAgent(dcUserAgent)
-                                .header("Cookie", cookie)
-                                .gatedGet()
-                            val resolvedPostDate = extractCreationDateFromPostDoc(immediatePostDoc)
-                            val aiPrefs = botPrefs
-                            val aiOverride = getActionOverride(PumRuntimeRouting.AI_ACTION_OVERRIDE_PREFIX)
-                            val baseConfig = resolveDefaultModerationActionConfig(config)
-                            val resolvedConfig = resolveModerationActionConfig(
-                                baseConfig = baseConfig,
-                                override = aiOverride,
-                                sourceLabel = "ai_override"
-                            )
-                            if (config.isDebugMode) {
-                                logModerationActionResolution(botId, "ai_post_immediate", aiOverride, resolvedConfig)
-                            }
-                            val executionResult = handleBadPost(
-                                config = config,
-                                botId = botId,
-                                gallType = targetKey.gallType,
-                                gallId = targetKey.gallId,
-                                postNumStr = targetKey.postNo,
-                                postAuthor = targetInput.authorIdOrIp,
-                                postNick = targetInput.nickname,
-                                postDisplayAuthor = if (targetInput.authorIdOrIp.isNotBlank()) "${targetInput.nickname}(${targetInput.authorIdOrIp})" else targetInput.nickname,
-                                postTitle = targetInput.title,
-                                postDate = resolvedPostDate,
-                                cookie = cookie,
-                                pcPostDetailUrl = immediatePostDetailUrl,
-                                tokenToUse = tokenToUse,
-                                actionConfig = resolvedConfig,
-                                isBlacklistedUserId = false,
-                                isBlacklistedUserNick = false,
-                                blockReasonPrefix = "AI 필터 차단",
-                                notiType = "ai",
-                                matchedVoiceIdPost = null,
-                                matchedImageAlt = null,
-                                matchedDcconToken = null,
-                                aiDecision = decision.decision,
-                                aiReviewReason = null,
-                                suspiciousUrlInPost = null,
-                                spamCodeMatchPost = null,
-                                notifyIfEnabled = notifyIfEnabled,
-                                debugDetail = decision.decision.reason,
-                                saveSnapshotFn = {
-                                    if (config.isDebugMode && botId.isNotEmpty()) {
-                                        sendLog("[AI 배치][즉시집행 복구] 글 즉시집행 스냅샷 시도 / 글번호: ${decision.postNo}", botId)
-                                    }
-                                    saveSnapshotFromDocCommon(
-                                        config = config,
-                                        botId = botId,
-                                        gallId = targetKey.gallId,
-                                        postNumStr = targetKey.postNo,
-                                        liveDoc = immediatePostDoc,
-                                        comments = null,
-                                        blockedCommentNo = null,
-                                        blockedTs = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date()),
-                                        pumResolution = matchingPumResolution(
-                                            targetKey,
-                                            postKey,
-                                            resolvePumSourceForSnapshot(),
-                                        ),
-                                    )
-                                },
-                            )
-                            if (!AiExecutionPolicy.shouldRetry(executionResult.success, executionResult.response)) {
-                                aiPostPlans.removeAll { it.postKey == decision.postKey }
-                                pendingAiPostPlans[botId] = aiPostPlans
-                                resultCache.remove(decision.postKey)
-                            } else if (config.isDebugMode && botId.isNotEmpty()) {
-                                sendLog("[AI 배치][재시도] 글 즉시집행 실패로 계획과 결과 유지 / 글번호: ${decision.postNo}", botId)
-                            }
-                        }.onFailure {
-                            if (it is SchedulePausedException) throw it
-                            if (config.isDebugMode && botId.isNotEmpty()) {
-                                sendLog("[AI 배치][즉시집행 복구] 글 즉시집행 실패 / 글번호: ${decision.postNo} / error=${it.message ?: "원인 불명"}", botId)
-                            }
-                        }
-                    }
-
-                    val immediateCommentExecutions = emptyList<AiFilterPostDecision>()
-                    immediateCommentExecutions.forEach { postDecision ->
-                        val targetInput = flushItems.firstOrNull { it.postKey == postDecision.postKey }?.postInput
-                        if (targetInput == null) {
-                            if (config.isDebugMode && botId.isNotEmpty()) {
-                                sendLog("[AI 배치][즉시집행 복구] 댓글 즉시집행 입력 누락 / 글번호: ${postDecision.postNo}", botId)
-                            }
-                            return@forEach
-                        }
-                        postDecision.commentDecisions
-                            .filter { it.decision.type == AiFilterDecisionType.BLOCK }
-                            .forEach { commentDecision ->
-                                val targetComment = targetInput.comments.firstOrNull { it.commentId == commentDecision.commentId }
-                                if (targetComment == null) {
-                                    if (config.isDebugMode && botId.isNotEmpty()) {
-                                        sendLog("[AI 배치][즉시집행 복구] 댓글 즉시집행 대상 누락 / 글번호: ${postDecision.postNo} / comment=${commentDecision.commentId}", botId)
-                                    }
-                                    return@forEach
-                                }
-                                if (config.isDebugMode && botId.isNotEmpty()) {
-                                    sendLog("[AI 배치][즉시집행 복구] 댓글 즉시집행 시작 / 글번호: ${postDecision.postNo} / comment=${commentDecision.commentId} / reason=${commentDecision.decision.reason} / confidence=${commentDecision.decision.confidence}", botId)
-                                }
-                                requireActiveScheduleForRequest(botId)
-                                runCatching {
-                                    val targetKey = postDecision.postKey
-                                    val immediateCommentPostDetailUrl = if (targetKey.gallType == "M") {
-                                        "https://gall.dcinside.com/mgallery/board/view/?id=${targetKey.gallId}&no=${targetKey.postNo}"
-                                    } else {
-                                        "https://gall.dcinside.com/mini/board/view/?id=${targetKey.gallId}&no=${targetKey.postNo}"
-                                    }
-                                    if (!isScheduleActiveNow(botId)) throw SchedulePausedException()
-                                    val immediateCommentPostDoc = Jsoup.connect(immediateCommentPostDetailUrl)
-                                        .userAgent(dcUserAgent)
-                                        .header("Cookie", cookie)
-                                        .gatedGet()
-                                    val esnoToken = immediateCommentPostDoc.select("input[id=e_s_n_o]").attr("value")
-                                    requireActiveScheduleForRequest(botId)
-                                    val commentApiResponse = Jsoup.connect("https://gall.dcinside.com/board/comment/")
-                                        .userAgent(dcUserAgent)
-                                        .header("Cookie", cookie)
-                                        .header("Referer", immediateCommentPostDetailUrl)
-                                        .header("X-Requested-With", "XMLHttpRequest")
-                                        .data("id", targetKey.gallId)
-                                        .data("no", targetKey.postNo)
-                                        .data("cmt_id", targetKey.gallId)
-                                        .data("cmt_no", targetKey.postNo)
-                                        .data("e_s_n_o", esnoToken)
-                                        .data("comment_page", "1")
-                                        .data("sort", "D")
-                                        .data("_GALLTYPE_", targetKey.gallType)
-                                        .ignoreContentType(true)
-                                        .method(org.jsoup.Connection.Method.POST)
-                                        .gatedExecute()
-                                    val resolvedCommentDate = runCatching {
-                                        val commentsJson = JSONObject(commentApiResponse.body()).optJSONArray("comments") ?: JSONArray()
-                                        var date = ""
-                                        for (i in 0 until commentsJson.length()) {
-                                            val obj = commentsJson.optJSONObject(i) ?: continue
-                                            if (obj.optString("no", "") == commentDecision.commentId) {
-                                                date = normalizeCreationDate(obj.optString("reg_date", obj.optString("date", "")))
-                                                break
-                                            }
-                                        }
-                                        date
-                                    }.getOrDefault("")
-                                    val aiPrefs = getSharedPreferences("bot_prefs_$botId", Context.MODE_PRIVATE)
-                                    val aiOverride = loadModerationActionOverride(aiPrefs, "ai")
-                                    val baseConfig = resolveDefaultModerationActionConfig(config)
-                                    val resolvedConfig = resolveModerationActionConfig(
-                                        baseConfig = baseConfig,
-                                        override = aiOverride,
-                                        sourceLabel = "ai_override"
-                                    )
-                                    if (config.isDebugMode) {
-                                        logModerationActionResolution(botId, "ai_comment_immediate", aiOverride, resolvedConfig)
-                                    }
-                                    val executionResult = handleBadComment(
-                                        config = config,
-                                        botId = botId,
-                                        gallType = targetKey.gallType,
-                                        gallId = targetKey.gallId,
-                                        postNumStr = targetKey.postNo,
-                                        commentNo = commentDecision.commentId,
-                                        cmtDisplayAuthor = if (targetComment.authorIdOrIp.isNotBlank()) "${targetComment.nickname}(${targetComment.authorIdOrIp})" else targetComment.nickname,
-                                        cmtNick = targetComment.nickname,
-                                        commentMemo = targetComment.body,
-                                        commentDate = resolvedCommentDate,
-                                        cookie = cookie,
-                                        pcPostDetailUrl = immediateCommentPostDetailUrl,
-                                        tokenToUse = tokenToUse,
-                                        actionConfig = resolvedConfig,
-                                        isBlacklistedCmtUserId = false,
-                                        isBlacklistedCmtUserNick = false,
-                                        blockReasonPrefixCmt = "AI 댓글 차단",
-                                        notiTypeCmt = "ai",
-                                        matchedDcconToken = null,
-                                        matchedVoiceIdComment = null,
-                                        suspiciousUrlInComment = null,
-                                        spamCodeMatchComment = null,
-                                        notifyIfEnabled = notifyIfEnabled,
-                                        debugDetail = commentDecision.decision.reason,
-                                        saveSnapshotFn = {
-                                            if (config.isDebugMode && botId.isNotEmpty()) {
-                                                sendLog("[AI 배치][즉시집행 복구] 댓글 즉시집행 스냅샷 시도 / 글번호: ${postDecision.postNo} / comment=${commentDecision.commentId}", botId)
-                                            }
-                                            captureCommentBlockSnapshot(
-                                                botId = botId,
-                                                gallType = targetKey.gallType,
-                                                gallId = targetKey.gallId,
-                                                postNumStr = targetKey.postNo,
-                                                commentNo = commentDecision.commentId,
-                                                cookie = cookie,
-                                                comments = targetInput.comments,
-                                                pumResolution = matchingPumResolution(
-                                                    targetKey,
-                                                    postKey,
-                                                    resolvePumSourceForSnapshot(),
-                                                ),
-                                            )
-                                        }
-                                    )
-                                    if (!AiExecutionPolicy.shouldRetry(executionResult.success, executionResult.response)) {
-                                        aiCommentPlans.removeAll { it.postKey == postDecision.postKey && it.commentNo == commentDecision.commentId }
-                                        pendingAiCommentPlans[botId] = aiCommentPlans
-                                        resultCache.computeIfPresent(postDecision.postKey) { _, result ->
-                                            result.withoutComment(commentDecision.commentId)
-                                        }
-                                    } else if (config.isDebugMode && botId.isNotEmpty()) {
-                                        sendLog("[AI 배치][재시도] 댓글 즉시집행 실패로 계획 유지 / 글번호: ${postDecision.postNo} / comment=${commentDecision.commentId}", botId)
-                                    }
-                                }.onFailure {
-                                    if (it is SchedulePausedException) throw it
-                                    if (config.isDebugMode && botId.isNotEmpty()) {
-                                        sendLog("[AI 배치][즉시집행 복구] 댓글 즉시집행 실패 / 글번호: ${postDecision.postNo} / comment=${commentDecision.commentId} / error=${it.message ?: "원인 불명"}", botId)
-                                    }
-                                }
-                            }
-                    }
-
-                    flushItems.forEach { flushedItem ->
-                        val flushedDecision = resultCache[flushedItem.postKey] ?: return@forEach
-                        if (botId.isNotEmpty() && config.isDebugMode && flushedItem.postKey != postKey) {
-                            sendLog("[AI 배치][즉시집행 복구] 대기 결과 유지 / 글번호: ${flushedItem.postNo} / postDecision=${flushedDecision.decision.decision.type} / commentDecisions=${flushedDecision.decision.commentDecisions.size}", botId)
-                        }
-                    }
-
-                    val batchResult = resultCache.remove(postKey)
-                    val batchPostDecision = batchResult
-                        ?.takeIf {
-                            AiImmediateExecutionPolicy.shouldExecute(
-                                result = it,
-                                currentPostKey = postKey,
-                                currentInput = currentAiPostInput,
-                            )
-                        }
-                        ?.decision
-                    if (batchPostDecision != null) {
-                        consumedAiBatchResult = batchResult
-                        val application = applyAiPostDecision(batchPostDecision)
-                        aiDecision = application.decision
-                        application.reviewReason?.let { aiReviewReason = it }
-                        application.blockReasonPrefix?.let { blockReasonPrefix = it }
-                        application.notificationType?.let { notiType = it }
-                    }
-                    if (batchPostDecision != null && config.isDebugMode && botId.isNotEmpty()) {
-                        sendLog("[AI 결과][게시글] 번호: $postNumStr / decision=${batchPostDecision.decision.type} / reason=${batchPostDecision.decision.reason} / category=${batchPostDecision.decision.category} / confidence=${batchPostDecision.decision.confidence}", botId)
-                        batchPostDecision.commentDecisions.forEach { commentDecision ->
-                            sendLog("[AI 결과][댓글] 글번호: $postNumStr / comment=${commentDecision.commentId} / decision=${commentDecision.decision.type} / reason=${commentDecision.decision.reason} / category=${commentDecision.decision.category} / confidence=${commentDecision.decision.confidence}", botId)
-                        }
-                    }
-
-                    if (config.isDebugMode && botId.isNotEmpty()) {
-                        val postBlockCount = aiBatchEvaluation.postDecisions.count { it.decision.type == AiFilterDecisionType.BLOCK }
-                        val postReviewCount = aiBatchEvaluation.postDecisions.count { it.decision.type == AiFilterDecisionType.REVIEW }
-                        val commentBlockCount = aiBatchEvaluation.postDecisions.sumOf { decision -> decision.commentDecisions.count { it.decision.type == AiFilterDecisionType.BLOCK } }
-                        val commentReviewCount = aiBatchEvaluation.postDecisions.sumOf { decision -> decision.commentDecisions.count { it.decision.type == AiFilterDecisionType.REVIEW } }
-                        val currentPostAiCommentPlans = aiCommentPlans.filter { it.postKey == postKey }
-                        sendLog("[AI 배치] 검사 완료 / 묶음 ${flushItems.size}건 / post(block=${postBlockCount}, review=${postReviewCount}) / comment(block=${commentBlockCount}, review=${commentReviewCount}) / 글 AI 차단 후보 ${aiPostPlans.size}건 / 현재 글 댓글 AI 차단 후보 ${currentPostAiCommentPlans.size}건", botId)
-                    }
-                }
-            }.onFailure {
-                if (botId.isNotEmpty()) {
-                    val msg = it.message ?: "원인 불명"
-                    sendLog("[AI 배치] 댓글 검사 실패: $msg", botId)
-                    if (msg.contains("HTTP 503") || msg.contains("HTTP 429") || msg.contains("HTTP 500") || msg.contains("HTTP 502") || msg.contains("HTTP 504")) {
-                        sendLog("[AI 배치] 일시적 서버 오류로 판단되어 다음 사이클에서 재시도합니다.", botId)
-                    }
-                }
-            }
-        }
-
-        var dbBlockReason: String? = null
-        var dbSnapshotPath: String? = null
-        var isPostBlocked = false
+        val aiDecision = aiResult?.decision?.decision
+        val aiReviewReason = aiDecision?.reason?.takeIf { aiDecision.type == AiFilterDecisionType.REVIEW }
+        val blockReasonPrefix = if (aiDecision?.type == AiFilterDecisionType.BLOCK) "AI 필터 차단" else postAnalysis.blockReasonPrefix
+        val notiType = if (aiDecision?.type == AiFilterDecisionType.BLOCK) "ai" else postAnalysis.notiType
+        val aiComments = aiResult?.decision?.commentDecisions.orEmpty().associate { it.commentId to it.decision }
+        val locallyDeleted = mutableSetOf<String>()
+        var dbBlockReason: String? = priorReason
+        var dbSnapshotPath: String? = priorSnapshot
+        var isPostBlocked = priorBlocked
         var moderationFailed = false
         var deletedCommentCount = 0
 
-        val aiPostExecutionPlan = if (shouldRunAiStage) {
-            aiPostPlans.firstOrNull { it.postKey == postKey }
-        } else {
-            null
+        fun aiPolicyCurrent(): Boolean {
+            RuntimeRequestGate.requireCurrent().check()
+            val live = loadBotConfig(botId, snapshotScanPreferences(botPrefs))
+            return botPrefs.getBoolean("is_running", false) && live.aiSettings() == config.aiSettings() &&
+                botPrefs.getString("saved_cookie", cookie).orEmpty().ifBlank { cookie } == cookie &&
+                resolveDefaultModerationActionConfig(live) == resolveDefaultModerationActionConfig(config) &&
+                loadModerationActionOverride(botPrefs, "ai") == getActionOverride("ai") &&
+                live.userWhitelist == config.userWhitelist && live.nicknameWhitelist == config.nicknameWhitelist &&
+                live.isUserFilterMode == config.isUserFilterMode && live.isNicknameFilterMode == config.isNicknameFilterMode &&
+                live.blockExemptPostNumbers == config.blockExemptPostNumbers
         }
-        if (aiPostExecutionPlan != null) {
-            aiPostPlans.remove(aiPostExecutionPlan)
-            aiPostPlanKeys.remove(aiPostExecutionPlan.postKey)
-            if (config.isDebugMode && botId.isNotEmpty()) {
-                sendLog("[AI 배치][사이클후처리] 글 실행계획 소비 / 글번호: ${aiPostExecutionPlan.postNo} / reason=${aiPostExecutionPlan.reason}", botId)
-            }
-        }
-        if (postAnalysis.action != PostModerationAction.BLOCK_EXECUTE) {
-            when {
-                aiPostExecutionPlan != null -> {
-                    isPostBlocked = true
-                    blockReasonPrefix = "AI 필터 차단"
-                    notiType = "ai"
-                    if (aiDecision == null) {
-                        aiDecision = AiFilterDecision(
-                            type = AiFilterDecisionType.BLOCK,
-                            reason = aiPostExecutionPlan.reason,
-                            category = aiPostExecutionPlan.category,
-                            confidence = aiPostExecutionPlan.confidence,
-                            rawJson = ""
-                        )
-                    }
-                }
-                aiDecision?.type == AiFilterDecisionType.BLOCK -> {
-                    isPostBlocked = true
-                    blockReasonPrefix = "AI 필터 차단"
-                    notiType = "ai"
-                }
-                aiDecision?.type == AiFilterDecisionType.REVIEW -> {
-                    if (aiReviewReason.isNullOrBlank()) aiReviewReason = aiDecision?.reason
-                    if (blockReasonPrefix.isNullOrBlank()) blockReasonPrefix = "AI 필터 검토 필요"
-                    if (notiType.isNullOrBlank()) notiType = "ai"
-                }
-            }
-        }
-
         fun saveSnapshotFromDoc(doc: org.jsoup.nodes.Document, comments: org.json.JSONArray? = null, blockedCommentNo: String? = null, blockedTs: String? = null): String? {
             val snapshotStartedAt = System.currentTimeMillis()
             val result = saveSnapshotFromDocCommon(
@@ -3655,7 +3183,7 @@ img.written_dccon{max-width:80px;max-height:80px}
             }.getOrNull()
         }
 
-        if (config.isExpertMode && config.isSnapshotAll) {
+        if (aiResult == null && config.isExpertMode && config.isSnapshotAll) {
             if (GlobalBotState.tryLockGeneralSnapshot(config.scanScopeId, botId, gallType, gallId, postNumStr)) {
                 try {
                     val generalSnapshotPath = saveSnapshotFromDoc(postDoc, commentsArray)
@@ -3687,6 +3215,7 @@ img.written_dccon{max-width:80px;max-height:80px}
         val repeatAction = repeatMatch.takeIf {
             shouldApplyRepeatSpamAction(it != null, repeatActionConfig?.mode == ModerationActionMode.HOLD, moderationWinner != ModerationWinner.ALLOW)
         }
+        if (repeatAction != null) config.aiPipeline?.forget(postKey)
         if (repeatAction != null || moderationWinner != ModerationWinner.ALLOW) {
             if (config.isDebugMode && !postAnalysis.debugDetail.isNullOrBlank()) {
                 sendLog("[디버그][게시글 차단 상세] 번호: $postNumStr / ${postAnalysis.debugDetail}", botId)
@@ -3728,7 +3257,7 @@ img.written_dccon{max-width:80px;max-height:80px}
                 spamCodeMatchPost = spamCodeMatchPost,
                 notifyIfEnabled = notifyIfEnabled,
                 debugDetail = repeatAction?.reason ?: postAnalysis.debugDetail,
-                beforeAction = if (repeatAction == null) null else ({
+                beforeAction = if (aiResult != null) ::aiPolicyCurrent else if (repeatAction == null) null else ({
                     repeatSpamPolicyRevision(snapshotScanPreferences(getSharedPreferences("bot_prefs_$botId", MODE_PRIVATE))) == config.repeatSpamRevision &&
                         repeatTracker?.canAct(postKey, System.currentTimeMillis(), repeatAction.kind) == true
                 }),
@@ -3751,40 +3280,22 @@ img.written_dccon{max-width:80px;max-height:80px}
                 dbBlockReason = postBlockResult.blockReason
             } else {
                 moderationFailed = true
-                if (aiPostExecutionPlan != null) {
-                    consumedAiBatchResult?.let { result ->
-                        aiBatchResults.getOrPut(botId) { ConcurrentHashMap() }[postKey] = result
-                    }
-                }
-                if (aiPostExecutionPlan != null && aiPostPlans.none { it.postKey == aiPostExecutionPlan.postKey }) {
-                    aiPostPlans.add(aiPostExecutionPlan)
-                    aiPostPlanKeys.add(aiPostExecutionPlan.postKey)
-                    if (config.isDebugMode && botId.isNotEmpty()) {
-                        sendLog("[AI 배치][재시도] 글 차단 실패로 실행계획 복원 / 글번호: ${aiPostExecutionPlan.postNo}", botId)
-                    }
-                }
             }
-        } else if (postAnalysis.action == PostModerationAction.REVIEW_ONLY || aiDecision?.type == AiFilterDecisionType.REVIEW) {
-            val reviewReason = formatAiBlockReason(aiReviewReason ?: postAnalysis.reviewReason ?: postAnalysis.aiReviewReason ?: "AI 검토 필요")
-            sendLog("[AI 검토] 번호: $postNumStr / $reviewReason", botId)
-            if (config.isNotiMaster) {
-                sendBlockNotification(botId, botName = botId, title = "AI 검토 필요", message = "글 번호 $postNumStr / $reviewReason")
-            }
-            GlobalBotState.saveBlockHistory(
-                actorBotId = botId,
-                    scopeId = config.scanScopeId,
-                gallType = gallType,
-                gallId = gallId,
-                postNum = postNumStr,
-                targetType = "POST_REVIEW",
-                targetNo = postNumStr,
-                targetAuthor = postDisplayAuthor,
-                targetContent = text,
-                blockReason = reviewReason,
-                snapshotPath = null,
-                creationDate = postDate
-            )
         } else {
+            if (postAnalysis.action == PostModerationAction.REVIEW_ONLY || aiDecision?.type == AiFilterDecisionType.REVIEW) {
+                if (!aiPolicyCurrent()) return true
+                val reason = formatAiBlockReason(aiReviewReason ?: postAnalysis.reviewReason ?: "AI 검토 필요")
+                if (!GlobalBotState.hasHoldHistory(gallType, gallId, postNumStr, "POST", postNumStr)) {
+                    GlobalBotState.saveHoldHistory(
+                        actorBotId = botId, scopeId = config.scanScopeId, gallType = gallType, gallId = gallId,
+                        postNum = postNumStr, targetType = "POST", targetNo = postNumStr,
+                        targetAuthor = postDisplayAuthor, targetContent = text, holdReason = reason,
+                        snapshotPath = dbSnapshotPath, creationDate = postDate,
+                    )
+                    sendLog("[AI 검토] 번호: $postNumStr / $reason", botId)
+                    notifyIfEnabled("ai", "AI 검토 필요", "글 번호 $postNumStr / $reason")
+                }
+            }
             var badCommentCount = 0
 
             if (commentsArray != null) {
@@ -3820,29 +3331,17 @@ img.written_dccon{max-width:80px;max-height:80px}
                         }
                     }
 
-                    val aiCommentPlan = aiCommentPlans.firstOrNull { it.postKey == postKey && it.commentNo == commentNo }
-                    if (aiCommentPlan != null) {
-                        aiCommentPlans.remove(aiCommentPlan)
-                        aiCommentPlanKeys.remove(aiCommentPlan.postKey to aiCommentPlan.commentNo)
-                        if (config.isDebugMode && botId.isNotEmpty()) {
-                            sendLog("[AI 배치][사이클후처리] 댓글 실행계획 소비 / 글번호: ${aiCommentPlan.postNo} / comment=${aiCommentPlan.commentNo} / reason=${aiCommentPlan.reason}", botId)
-                        }
-                    }
-                    // A queued AI decision is consumed above. The current author's protection
-                    // still applies if the decision came from an earlier inspection.
-                    if (commentAnalysis.isWhitelistedUser) {
-                        if (aiCommentPlan != null) {
-                            consumedAiBatchResult = consumedAiBatchResult?.withoutComment(commentNo)
-                            aiBatchResults[botId]?.computeIfPresent(postKey) { _, result -> result.withoutComment(commentNo) }
-                        }
-                        continue
-                    }
+                    if (commentAnalysis.isWhitelistedUser) continue
+                    val aiCommentPlan = aiComments[commentNo]?.takeUnless { it.type == AiFilterDecisionType.ALLOW }
+                    if (aiResult != null && (aiCommentPlan == null || commentAnalysis.isBadComment)) continue
                     val isBlacklistedCmtUserId = commentAnalysis.isBlacklistedUserId
                     val isBlacklistedCmtUserNick = commentAnalysis.isBlacklistedUserNick
                     val matchedVoiceIdComment = commentAnalysis.matchedVoiceIdComment
                     val suspiciousUrlInComment = commentAnalysis.suspiciousUrlInComment
                     val spamCodeMatchComment = commentAnalysis.spamCodeMatchComment
-                    val blockReasonPrefixCmt = aiCommentPlan?.let { "AI 댓글 차단" } ?: commentAnalysis.blockReasonPrefix
+                    val blockReasonPrefixCmt = aiCommentPlan?.let {
+                        if (it.type == AiFilterDecisionType.REVIEW) "AI 댓글 검토 필요" else "AI 댓글 차단"
+                    } ?: commentAnalysis.blockReasonPrefix
                     val notiTypeCmt = aiCommentPlan?.let { "ai" } ?: commentAnalysis.notiType
 
                     if (commentAnalysis.isBadComment || aiCommentPlan != null) {
@@ -3850,7 +3349,7 @@ img.written_dccon{max-width:80px;max-height:80px}
                             sendLog("[AI 댓글 실행후보] 글번호: $postNumStr / comment=$commentNo / reason=${aiCommentPlan.reason} / category=${aiCommentPlan.category} / confidence=${aiCommentPlan.confidence}", botId)
                         }
                         if (config.isDebugMode) {
-                            val detail = aiCommentPlan?.let { "AI BLOCK (${it.category}/${it.confidence}) ${it.reason}" } ?: commentAnalysis.debugDetail
+                            val detail = aiCommentPlan?.let { "AI ${it.type} (${it.category}/${it.confidence}) ${it.reason}" } ?: commentAnalysis.debugDetail
                             if (!detail.isNullOrBlank()) {
                                 sendLog(
                                     "[디버그][댓글 차단 상세] 번호: $postNumStr / 작성자: $cmtDisplayAuthor / $detail",
@@ -3875,26 +3374,9 @@ img.written_dccon{max-width:80px;max-height:80px}
                             tokenToUse = tokenToUse,
                             actionConfig = when {
                                 aiCommentPlan != null -> {
-                                    val aiPrefs = getSharedPreferences("bot_prefs_$botId", Context.MODE_PRIVATE)
-                                    val aiOverride = loadModerationActionOverride(aiPrefs, "ai")
-                                    val baseConfig = resolveDefaultModerationActionConfig(config)
-                                    val resolvedConfig = resolveModerationActionConfig(
-                                        baseConfig = baseConfig,
-                                        override = aiOverride,
-                                        sourceLabel = "ai_override"
-                                    )
-                                    if (config.isDebugMode) {
-                                        val aiDeleteOnlyRaw = if (aiPrefs.contains("ai_delete_only_mode")) aiPrefs.getBoolean("ai_delete_only_mode", false).toString() else "<missing>"
-                                        val aiDurationRaw = if (aiPrefs.contains("ai_block_duration_hours")) aiPrefs.getInt("ai_block_duration_hours", -1).toString() else "<missing>"
-                                        val aiDeletePostRaw = if (aiPrefs.contains("ai_delete_post_on_block")) aiPrefs.getBoolean("ai_delete_post_on_block", false).toString() else "<missing>"
-                                        val aiReasonRaw = aiPrefs.getString("ai_block_reason_text", null) ?: "<null>"
-                                        sendLog(
-                                            "[디버그][AI설정읽기] ai_comment / botId=$botId / enabledRaw=${aiPrefs.getBoolean("ai_use_custom_action_config", false)} / deleteOnlyRaw=$aiDeleteOnlyRaw / durationRaw=$aiDurationRaw / deletePostRaw=$aiDeletePostRaw / reasonRaw=$aiReasonRaw / base=${baseConfig.sourceLabel}:${baseConfig.mode.name}:${baseConfig.blockDurationHours}:${baseConfig.deletePostOnBlock}:${baseConfig.blockReasonText}",
-                                            botId
-                                        )
-                                        logModerationActionResolution(botId, "ai_comment", aiOverride, resolvedConfig)
-                                    }
-                                    resolvedConfig
+                                    val resolved = resolveModerationActionConfig(baseActionConfig, getActionOverride("ai"), "ai_override")
+                                    if (aiCommentPlan.type == AiFilterDecisionType.REVIEW)
+                                        resolved.copy(mode = ModerationActionMode.HOLD) else resolved
                                 }
                                 else -> when (commentAnalysis.filterSource) {
                                 ModerationFilterSource.KEYWORD -> resolveModerationActionConfig(
@@ -3965,6 +3447,7 @@ img.written_dccon{max-width:80px;max-height:80px}
                             spamCodeMatchComment = spamCodeMatchComment,
                             notifyIfEnabled = notifyIfEnabled,
                             debugDetail = aiCommentPlan?.reason ?: commentAnalysis.debugDetail,
+                            beforeAction = if (aiResult != null) ::aiPolicyCurrent else null,
                             saveSnapshotFn = {
                                 val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
                                 saveSnapshotFromDoc(postDoc, commentsArray, blockedCommentNo = commentNo, blockedTs = ts)
@@ -3972,34 +3455,17 @@ img.written_dccon{max-width:80px;max-height:80px}
                         )
 
                         if (!AiExecutionPolicy.shouldRetry(commentBlockResult.success, commentBlockResult.response)) {
-                            if (aiCommentPlan != null) {
-                                consumedAiBatchResult = consumedAiBatchResult?.withoutComment(aiCommentPlan.commentNo)
-                                consumedAiBatchResult?.let { prunedResult ->
-                                    aiBatchResults[botId]?.computeIfPresent(postKey) { _, _ -> prunedResult }
-                                }
-                            }
                             dbBlockReason = commentBlockResult.blockReason
                             if (commentBlockResult.mode != ModerationActionMode.HOLD) {
                                 isPostBlocked = true
                                 badCommentCount++
                             }
                             if (commentBlockResult.deletesTarget) {
+                                locallyDeleted += commentNo
                                 deletedCommentCount++
                             }
                         } else {
                             moderationFailed = true
-                            if (aiCommentPlan != null) {
-                                consumedAiBatchResult?.let { result ->
-                                    aiBatchResults.getOrPut(botId) { ConcurrentHashMap() }[postKey] = result
-                                }
-                            }
-                            if (aiCommentPlan != null && aiCommentPlans.none { it.postKey == aiCommentPlan.postKey && it.commentNo == aiCommentPlan.commentNo }) {
-                                aiCommentPlans.add(aiCommentPlan)
-                                aiCommentPlanKeys.add(aiCommentPlan.postKey to aiCommentPlan.commentNo)
-                                if (config.isDebugMode && botId.isNotEmpty()) {
-                                    sendLog("[AI 배치][재시도] 댓글 차단 실패로 실행계획 복원 / 글번호: ${aiCommentPlan.postNo} / comment=${aiCommentPlan.commentNo}", botId)
-                                }
-                            }
                         }
                     }
                 }
@@ -4021,13 +3487,15 @@ img.written_dccon{max-width:80px;max-height:80px}
             return false
         }
 
-        val automationMoveCompleted = automationRunner(botId, cookie).maybeMove(
-            postKey, legacyPostText,
-            postAnalysis.isWhitelistedUser || config.userWhitelist.contains(postAuthor) || config.nicknameWhitelist.contains(postNick),
-            config.blockExemptPostNumbers.contains(postNumStr),
-            isPostBlocked || postAnalysis.action != PostModerationAction.ALLOW || aiPostPlans.any { it.postKey == postKey } || aiReviewReason != null,
-        )
-        if (!automationMoveCompleted) return false
+        val submitAi = aiResult == null && shouldRunAiStage && repeatAction == null &&
+            (inspectPost || currentAiComments.any { it.commentId !in locallyDeleted })
+        if (shouldRunAiStage && !submitAi && aiResult == null) config.aiPipeline?.forget(postKey)
+        if (!submitAi && aiResult == null && !automationRunner(botId, cookie).maybeMove(
+                postKey, legacyPostText,
+                postAnalysis.isWhitelistedUser || config.userWhitelist.contains(postAuthor) || config.nicknameWhitelist.contains(postNick),
+                config.blockExemptPostNumbers.contains(postNumStr),
+                isPostBlocked || postAnalysis.action != PostModerationAction.ALLOW || aiReviewReason != null,
+            )) return false
         val adjustedCommentCount = (currentCommentCount - deletedCommentCount).coerceAtLeast(0)
         if (deletedCommentCount > 0 && config.isExpertMode && config.isSnapshotAll) {
             val latestCommentsArray = fetchLatestCommentsArray()
@@ -4046,19 +3514,60 @@ img.written_dccon{max-width:80px;max-height:80px}
             }
         }
 
-        GlobalBotState.savePost(
-                scopeId = config.scanScopeId,
-            gallType = gallType,
-            gallId = gallId,
-            postNum = postNumStr,
-            commentCount = adjustedCommentCount,
-            title = text,
-            author = postDisplayAuthor,
-            isBlocked = isPostBlocked,
-            blockReason = dbBlockReason,
-            snapshotPath = dbSnapshotPath,
-            creationDate = postDate
-        )
+        fun saveChecked() {
+            GlobalBotState.savePost(
+                scopeId = config.scanScopeId, gallType = gallType, gallId = gallId, postNum = postNumStr,
+                commentCount = adjustedCommentCount, title = text, author = postDisplayAuthor,
+                isBlocked = isPostBlocked, blockReason = dbBlockReason, snapshotPath = dbSnapshotPath, creationDate = postDate,
+            )
+        }
+        if (submitAi) {
+            val pipeline = config.aiPipeline ?: return false
+            val input = if (locallyDeleted.isEmpty()) currentAiPostInput else currentAiPostInput.copy(
+                comments = currentAiComments.filterNot { it.commentId in locallyDeleted },
+            )
+            val accepted = pipeline.submit(input, text, adjustedCommentCount) { result ->
+                RuntimeRequestGate.requireCurrent().check()
+                if (!botPrefs.getBoolean("is_running", false) || aiGuardValues(botPrefs) != pipeline.settings.guard ||
+                    botPrefs.getString("saved_cookie", cookie)?.let { it.isNotBlank() && it != cookie } == true) return@submit true
+                if (!result.decision.requiresFollowUp() && !botPrefs.getBoolean(MOVE_ENABLED_KEY, false)) {
+                    saveChecked()
+                    return@submit true
+                }
+                val live = loadBotConfig(botId, snapshotScanPreferences(botPrefs)).copy(scanScopeId = config.scanScopeId)
+                if (live.aiSettings() != pipeline.settings) return@submit true
+                if (result.decision.requiresFollowUp()) {
+                    val resolver = PumSourceResolver(
+                        http = UrlConnectionPumHttpClient(), beforeRequest = RuntimeRequestGate.requireCurrent()::beforeRequest,
+                        cookies = { cookie }, userAgent = dcUserAgent,
+                    )
+                    try {
+                        processSinglePost(
+                            live, botId, cookie, gallType, gallId, postNumStr, postNumber, text, postUid,
+                            postAuthor, postNick, postDisplayAuthor, postDate, adjustedCommentCount, ciToken,
+                            mutableMapOf(), live.blockDurationHours.toString(), live.blockReason,
+                            if (live.deletePostOnBlock) "1" else "0", postWriterHtml, resolver, notifyIfEnabled,
+                            aiResult = result, priorSnapshot = dbSnapshotPath, priorBlocked = isPostBlocked, priorReason = dbBlockReason,
+                        )
+                    } catch (e: Exception) {
+                        if (!DeletedPostHandling.isDeletedOrUnavailablePost(e)) throw e
+                        true
+                    }
+                } else {
+                    if (!automationRunner(botId, cookie).maybeMove(
+                            postKey, legacyPostText,
+                            live.userWhitelist.contains(postAuthor) || live.nicknameWhitelist.contains(postNick),
+                            live.blockExemptPostNumbers.contains(postNumStr), isPostBlocked,
+                        )) return@submit false
+                    saveChecked()
+                    true
+                }
+            }
+            if (!accepted) {
+                if (config.isDebugMode) sendLog("[AI 검사] 대기열이 가득 차 다음 검사로 연기 / 글번호: $postNumStr", botId)
+                return false
+            }
+        } else saveChecked()
         if (config.isDebugMode) {
             sendLog("[디버그][성능] 게시글 처리 전체 / 글번호: $postNumStr / ${System.currentTimeMillis() - postProcessStartedAt}ms", botId)
         }
@@ -4326,7 +3835,7 @@ img.written_dccon{max-width:80px;max-height:80px}
     ): ModerationActionOverride {
         val isPum = prefix == "pum"
         val rawDuration = if (!isPum && botPref.contains("${prefix}_block_duration_hours")) {
-            botPref.getInt("${prefix}_block_duration_hours", 6)
+            filterDurationOverride(prefix, botPref.getInt("${prefix}_block_duration_hours", 6))
         } else {
             null
         }
@@ -4945,20 +4454,11 @@ img.written_dccon{max-width:80px;max-height:80px}
             pumRecheckEveryCycle = botPref.getBoolean("pum_recheck_every_cycle", false),
 
             isAiFilterMode = botPref.getBoolean("is_ai_filter_mode", false),
-            aiFilterProvider = botPref.getString("ai_filter_provider", "openai_compatible")?.trim().orEmpty(),
-            aiFilterEndpoint = if (botPref.getBoolean("ai_filter_use_custom_endpoint", false)) {
-                botPref.getString("ai_filter_endpoint", "")?.trim().orEmpty()
-            } else {
-                ""
-            },
-            aiFilterApiKey = botPref.getString("ai_filter_api_key", "")?.trim().orEmpty(),
-            aiFilterModel = botPref.getString("ai_filter_model", "gpt-4o-mini")?.trim().orEmpty(),
-            aiFilterUserPrompt = botPref.getString("ai_filter_user_prompt", "")?.trim().orEmpty(),
-            aiFilterSystemPrompt = botPref.getString("ai_filter_system_prompt", DefaultAiFilterSystemPrompt)?.trim().orEmpty(),
+            aiGuard = if (botPref.getBoolean("is_ai_filter_mode", false)) aiGuardValues(botPref) else emptyMap<String, Any>(),
+            aiClient = readAiClient(botPref).copy(cacheScope = botId),
             aiFilterBatchMaxPosts = safePrefInt("ai_filter_batch_max_posts", 5),
             aiFilterBatchMaxWaitSec = safePrefInt("ai_filter_batch_max_wait_sec", 5),
             aiFilterBatchMaxWeight = safePrefInt("ai_filter_batch_max_weight", 20000),
-            aiFilterTimeoutSec = safePrefInt("ai_filter_timeout_sec", 20),
 
             scanPageCount = safePrefInt("scan_page_count", 1),
             allPostsRecheckEveryCycle = botPref.getBoolean(ALL_POSTS_RECHECK_KEY, false),
@@ -5983,6 +5483,7 @@ img.written_dccon{max-width:80px;max-height:80px}
         spamCodeMatchComment: String?,
         notifyIfEnabled: (String, String, String) -> Unit,
         debugDetail: String?,
+        beforeAction: (() -> Boolean)? = null,
         saveSnapshotFn: (() -> String?)? = null,
     ): BlockExecutionResult {
         var dbSnapshotPath: String? = null
@@ -6067,7 +5568,7 @@ img.written_dccon{max-width:80px;max-height:80px}
             targetNo = commentNo,
             actionKind = moderationClaimActionKind(actionConfig.mode.name, "COMMENT", actionConfig.deletePostOnBlock),
         ) {
-            executeModerationAction(
+            if (beforeAction?.invoke() == false) """{"result":"skipped","reason":"ai_policy_changed"}""" else executeModerationAction(
                 actionConfig = actionConfig,
                 cookie = cookie,
                 pcPostDetailUrl = pcPostDetailUrl,

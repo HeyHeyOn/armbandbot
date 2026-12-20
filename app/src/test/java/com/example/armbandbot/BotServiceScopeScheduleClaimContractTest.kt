@@ -152,14 +152,14 @@ class BotServiceScopeScheduleClaimContractTest {
             Regex("if \\(!isScheduleActiveNow\\(botId\\)\\) throw SchedulePausedException\\(\\)\\s*Jsoup\\.connect\\(snapshotUrl\\)")
                 .containsMatchIn(service)
         )
-        assertTrue(
-            Regex("if \\(!isScheduleActiveNow\\(botId\\)\\) throw SchedulePausedException\\(\\)\\s*val immediatePostDoc = Jsoup\\.connect")
-                .containsMatchIn(service)
-        )
-        assertTrue(
-            Regex("if \\(!isScheduleActiveNow\\(botId\\)\\) throw SchedulePausedException\\(\\)\\s*val immediateCommentPostDoc = Jsoup\\.connect")
-                .containsMatchIn(service)
-        )
+        val scan = service.substringAfter("private suspend fun processSinglePost(")
+        val detail = scan.substringBefore("val contentText = postDoc")
+        val comments = scan.substringBefore("val rawCommentsArray =").substringAfter("val commentApiUrl =")
+        assertTrue(detail.contains("requireActiveScheduleForRequest(botId)"))
+        assertTrue(detail.contains(".gatedGet()"))
+        assertTrue(comments.contains(".gatedExecute()"))
+        assertTrue(scan.substringAfter("if (result.decision.requiresFollowUp())").contains("aiResult = result,"))
+        assertTrue(scan.contains("!aiResult.matches(postKey, currentAiPostInput)"))
     }
 
     @Test

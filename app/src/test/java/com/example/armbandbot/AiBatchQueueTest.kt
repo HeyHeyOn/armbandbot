@@ -8,6 +8,17 @@ import org.junit.Test
 
 class AiBatchQueueTest {
     @Test
+    fun replacementKeepsTheFirstDeadlineAndUsesTheLatestContent() {
+        val queue = AiBatchQueue(5, 5000, 20000)
+        val key = PostKey("M", "test", "1")
+        queue.addOrReplace(item(key, "first").copy(createdAtMs = 100))
+        queue.addOrReplace(item(key, "updated").copy(createdAtMs = 4900))
+        assertFalse(queue.shouldFlush(5099))
+        assertTrue(queue.shouldFlush(5100))
+        assertEquals("updated", queue.drainFlushable().single().postInput.title)
+    }
+
+    @Test
     fun samePostNumberInDifferentGalleriesDoesNotReplace() {
         val queue = AiBatchQueue(maxPosts = 10, maxWaitMs = 60_000, maxWeight = 100_000)
         val first = item(PostKey("M", "gallery-a", "42"), "first")
@@ -29,7 +40,7 @@ class AiBatchQueueTest {
         queue.addOrReplace(first)
         queue.addOrReplace(replacement)
 
-        assertEquals(listOf(replacement), queue.drainFlushable())
+        assertEquals(listOf(replacement.copy(createdAtMs = first.createdAtMs)), queue.drainFlushable())
     }
 
     @Test
