@@ -1,0 +1,301 @@
+{
+  "version": "1.10.0",
+  "code": 215,
+  "status": "released",
+  "base": "c7e235ac7",
+  "beta": "8e06ee5a956a901b52614acd61a819980f7892c9",
+  "source": "9d727c01c89b033f0af4eb2929a61d9446149603",
+  "branch": "release/1.10.0",
+  "package": "package: name='com.heyheyon.armbandbot' versionCode='215' versionName='1.10.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'",
+  "sha256": "47eeffc8c81aa56aa7f5fc6572d74bae2e526cc07ca80aa5f9208d0dbc3e3e2c",
+  "bytes": 13617314,
+  "signer": "06fb3453e0f0d73a33dc8676cc118096d2c72e2d8d085635211c5371999deb7f",
+  "previous_signer_match": true,
+  "dex_count": 5,
+  "invoke_max": 240,
+  "jvm": {
+    "Debug": {
+      "tests": 891,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "Release": {
+      "tests": 891,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "lint": {
+    "debug": {
+      "errors": 0,
+      "warnings": 33
+    },
+    "release": {
+      "errors": 0,
+      "warnings": 33
+    }
+  },
+  "instrumentation": {
+    "24": {
+      "classes": "com.heyheyon.armbandbot.JevAndroidTest,com.heyheyon.armbandbot.AiBeta7AndroidTest,com.heyheyon.armbandbot.AiBeta9AndroidTest,com.heyheyon.armbandbot.AiPipelineAndroidTest,com.heyheyon.armbandbot.AiBeta6AndroidTest",
+      "declared": 18,
+      "completed": 18,
+      "skipped": 0,
+      "failed": 0,
+      "sha256": "94689d80fea7769bb6b23c719eff62e4b2db5934a31f4e2957237d91152481df"
+    },
+    "35": {
+      "classes": "com.heyheyon.armbandbot.JevAndroidTest,com.heyheyon.armbandbot.AiBeta7AndroidTest,com.heyheyon.armbandbot.AiBeta9AndroidTest,com.heyheyon.armbandbot.AiPipelineAndroidTest,com.heyheyon.armbandbot.AiBeta6AndroidTest",
+      "declared": 18,
+      "completed": 18,
+      "skipped": 0,
+      "failed": 0,
+      "sha256": "94689d80fea7769bb6b23c719eff62e4b2db5934a31f4e2957237d91152481df"
+    }
+  },
+  "upgrade": {
+    "24": {
+      "from": "1.9.1",
+      "checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_candidate_version",
+        "both_bots_preserved",
+        "jev_provider_light",
+        "jev_action_light",
+        "jev_confirm_light",
+        "cancel_keeps_review_light",
+        "correct_menu_light",
+        "duration_preserved_light",
+        "jev_provider_dark",
+        "jev_action_dark",
+        "jev_confirm_dark",
+        "cancel_keeps_review_dark",
+        "correct_menu_dark",
+        "duration_preserved_dark",
+        "prior_ai_configuration_preserved",
+        "all_targets_no_limit_no_meter_on_upgrade",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "passed": true
+    },
+    "35": {
+      "from": "1.10.0-beta9",
+      "checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_candidate_version",
+        "both_bots_preserved",
+        "jev_provider_light",
+        "jev_action_light",
+        "jev_confirm_light",
+        "cancel_keeps_review_light",
+        "correct_menu_light",
+        "duration_preserved_light",
+        "jev_provider_dark",
+        "jev_action_dark",
+        "jev_confirm_dark",
+        "cancel_keeps_review_dark",
+        "correct_menu_dark",
+        "duration_preserved_dark",
+        "prior_ai_configuration_preserved",
+        "all_targets_no_limit_no_meter_on_upgrade",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "passed": true
+    }
+  },
+  "published": true,
+  "authenticated_provider_calls": 0,
+  "live_gallery_actions": 0,
+  "offline_transport_cases_per_variant": 6,
+  "scope": "Jev, AI 검사 대상과 한도, 판정·묶음 전송, 복구, 설정과 사용량, 서명본 업데이트",
+  "limitations": [
+    "실물 기기, 장시간 운영, 계정·IP 실차단은 검증 범위에 포함하지 않았습니다. 실서버 시험은 동일 앱 소스의 베타9에서 진행했습니다."
+  ],
+  "beta9_live": {
+    "at": "2026-12-20 10:56:57 KST",
+    "apk": "7732bfdd675d44e651ce7795694974fee149f81b6b8729fde4159fa4270bb15e",
+    "version": "1.10.0-beta9",
+    "code": 214,
+    "device": "Android 15 API 35 emulator",
+    "gallery": "laboratory1",
+    "head": 10,
+    "post": "2416",
+    "comment": "3590",
+    "preexisting_posts": 15,
+    "all_15_ids_preserved": true,
+    "after_comment_delete_visible_comments": 0,
+    "post_preserved_after_comment_delete": true,
+    "post_final_status": 404,
+    "search_excludes_post": true,
+    "real_deletions": 2,
+    "user_bans": 0,
+    "openrouter_calls": 3,
+    "reported_tokens": 1741,
+    "reported_usd": "0.000034797",
+    "temporary_settings_removed": true,
+    "bot_stopped": true,
+    "guest_removed": true,
+    "provider_usage_matches": true,
+    "post_collection_recovered_after_adb_loss": true,
+    "repeat_deletions": 0,
+    "app_crash_log": false
+  },
+  "usage_transport": "429 then 200 counts as 2, 1 usage report. Two cached items reused, subsequent preview sent no bytes.",
+  "reuse_experiment": {
+    "initial": {
+      "comments": 100,
+      "payload_bytes": 36604,
+      "questions": 101,
+      "requests": 4,
+      "case": "initial"
+    },
+    "reordered": {
+      "comments": 101,
+      "payload_bytes": 0,
+      "questions": 0,
+      "requests": 0,
+      "case": "reordered"
+    },
+    "incremental": {
+      "comments": 101,
+      "payload_bytes": 441,
+      "questions": 1,
+      "requests": 1,
+      "case": "added_one"
+    },
+    "full": {
+      "comments": 101,
+      "payload_bytes": 36963,
+      "questions": 102,
+      "requests": 4,
+      "case": "other_bot_cold"
+    }
+  },
+  "validation_retries": [
+    {
+      "api": 24,
+      "adb_fixture_retries": 2
+    }
+  ],
+  "ux": {
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "screens": [
+      "candidate-ai-top",
+      "candidate-action",
+      "candidate-confirm",
+      "candidate-legacy"
+    ]
+  },
+  "name_check": {
+    "previous_apk_matched": true,
+    "sources_and_docs_scanned": 322,
+    "debug": {
+      "previous_matches": [],
+      "labels": [
+        "Jev (OpenRouter)",
+        "Jev 위반 기준",
+        "Jev 위반 확률",
+        "Jev 자동 조치를 켤까요?",
+        "Jev 전용 키",
+        "Jev 확률 기준"
+      ]
+    },
+    "release": {
+      "previous_matches": [],
+      "labels": [
+        "Jev (OpenRouter)",
+        "Jev 위반 기준",
+        "Jev 위반 확률",
+        "Jev 자동 조치를 켤까요?",
+        "Jev 전용 키",
+        "Jev 확률 기준"
+      ]
+    }
+  },
+  "drive": {
+    "current": {
+      "id": "188Q04LVpuyDzSeMSQUh0knGx9IzzdrgV",
+      "title": "완장봇_v1.10.0.apk",
+      "url": "https://drive.google.com/file/d/188Q04LVpuyDzSeMSQUh0knGx9IzzdrgV/view?usp=drivesdk",
+      "parent_ids": [
+        "1zyy7Yl8nmAge83JOaFBONm438432rxA3"
+      ],
+      "size": "13617314",
+      "mime": "application/vnd.android.package-archive",
+      "sha256": "47eeffc8c81aa56aa7f5fc6572d74bae2e526cc07ca80aa5f9208d0dbc3e3e2c"
+    },
+    "previous": {
+      "id": "1E2if_2FzG9Chm_ikRCKP9G44p2QW5V5p",
+      "title": "완장봇_v1.9.1.apk",
+      "url": "https://drive.google.com/file/d/1E2if_2FzG9Chm_ikRCKP9G44p2QW5V5p/view?usp=drivesdk",
+      "parent_ids": [
+        "1yuw4n3wGyMcJxjq-S14z1HjaVQCK-Cj1"
+      ],
+      "size": "13551778",
+      "mime": "application/vnd.android.package-archive"
+    },
+    "archive": {
+      "id": "1yuw4n3wGyMcJxjq-S14z1HjaVQCK-Cj1",
+      "title": "구버전",
+      "url": "https://drive.google.com/drive/folders/1yuw4n3wGyMcJxjq-S14z1HjaVQCK-Cj1",
+      "parent_ids": [
+        "1zyy7Yl8nmAge83JOaFBONm438432rxA3"
+      ],
+      "size": null,
+      "mime": "application/vnd.google-apps.folder"
+    },
+    "sha256": "47eeffc8c81aa56aa7f5fc6572d74bae2e526cc07ca80aa5f9208d0dbc3e3e2c"
+  },
+  "docs": {
+    "guide": {
+      "url": "https://docs.google.com/document/d/1aJNupe_DjjzQy0DWMkbSe_p6S0-ilclpN5vbVFMiZvE",
+      "tab_ids": [
+        "t.0"
+      ],
+      "preserved_heading_ids": 11,
+      "numbered_sections": 8,
+      "contents_links": 0,
+      "new_illustrations": 9,
+      "previous_illustrations": 7,
+      "pages": 10,
+      "sha256_pdf": "470d4631d98f37f13064009b0845ae4bfd7e306f02284428d9db2dccbcf3be75"
+    },
+    "manual": {
+      "url": "https://docs.google.com/document/d/1AHVTh0MBFlqyCkFmPma0uYkU5k4g-hMTcOMmh6LGeGU",
+      "tab_ids": [
+        "t.0",
+        "t.qvnp48gaes2n"
+      ],
+      "preserved_heading_ids": 77,
+      "numbered_sections": 15,
+      "contents_links": 15,
+      "new_illustrations": 27,
+      "previous_illustrations": 20,
+      "pages": 58,
+      "sha256_pdf": "12576ad2b2ea8a98cace582e608f114ae62b090533e4f26ff7544d3b0248df2f"
+    },
+    "patch_history_preserved": true
+  },
+  "announcement": {
+    "status": "pending"
+  }
+}

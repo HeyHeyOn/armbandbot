@@ -1,3 +1,19 @@
+# 1.10.0 정식 릴리즈
+
+* AI 필터와 Jev
+- OpenRouter의 Jev를 추가했습니다. 위반 확률에 따라 보류와 자동 조치 기준을 따로 정할 수 있습니다.
+- 설정을 ‘연결·기준’, ‘검사·한도’, ‘처리 방식’으로 나누고 빠진 설정과 실제 처리 방식을 표시합니다.
+- 위반 기준 예시를 추가하고, 예문과 글자 수를 무료로 미리 본 뒤 AI 판정을 시험할 수 있게 했습니다.
+
+* AI 검사 범위와 사용량
+- 글과 댓글을 따로 선택하거나 유동 작성자만 검사할 수 있습니다.
+- 봇별로 하루 호출 한도를 설정하고 오늘과 이번 달의 사용량을 확인할 수 있습니다.
+- 같은 내용의 판정을 재사용하고 묶음 검사와 오류 후 재시도를 개선했습니다.
+
+[정식 APK](https://drive.google.com/file/d/188Q04LVpuyDzSeMSQUh0knGx9IzzdrgV/view?usp=drivesdk) · [매뉴얼·패치노트](https://docs.google.com/document/d/1AHVTh0MBFlqyCkFmPma0uYkU5k4g-hMTcOMmh6LGeGU) · [처음 사용 가이드](https://docs.google.com/document/d/1aJNupe_DjjzQy0DWMkbSe_p6S0-ilclpN5vbVFMiZvE)
+
+---
+
 # 1.10.0-beta9 베타
 
 * AI 필터
