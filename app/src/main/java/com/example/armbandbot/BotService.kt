@@ -2269,30 +2269,11 @@ class BotService : Service() {
         }
     }
 
-    private fun fetchAllComments(
-        botId: String, cookie: String, pcPostDetailUrl: String, gallId: String,
-        postNumStr: String, gallType: String, esnoToken: String,
-    ): JSONArray = DcCommentPages.collect { page ->
-        val commentApiUrl = "https://gall.dcinside.com/board/comment/"
-        if (!isScheduleActiveNow(botId)) throw SchedulePausedException()
-        val commentResponse = Jsoup.connect(commentApiUrl)
-            .userAgent("Mozilla/5.0")
-            .header("Cookie", cookie)
-            .header("Referer", pcPostDetailUrl)
-            .header("X-Requested-With", "XMLHttpRequest")
-            .data("id", gallId)
-            .data("no", postNumStr)
-            .data("cmt_id", gallId)
-            .data("cmt_no", postNumStr)
-            .data("e_s_n_o", esnoToken)
-            .data("comment_page", page.toString())
-            .data("sort", "D")
-            .data("_GALLTYPE_", gallType)
-            .ignoreContentType(true)
-            .method(org.jsoup.Connection.Method.POST)
-            .scanRead(ScanStep.COMMENTS, PostKey(gallType, gallId, postNumStr))
-        commentResponse.body()
-    }
+    private fun readMobilePost(botId: String, cookie: String, key: PostKey, includeComments: Boolean = true): MobilePost =
+        MobilePostReader.read(key, cookie, includeComments) {
+            if (!isScheduleActiveNow(botId)) throw SchedulePausedException()
+            RuntimeRequestGate.requireCurrent().beforeRequest()
+        }
 
     private fun captureCommentBlockSnapshot(
         botId: String,
@@ -2308,21 +2289,10 @@ class BotService : Service() {
             val config = loadBotConfig(botId, getSharedPreferences("bot_prefs_$botId", MODE_PRIVATE))
             if (!config.isExpertMode) return null
 
-            val pcPostDetailUrl = if (gallType == "M") {
-                "https://gall.dcinside.com/mgallery/board/view/?id=$gallId&no=$postNumStr"
-            } else {
-                "https://gall.dcinside.com/mini/board/view/?id=$gallId&no=$postNumStr"
-            }
-
-            if (!isScheduleActiveNow(botId)) throw SchedulePausedException()
-            val postDoc = Jsoup.connect(pcPostDetailUrl)
-                .userAgent("Mozilla/5.0")
-                .header("Cookie", cookie)
-                .scanRead(ScanStep.DETAIL, PostKey(gallType, gallId, postNumStr)).parse()
-
-            val esnoToken = postDoc.select("input[id=e_s_n_o]").attr("value")
+            val mobile = readMobilePost(botId, cookie, PostKey(gallType, gallId, postNumStr))
+            val postDoc = mobile.document
             val commentsJson = filterDcUserComments(
-                fetchAllComments(botId, cookie, pcPostDetailUrl, gallId, postNumStr, gallType, esnoToken),
+                mobile.comments,
                 botId = botId,
                 debugMode = config.isDebugMode,
                 contextLabel = "댓글 스냅샷 재조회"
@@ -2376,335 +2346,8 @@ class BotService : Service() {
         pumResolution: PumResolution? = null,
     ): String? {
             if (!config.isExpertMode) return null
-            val doc = PumSnapshot.withStaticCard(liveDoc, pumResolution)
+            val doc = renderSnapshotDocument(liveDoc, comments, blockedCommentNo, pumResolution)
             sendLog("[디버그] postDoc 스냅샷 저장 시도: $postNumStr", botId)
-
-            // 1. 광고/네비/헤더/푸터/사이드바 등 불필요 요소 제거
-            doc.select(
-                "header.header, nav.nav, footer.dcfoot, .adv-group, .adv-groupno, .adv-groupin, .ad-md, .pwlink, .con-search-box, .outside-search-box, .view-btm-con, .reco-search, #singoPopup, #blockLayer, #voice_share, #sns_share, #bottom_listwrap, .section.right_content, .right_content, .stickyunit"
-            ).remove()
-            doc.head().append("<meta name=\"referrer\" content=\"unsafe-url\">")
-
-            // 2. 모든 script 제거 (JS 간섭 방지)
-            doc.select("script").remove()
-
-            // 3. 댓글창 + 댓글창 이후 불필요 요소 제거
-            // 기준 앵커: #jquery_jplayer (댓글창 바로 앞 요소) 또는 .view_comment
-            val commentParent = doc.selectFirst(".view_content_wrap, article.gallview_contents, .gallview_contents")
-            val commentAnchor = doc.selectFirst(".view_comment, #focus_cmt")
-            val jplayer = doc.getElementById("jquery_jplayer")
-
-            // jplayer 제거
-            jplayer?.remove()
-
-            // 댓글창 이후 형제 요소 제거 (글쓰기 버튼 영역 등)
-            if (commentAnchor != null) {
-                var next = commentAnchor.nextElementSibling()
-                while (next != null) {
-                    val toRemove = next
-                    next = next.nextElementSibling()
-                    toRemove.remove()
-                }
-                commentAnchor.remove()
-            } else {
-                doc.select(".view_comment, #focus_cmt, .view_bottom_btnbox").remove()
-            }
-
-            // 4. commentsArray로 실제 DC 렌더링 구조로 댓글 블록 생성 후 body 끝에 append
-            run {
-                // 차단된 댓글 강조 + 기타 최소 보정 스타일만 head에 삽입
-                doc.head().append("""<style>
-.view_comment{display:block!important}
-.comment_wrap.show{display:block!important}
-.comment_box{display:block!important}
-.cmt_list{display:block!important}
-.cmt_list li.ub-content{display:block!important}
-.reply.show{display:block!important}
-.reply_list{display:block!important}
-.reply_list li.ub-content{display:block!important}
-/* 차단 강조는 스냅샷 뷰어에서만 표시 */
-.voice_wrap iframe{max-width:100%}
-img.written_dccon{max-width:80px;max-height:80px}
-</style>""")
-
-                // 실제 DC 구조로 view_comment 블록 생성
-                // 구조: div.view_comment#focus_cmt > div.comment_wrap.show > div.comment_box > ul.cmt_list
-                // 상위댓글: ul.cmt_list > li.ub-content > div.cmt_info.clear
-                // 답글: ul.cmt_list 다음 li > div.reply.show > div.reply_box > ul.reply_list > li.ub-content > div.reply_info.clear
-                val viewCommentDiv = org.jsoup.nodes.Element("div")
-                viewCommentDiv.addClass("view_comment")
-                viewCommentDiv.attr("id", "focus_cmt")
-                viewCommentDiv.attr("style", "display:block")
-
-                val commentWrap = org.jsoup.nodes.Element("div")
-                commentWrap.addClass("comment_wrap show")
-                commentWrap.attr("style", "display:block")
-
-                val countDiv = org.jsoup.nodes.Element("div")
-                countDiv.addClass("comment_count")
-                val numBox = org.jsoup.nodes.Element("div")
-                numBox.addClass("fl num_box")
-                numBox.html("전체 댓글 <em class=\"font_red\">${comments?.length() ?: 0}</em>개")
-                countDiv.appendChild(numBox)
-                commentWrap.appendChild(countDiv)
-
-                val commentBox = org.jsoup.nodes.Element("div")
-                commentBox.addClass("comment_box")
-                commentBox.attr("style", "display:block")
-
-                val cmtList = org.jsoup.nodes.Element("ul")
-                cmtList.addClass("cmt_list add")
-                cmtList.attr("style", "display:block")
-
-                // 헬퍼: 닉네임 span 생성
-                fun makeNickSpan(nick: String, uid: String, ip: String): org.jsoup.nodes.Element {
-                    val writerSpan = org.jsoup.nodes.Element("span")
-                    writerSpan.addClass("gall_writer ub-writer")
-                    writerSpan.attr("data-nick", nick)
-                    writerSpan.attr("data-uid", uid)
-                    writerSpan.attr("data-ip", ip)
-                    val nickSpan = org.jsoup.nodes.Element("span")
-                    nickSpan.addClass("nickname")
-                    val nickEm = org.jsoup.nodes.Element("em")
-                    nickEm.text(nick)
-                    nickSpan.appendChild(nickEm)
-                    if (ip.isNotEmpty()) {
-                        val ipSpan = org.jsoup.nodes.Element("span")
-                        ipSpan.addClass("ip")
-                        ipSpan.text("($ip)")
-                        nickSpan.appendChild(ipSpan)
-                    } else if (uid.isNotEmpty()) {
-                        val ipSpan = org.jsoup.nodes.Element("span")
-                        ipSpan.addClass("ip")
-                        ipSpan.text("($uid)")
-                        nickSpan.appendChild(ipSpan)
-                    }
-                    writerSpan.appendChild(nickSpan)
-                    return writerSpan
-                }
-
-                // 헬퍼: 텍스트+디시콘+보이스리플 콘텐츠 div 생성 (cmt_txtbox)
-                fun makeTxtBox(memo: String, vrPlayerTag: String, isBlocked: Boolean, isReply: Boolean): org.jsoup.nodes.Element {
-                    val txtBox = org.jsoup.nodes.Element("div")
-                    txtBox.addClass("clear cmt_txtbox" + if (isReply) " btn_re_reply_write_all" else "")
-
-                    val memoDoc = org.jsoup.Jsoup.parseBodyFragment(memo)
-                    val isVoiceReple = memo.contains("voice/player") || vrPlayerTag.contains("voice/player")
-
-                    if (isVoiceReple) {
-                        // 보이스리플: voice_wrap > iframe
-                        val vrIframes = if (vrPlayerTag.isNotEmpty())
-                            org.jsoup.Jsoup.parseBodyFragment(vrPlayerTag).select("iframe[src*=voice]")
-                        else
-                            memoDoc.select("iframe[src*=voice]")
-                        if (vrIframes.isNotEmpty()) {
-                            val voiceWrap = org.jsoup.nodes.Element("div")
-                            voiceWrap.addClass("voice_wrap")
-                            vrIframes.forEach { iframe ->
-                                val src = iframe.attr("src").let { if (it.startsWith("//")) "https:$it" else it }
-                                val iframeEl = org.jsoup.nodes.Element("iframe")
-                                iframeEl.attr("src", src)
-                                iframeEl.attr("width", "280px")
-                                iframeEl.attr("height", "54px")
-                                iframeEl.attr("frameborder", "0")
-                                iframeEl.attr("scrolling", "no")
-                                voiceWrap.appendChild(iframeEl)
-                            }
-                            txtBox.appendChild(voiceWrap)
-                        }
-                    }
-
-                    // 디시콘 처리 (img.written_dccon 또는 video.written_dccon → img로 변환)
-                    val dcconEls = memoDoc.select("img.written_dccon, img[src*=dccon.php], video.written_dccon")
-                    if (dcconEls.isNotEmpty()) {
-                        val mentionEl = memoDoc.select("a.mention").first()
-                        if (mentionEl != null) {
-                            val mentionA = org.jsoup.nodes.Element("a")
-                            mentionA.addClass("mention deco")
-                            mentionA.attr("href", "javascript:;")
-                            mentionA.text(mentionEl.text())
-                            txtBox.appendChild(mentionA)
-                        }
-                        val dcconWrap = org.jsoup.nodes.Element("div")
-                        dcconWrap.addClass("comment_dccon clear")
-                        val dcconImgWrap = org.jsoup.nodes.Element("div")
-                        dcconImgWrap.addClass("coment_dccon_img")
-                        dcconEls.forEach { el ->
-                            val rawSrc = el.attr("src").ifEmpty { el.attr("data-src") }
-                            if (rawSrc.isNotEmpty()) {
-                                val src = if (rawSrc.startsWith("//")) "https:$rawSrc" else rawSrc
-                                val img = org.jsoup.nodes.Element("img")
-                                img.addClass("written_dccon")
-                                img.attr("src", src)
-                                val alt = el.attr("conalt").ifEmpty { el.attr("alt") }
-                                img.attr("alt", alt)
-                                img.attr("title", alt)
-                                dcconImgWrap.appendChild(img)
-                            }
-                        }
-                        dcconWrap.appendChild(dcconImgWrap)
-                        txtBox.appendChild(dcconWrap)
-                    } else if (!isVoiceReple) {
-                        // 일반 텍스트
-                        val mentionEls = memoDoc.select("a.mention")
-                        val mentionTexts = mentionEls.map { el ->
-                            val t = el.text().trim()
-                            if (t.startsWith("@")) t else "@$t"
-                        }
-                        mentionEls.remove()
-                        memoDoc.select("img, video, iframe").remove()
-                        val bodyText = memoDoc.body()?.html()?.trim() ?: ""
-                        val pEl = org.jsoup.nodes.Element("p")
-                        pEl.addClass("usertxt ub-word")
-                        if (mentionTexts.isNotEmpty()) {
-                            val mentionA = org.jsoup.nodes.Element("a")
-                            mentionA.addClass("mention")
-                            mentionA.attr("href", "javascript:;")
-                            mentionA.text(mentionTexts.joinToString(" "))
-                            pEl.appendChild(mentionA)
-                            if (bodyText.isNotEmpty()) pEl.append(" $bodyText")
-                        } else {
-                            pEl.html(bodyText)
-                        }
-                        // 차단 표시는 HTML에 넣지 않음 (뷰어에서만 표시)
-                        txtBox.appendChild(pEl)
-                    }
-                    return txtBox
-                }
-
-                if (comments != null && comments.length() > 0) {
-                    var i = 0
-                    while (i < comments.length()) {
-                        val cmt = comments.getJSONObject(i)
-                        val depth = cmt.optInt("depth", 0)
-                        if (depth != 0) { i++; continue } // 상위 댓글만 여기서 처리
-
-                        val nick = cmt.optString("name", "")
-                        val uid = cmt.optString("user_id", "")
-                        val ip = cmt.optString("ip", "")
-                        val date = cmt.optString("reg_date", "")
-                        val memo = cmt.optString("memo", "")
-                        val vrPlayerTag = cmt.optString("vr_player_tag", "")
-                        val no = cmt.optString("no", "")
-                        val isBlocked = blockedCommentNo != null && no == blockedCommentNo
-
-                        // li.ub-content > div.cmt_info.clear
-                        val li = org.jsoup.nodes.Element("li")
-                        li.addClass("ub-content")
-                        // 차단 강조 HTML 표시 제거
-                        li.attr("id", "comment_li_$no")
-                        li.attr("style", "display:block")
-
-                        val cmt_info = org.jsoup.nodes.Element("div")
-                        cmt_info.addClass("cmt_info clear")
-                        cmt_info.attr("data-no", no)
-
-                        val addbox = org.jsoup.nodes.Element("div")
-                        addbox.addClass("addbox")
-
-                        val nickbox = org.jsoup.nodes.Element("div")
-                        nickbox.addClass("cmt_nickbox")
-                        nickbox.appendChild(makeNickSpan(nick, uid, ip))
-                        addbox.appendChild(nickbox)
-                        addbox.appendChild(makeTxtBox(memo, vrPlayerTag, isBlocked, false))
-                        cmt_info.appendChild(addbox)
-
-                        val frDiv = org.jsoup.nodes.Element("div")
-                        frDiv.addClass("fr clear")
-                        val dateSpan = org.jsoup.nodes.Element("span")
-                        dateSpan.addClass("date_time")
-                        dateSpan.text(date)
-                        frDiv.appendChild(dateSpan)
-                        cmt_info.appendChild(frDiv)
-                        li.appendChild(cmt_info)
-                        cmtList.appendChild(li)
-
-                        // 이 댓글에 속한 답글 수집 (다음 depth==1 댓글들)
-                        val replies = mutableListOf<org.json.JSONObject>()
-                        var j = i + 1
-                        while (j < comments.length() && comments.getJSONObject(j).optInt("depth", 0) == 1) {
-                            replies.add(comments.getJSONObject(j))
-                            j++
-                        }
-
-                        if (replies.isNotEmpty()) {
-                            // li > div.reply.show > div.reply_box > ul.reply_list
-                            val replyOuterLi = org.jsoup.nodes.Element("li")
-                            replyOuterLi.attr("style", "display:block")
-                            val replyDiv = org.jsoup.nodes.Element("div")
-                            replyDiv.addClass("reply show")
-                            replyDiv.attr("style", "display:block")
-                            val replyBox = org.jsoup.nodes.Element("div")
-                            replyBox.addClass("reply_box")
-                            val replyList = org.jsoup.nodes.Element("ul")
-                            replyList.addClass("reply_list")
-                            replyList.attr("id", "reply_list_$no")
-                            replyList.attr("style", "display:block")
-
-                            replies.forEach { rep ->
-                                val rNick = rep.optString("name", "")
-                                val rUid = rep.optString("user_id", "")
-                                val rIp = rep.optString("ip", "")
-                                val rDate = rep.optString("reg_date", "")
-                                val rMemo = rep.optString("memo", "")
-                                val rVrTag = rep.optString("vr_player_tag", "")
-                                val rNo = rep.optString("no", "")
-                                val rBlocked = blockedCommentNo != null && rNo == blockedCommentNo
-
-                                val rLi = org.jsoup.nodes.Element("li")
-                                rLi.addClass("ub-content")
-                                // 차단 강조 HTML 표시 제거
-                                rLi.attr("id", "reply_li_$rNo")
-                                rLi.attr("style", "display:block")
-
-                                val repInfo = org.jsoup.nodes.Element("div")
-                                repInfo.addClass("reply_info clear")
-                                repInfo.attr("data-no", rNo)
-
-                                val rAddbox = org.jsoup.nodes.Element("div")
-                                rAddbox.addClass("addbox")
-                                val rNickbox = org.jsoup.nodes.Element("div")
-                                rNickbox.addClass("cmt_nickbox")
-                                rNickbox.appendChild(makeNickSpan(rNick, rUid, rIp))
-                                rAddbox.appendChild(rNickbox)
-                                rAddbox.appendChild(makeTxtBox(rMemo, rVrTag, rBlocked, true))
-                                repInfo.appendChild(rAddbox)
-
-                                val rFr = org.jsoup.nodes.Element("div")
-                                rFr.addClass("fr clear")
-                                val rDate2 = org.jsoup.nodes.Element("span")
-                                rDate2.addClass("date_time")
-                                rDate2.text(rDate)
-                                rFr.appendChild(rDate2)
-                                repInfo.appendChild(rFr)
-                                rLi.appendChild(repInfo)
-                                replyList.appendChild(rLi)
-                            }
-                            replyBox.appendChild(replyList)
-                            replyDiv.appendChild(replyBox)
-                            replyOuterLi.appendChild(replyDiv)
-                            cmtList.appendChild(replyOuterLi)
-                            i = j
-                        } else {
-                            i++
-                        }
-                    }
-                }
-
-                commentBox.appendChild(cmtList)
-                commentWrap.appendChild(commentBox)
-                viewCommentDiv.appendChild(commentWrap)
-
-                // 원본 댓글창 위치(view_content_wrap 내부)에 삽입, 없으면 body 끝
-                if (commentParent != null) {
-                    commentParent.appendChild(viewCommentDiv)
-                } else {
-                    doc.body()?.appendChild(viewCommentDiv)
-                }
-            }
-
-            // 6. Final inert cleanup runs after generated comments are appended, for every snapshot.
-            PumSnapshot.removeExecutableBehavior(doc)
 
             // 7. Preserve DC's original page DOM and styles; only the unnecessary shell was pruned above.
             return try {
@@ -2749,13 +2392,7 @@ img.written_dccon{max-width:80px;max-height:80px}
             val snapshotDoc = if (existingDoc != null) {
                 existingDoc.clone()
             } else {
-                val snapshotUrl = buildSnapshotUrl(gallType, gallId, postNumStr)
-                sendLog("[디버그] $debugLabel 시도 URL: $snapshotUrl", botId)
-                if (!isScheduleActiveNow(botId)) throw SchedulePausedException()
-                Jsoup.connect(snapshotUrl)
-                    .userAgent(dcUserAgent)
-                    .header("Cookie", cookie)
-                    .gatedGet()
+                readMobilePost(botId, cookie, PostKey(gallType, gallId, postNumStr), includeComments = false).document
             }
 
             val redirectScript = snapshotDoc.select("script").eachText().joinToString("\n")
@@ -2820,45 +2457,32 @@ img.written_dccon{max-width:80px;max-height:80px}
             sendLog("[디버그][게시글] 게시글 상세 접근 시작: 번호 $postNumStr", botId)
         }
 
-        val pcPostDetailUrl =
-            if (gallType == "M") {
-                "https://gall.dcinside.com/mgallery/board/view/?id=$gallId&no=$postNumStr"
-            } else {
-                "https://gall.dcinside.com/mini/board/view/?id=$gallId&no=$postNumStr"
-            }
-
+        val postKey = PostKey(gallType, gallId, postNumStr)
+        val pcPostDetailUrl = DcinsidePostUrls.canonicalDetailUrl(postKey)
         requireActiveScheduleForRequest(botId)
         val detailFetchStartedAt = System.currentTimeMillis()
-        val postDoc = Jsoup.connect(pcPostDetailUrl)
-            .userAgent("Mozilla/5.0")
-            .header("Cookie", cookie)
-            .scanRead(ScanStep.DETAIL, PostKey(gallType, gallId, postNumStr)).parse()
-
+        val mobile = readMobilePost(botId, cookie, postKey)
+        val postDoc = mobile.document
         val detailTitle = postDoc.selectFirst(".title_subject")?.text()
         check(!detailTitle.isNullOrBlank() && postDoc.selectFirst(".write_div") != null) {
             "게시글 상세 응답 확인 실패"
         }
-        if (aiResult != null) {
-            val writer = postDoc.selectFirst(".gallview_head .gall_writer, .gallview_head .ub-writer")
-            if (writer == null) return false
-            if (writer.attr("data-uid") != postUid || writer.attr("data-uid").ifEmpty { writer.attr("data-ip") } != postAuthor ||
-                writer.attr("data-nick") != postNick) return true
+        // A cross-post source, another gallery or a changed author must never supply a moderation target.
+        val writer = postDoc.selectFirst(".gallview_head .gall_writer") ?: return false
+        if (writer.attr("data-uid") != postUid ||
+            writer.attr("data-uid").ifEmpty { writer.attr("data-ip") } != postAuthor ||
+            writer.attr("data-nick") != postNick) {
+            sendLog("[검사 보류] 목록과 모바일 작성자 정보 불일치 · $gallId/$postNumStr", botId)
+            return aiResult != null
         }
         val contentText = postDoc.select(".write_div").text()
         val postRawHtml = postDoc.select(".write_div").outerHtml()
         val hasDcMovie = DcMediaDetection.hasAttachedMovie(postDoc)
         val postImageAlts = extractNonDcconImageAltsFromPost(postDoc)
 
-        val freshCiToken = postDoc.select("input[name=ci_t]").attr("value")
-        val esnoToken = postDoc.select("input[id=e_s_n_o]").attr("value")
-        val tokenToUse = if (freshCiToken.isNotEmpty()) freshCiToken else ciToken
-        if (config.isDebugMode) {
-            sendLog("[디버그][성능] 상세 fetch / 글번호: $postNumStr / ${System.currentTimeMillis() - detailFetchStartedAt}ms", botId)
-        }
-
-        requireActiveScheduleForRequest(botId)
-        val commentFetchStartedAt = System.currentTimeMillis()
-        val rawCommentsArray = fetchAllComments(botId, cookie, pcPostDetailUrl, gallId, postNumStr, gallType, esnoToken)
+        // Mobile CSRF credentials are specific to mobile pagination. Management uses the PC session.
+        val tokenToUse = extractCookieValue(cookie, "ci_c").orEmpty().ifBlank { ciToken }
+        val rawCommentsArray = mobile.comments
         val commentsArray = filterDcUserComments(
             rawCommentsArray,
             botId = botId,
@@ -2866,18 +2490,20 @@ img.written_dccon{max-width:80px;max-height:80px}
             contextLabel = "게시글 $postNumStr"
         )
         if (config.isDebugMode) {
-            sendLog("[디버그][게시글] 번호: $postNumStr / 댓글 수 (API): ${rawCommentsArray.length()} / 검사 대상: ${commentsArray?.length() ?: 0}", botId)
-            sendLog("[디버그][성능] 댓글 fetch / 글번호: $postNumStr / ${System.currentTimeMillis() - commentFetchStartedAt}ms", botId)
+            sendLog("[디버그][모바일] 번호: $postNumStr / 댓글 수: ${rawCommentsArray.length()} / 검사 대상: ${commentsArray?.length() ?: 0}", botId)
+            sendLog("[디버그][성능] 모바일 본문·댓글 / 글번호: $postNumStr / ${System.currentTimeMillis() - detailFetchStartedAt}ms", botId)
         }
-        val postKey = PostKey(gallType = gallType, gallId = gallId, postNo = postNumStr)
         val access = config.access
         if (access != null && (access.success(ScanStep.COMMENTS, postKey) || access.success(ScanStep.DETAIL, postKey))) {
             sendLog("[접근 복구] 본문과 댓글 조회 정상 · 검사 재개 · $gallId/$postNumStr", botId)
         }
-        val legacyPostText = "$text $contentText"
+        val legacyPostText = "$detailTitle $contentText"
         val pumParse = parsePumStructure(
             shouldInspect = true,
-            parse = { PumParser.parseDetail(postDoc) },
+            parse = {
+                if (mobile.crosspost != null) PumDetection(PumDetectionStatus.PUM_CONFIRMED)
+                else PumParser.parseDetail(postDoc)
+            },
             onFailure = { logPumParseFailure(botId, postKey) },
         )
         val pumDetection = pumParse.detection
@@ -2888,8 +2514,8 @@ img.written_dccon{max-width:80px;max-height:80px}
             if (!pumResolutionAttempted) {
                 pumResolutionAttempted = true
                 cachedPumResolution = runCatching {
-                    checkNotNull(pumSourceResolver) { "PUM resolver missing for snapshot/filter scan cycle" }
-                        .resolve(postDoc, pcPostDetailUrl)
+                    val resolver = checkNotNull(pumSourceResolver) { "PUM resolver missing for snapshot/filter scan cycle" }
+                    mobile.crosspost?.let(resolver::resolveMobileCard) ?: resolver.resolve(postDoc, pcPostDetailUrl)
                 }.getOrElse {
                     if (it is SchedulePausedException || it is CancellationException) throw it
                     PumResolution(PumSourceStatus.TEMPORARY_FAILURE)
@@ -3211,14 +2837,15 @@ img.written_dccon{max-width:80px;max-height:80px}
             return result
         }
 
-        fun fetchLatestCommentsArray(): org.json.JSONArray? {
+        fun fetchLatestSnapshot(): MobilePost? {
             return runCatching {
-                filterDcUserComments(
-                    fetchAllComments(botId, cookie, pcPostDetailUrl, gallId, postNumStr, gallType, esnoToken),
+                val fresh = readMobilePost(botId, cookie, postKey)
+                fresh.copy(comments = filterDcUserComments(
+                    fresh.comments,
                     botId = botId,
                     debugMode = config.isDebugMode,
                     contextLabel = "최신 댓글 스냅샷 재조회"
-                )
+                ) ?: JSONArray())
             }.onFailure {
                 if (it is SchedulePausedException || it is CancellationException || it is ScanDenied) throw it
                 sendLog("[스냅샷][전체] 최신 댓글 재조회 실패: ${it.javaClass.simpleName} / ${it.message ?: "원인 불명"}", botId)
@@ -3540,10 +3167,10 @@ img.written_dccon{max-width:80px;max-height:80px}
             )) return false
         val adjustedCommentCount = (currentCommentCount - deletedCommentCount).coerceAtLeast(0)
         if (deletedCommentCount > 0 && config.isExpertMode && config.isSnapshotAll) {
-            val latestCommentsArray = fetchLatestCommentsArray()
-            if (latestCommentsArray != null && GlobalBotState.tryLockGeneralSnapshot(config.scanScopeId, botId, gallType, gallId, postNumStr)) {
+            val refreshed = fetchLatestSnapshot()
+            if (refreshed != null && GlobalBotState.tryLockGeneralSnapshot(config.scanScopeId, botId, gallType, gallId, postNumStr)) {
                 try {
-                    val refreshedSnapshotPath = saveSnapshotFromDoc(postDoc, latestCommentsArray)
+                    val refreshedSnapshotPath = saveSnapshotFromDoc(refreshed.document, refreshed.comments)
                     if (!refreshedSnapshotPath.isNullOrBlank()) {
                         dbSnapshotPath = refreshedSnapshotPath
                         sendLog("[스냅샷][전체] 댓글 삭제 반영 저장 완료: $refreshedSnapshotPath", botId)

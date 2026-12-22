@@ -60,7 +60,8 @@ object DcinsidePostUrls {
         val lower = url.lowercase(Locale.ROOT)
 
         parseMobilePath(url)?.let { (id, no) ->
-            return DcPostLocator(id, no, "M", "https://gall.dcinside.com/mgallery/board/view/?id=$id&no=$no")
+            val type = if (lower.startsWith("https://m.dcinside.com/mini/") || lower.startsWith("http://m.dcinside.com/mini/")) "MI" else "M"
+            return DcPostLocator(id, no, type, canonicalDetailUrl(PostKey(type, id, no)))
         }
 
         val id = queryValue(url, "id").orEmpty()
@@ -84,7 +85,7 @@ object DcinsidePostUrls {
     fun desktopUrl(rawUrl: String): String = parsePostLocator(rawUrl)?.refererUrl ?: rawUrl.trim()
 
     private fun parseMobilePath(url: String): Pair<String, String>? {
-        val match = Regex("""https?://m\.dcinside\.com/(?:mini/)?board/([^/?#]+)/([0-9]+)""", RegexOption.IGNORE_CASE).find(url)
+        val match = Regex("""https?://m\.dcinside\.com/(?:mini/(?:board/)?|board/)([^/?#]+)/([0-9]+)""", RegexOption.IGNORE_CASE).find(url)
             ?: return null
         return decode(match.groupValues[1]) to decode(match.groupValues[2])
     }

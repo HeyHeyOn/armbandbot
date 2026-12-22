@@ -76,36 +76,9 @@ import java.util.Locale
 
 
 
-private fun fetchPostDocument(url: String) = Jsoup.connect(DcinsidePostUrls.desktopUrl(url))
-    .userAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36")
-    .get()
-
-private fun fetchCommentDcconRefs(url: String, postHtml: String): List<DcconRef> {
-    val locator = DcinsidePostUrls.parsePostLocator(url) ?: return emptyList()
-    val doc = Jsoup.parse(postHtml)
-    val esnoToken = doc.select("input[id=e_s_n_o]").attr("value")
-    val refs = linkedMapOf<String, DcconRef>()
-    val comments = DcCommentPages.collect { page ->
-        val response = Jsoup.connect("https://gall.dcinside.com/board/comment/")
-            .userAgent("Mozilla/5.0")
-            .header("Referer", locator.refererUrl)
-            .header("X-Requested-With", "XMLHttpRequest")
-            .data("id", locator.gallId)
-            .data("no", locator.postNo)
-            .data("cmt_id", locator.gallId)
-            .data("cmt_no", locator.postNo)
-            .data("e_s_n_o", esnoToken)
-            .data("comment_page", page.toString())
-            .data("sort", "D")
-            .data("_GALLTYPE_", locator.gallType)
-            .ignoreContentType(true)
-            .method(org.jsoup.Connection.Method.POST)
-            .execute()
-        response.body()
-    }
-    val json = org.json.JSONObject().put("comments", comments).toString()
-    DcconFilter.extractDcconRefsFromCommentApiJson(json).forEach { refs.putIfAbsent("${it.source}:${it.token}", it) }
-    return refs.values.toList()
+private fun fetchMobileDocument(url: String, includeComments: Boolean): MobilePost {
+    val locator = requireNotNull(DcinsidePostUrls.parsePostLocator(url)) { "게시글 주소를 확인해 주세요." }
+    return MobilePostReader.read(PostKey(locator.gallType, locator.gallId, locator.postNo), "", includeComments) {}
 }
 
 private fun fetchDcconPackageDetail(tokenOrUrl: String): DcconPackageDetail? {
@@ -2388,7 +2361,7 @@ fun BotDetailScreen(botId: String, openBlockLogTrigger: Boolean, onTriggerConsum
                                         isExtractingImageAlts = true
                                         coroutineScope.launch(Dispatchers.IO) {
                                             try {
-                                                val doc = fetchPostDocument(imageAltExtractUrlText)
+                                                val doc = fetchMobileDocument(imageAltExtractUrlText, includeComments = false).document
                                                 val refs = DcconFilter.extractImageAltImageRefs(doc.html())
                                                 val entries = refs.joinToString("\n") { ref -> if (ref.imageUrl != null) "${ref.alt} #${ref.imageUrl}" else ref.alt }
                                                 withContext(Dispatchers.Main) {
@@ -2596,10 +2569,13 @@ fun BotDetailScreen(botId: String, openBlockLogTrigger: Boolean, onTriggerConsum
                                         isExtractingDccons = true
                                         coroutineScope.launch(Dispatchers.IO) {
                                             try {
-                                                val doc = fetchPostDocument(dcconExtractUrlText)
+                                                val post = fetchMobileDocument(dcconExtractUrlText, includeComments = true)
+                                                val doc = post.document
                                                 val bodyRefs = DcconFilter.extractDcconRefs(doc.select(".write_div").outerHtml())
                                                     .map { it.copy(source = "본문") }
-                                                val commentRefs = fetchCommentDcconRefs(dcconExtractUrlText, doc.html())
+                                                val commentRefs = DcconFilter.extractDcconRefsFromCommentApiJson(
+                                                    org.json.JSONObject().put("comments", post.comments).toString()
+                                                )
                                                 val dccons = (bodyRefs + commentRefs).distinctBy { "${it.source}:${it.token}" }
                                                 withContext(Dispatchers.Main) {
                                                     if (dccons.isEmpty()) extractedAltsError = "본문/댓글에서 디시콘 URL을 찾지 못했습니다." else extractedDcconsList = dccons

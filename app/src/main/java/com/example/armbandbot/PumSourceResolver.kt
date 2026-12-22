@@ -269,6 +269,28 @@ class PumSourceResolver(
         val author = document.selectFirst(".gall_writer, .ub-writer")?.let { writer ->
             writer.attr("data-nick").ifBlank { writer.text() }.normalizeWhitespace()
         }.orEmpty()
+        val result = resolveBody(key, sourceUrl, title, author, body)
+        return if (deadline.expired()) PumResolution(PumSourceStatus.TEMPORARY_FAILURE, key, sourceUrl) else result
+    }
+
+    internal fun resolveMobileCard(card: MobileCard): PumResolution {
+        val url = DcinsidePostUrls.canonicalDetailUrl(card.key)
+        val source = resolveBody(card.key, url, card.title, card.author, card.body)
+        val root = Element("div")
+        val header = root.appendElement("header").addClass("gallview_head")
+        header.appendElement("h3").addClass("title").text(card.gallery)
+        header.appendElement("span").addClass("gall_writer").appendElement("span")
+            .addClass("nickname").appendElement("em").text(card.author)
+        val anchor = root.appendElement("div").addClass("cloned_card_body").appendElement("a").attr("href", url)
+        anchor.appendElement("div").addClass("cloned_subject").appendElement("h4").text(card.title)
+        anchor.appendElement("p").text(source.bodyText)
+        source.mediaSources.firstOrNull()?.let { image ->
+            anchor.appendElement("div").addClass("cloned_media").appendElement("img").attr("src", image)
+        }
+        return source.copy(dynamicCardHtml = root.html())
+    }
+
+    private fun resolveBody(key: PostKey, sourceUrl: String, title: String, author: String, body: Element): PumResolution {
         val sanitized = sanitizeBody(body)
         val bodyText = sanitized.text().normalizeWhitespace()
         val imageAlts = sanitized.select("img[alt]").map { it.attr("alt").normalizeWhitespace() }.filter { it.isNotEmpty() }
@@ -282,7 +304,6 @@ class PumSourceResolver(
         ).joinToString("") { value -> "${value.toByteArray(Charsets.UTF_8).size}:$value" }
         val hash = MessageDigest.getInstance("SHA-256").digest(hashInput.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
-        if (deadline.expired()) return PumResolution(PumSourceStatus.TEMPORARY_FAILURE, key, sourceUrl)
         return PumResolution(
             status = PumSourceStatus.RESOLVED,
             sourceKey = key,
