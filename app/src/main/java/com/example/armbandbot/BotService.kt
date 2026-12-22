@@ -1514,6 +1514,9 @@ class BotService : Service() {
 
             try {
                 automationRunner(botId, currentCookie).runDueBumps()
+                if (botPref.getBoolean(RENEW_ON, false)) {
+                    runRenewalCycle(botPref, currentCookie, dcUserAgent) { sendLog("[갱신 차단] $it", botId) }
+                }
                 maybeRefreshGallerySettings(
                     botId = botId,
                     botPref = botPref,

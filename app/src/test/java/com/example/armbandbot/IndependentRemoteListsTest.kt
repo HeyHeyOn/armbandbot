@@ -27,8 +27,8 @@ class IndependentRemoteListsTest {
         assertTrue(runCatching { parseSimpleRemoteList("x".repeat(REMOTE_MAX_BYTES+1),RemoteSourceKind.GITHUB) }.isFailure)
     }
     @Test fun whiteAndBlackChannelsHaveDifferentConfigurationKeys() {
-        assertEquals(7,REMOTE_CHANNEL_KEYS.size)
-        assertEquals(7,REMOTE_CHANNEL_KEYS.map { remoteListPrefKey(it,"url") }.distinct().size)
+        assertEquals(8,REMOTE_CHANNEL_KEYS.size)
+        assertEquals(8,REMOTE_CHANNEL_KEYS.map { remoteListPrefKey(it,"url") }.distinct().size)
         assertTrue("user_whitelist" in REMOTE_CHANNEL_KEYS && "nickname_whitelist" in REMOTE_CHANNEL_KEYS)
     }
     @Test fun upgradePreservesTypedSourcesCachesLocalListsAndOffState() {

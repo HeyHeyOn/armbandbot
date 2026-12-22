@@ -42,12 +42,12 @@ internal class RemoteListClient(private val download:((String,String?)->RemoteDo
                     if(config==null && p.getBoolean(remoteListPrefKey(channel,"enabled"),false))p.edit().putString(remoteListPrefKey(channel,"status"),"목록 주소를 확인하세요.").apply()
                 }
             }
-            val selected=if(only==null)all else all.filter { it.channel==only || (it.format=="LEGACY" && all.any { target->target.channel==only && target.source==it.source }) }
+            val selected=if(only==null)all.filter { it.channel!=RENEW || p.getBoolean(RENEW_ON,false) } else all.filter { it.channel==only || (it.format=="LEGACY" && all.any { target->target.channel==only && target.source==it.source }) }
             var changed=false
             for(group in selected.groupBy { it.source }.values) {
                 val due=group.filter { config ->
                     val last=if(p.getString(config.k("attempt_source"),"")==config.source)p.getLong(config.k("last_attempt"),0)else 0L
-                    force || last<=0 || now<last || now-last>=config.interval
+                    force || p.getLong(config.k("attempt_generation"),-1)!=config.generation || last<=0 || now<last || now-last>=config.interval
                 }
                 if(due.isEmpty())continue
                 val first=due.first()
@@ -56,14 +56,14 @@ internal class RemoteListClient(private val download:((String,String?)->RemoteDo
                 val etag=if(same && tags.size==1)tags.single() else null
                 try {
                     beforeRequest()
-                    val attempt=p.edit();due.forEach { attempt.putLong(it.k("last_attempt"),now).putString(it.k("attempt_source"),it.source) };attempt.apply()
+                    val attempt=p.edit();due.forEach { attempt.putLong(it.k("attempt_generation"),it.generation).remove(it.k("synced_generation")).putLong(it.k("last_attempt"),now).putString(it.k("attempt_source"),it.source) };attempt.apply()
                     val received=download?.invoke(first.url,etag) ?: downloadRemoteLists(first.url,etag,beforeRequest)
                     beforeRequest()
                     val current=due.filter { remoteChannelConfig(p,it.channel)==it }
                     if(current.isEmpty())continue
                     if(received.status==304) {
                         require(same)
-                        val editor=p.edit();current.forEach { editor.putString(it.k("status"),"변경 없음 · 마지막 정상 목록 유지") };editor.apply();continue
+                        val editor=p.edit();current.forEach { editor.putLong(it.k("last_success"),now).putLong(it.k("synced_generation"),it.generation).putString(it.k("status"),"변경 없음 · 마지막 정상 목록 유지") };editor.apply();continue
                     }
                     require(received.status==200 && received.body.size<=REMOTE_MAX_BYTES)
                     val body=Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(received.body)).toString()
@@ -75,7 +75,7 @@ internal class RemoteListClient(private val download:((String,String?)->RemoteDo
                         val encoded=JSONArray(values).toString()
                         if(p.getString(config.k("cache_source"),"")!=config.source || p.getString(config.k("cache"),null)!=encoded)changed=true
                         editor.putString(config.k("cache"),encoded).putString(config.k("cache_source"),config.source).putString(config.k("etag"),received.etag)
-                            .putLong(config.k("last_success"),now).putString(config.k("status"),"수신 완료 · ${values.size}개")
+                            .putLong(config.k("synced_generation"),config.generation).putLong(config.k("last_success"),now).putString(config.k("status"),"수신 완료 · ${values.size}개")
                     }
                     editor.apply()
                 } catch(e:kotlinx.coroutines.CancellationException) { throw e }

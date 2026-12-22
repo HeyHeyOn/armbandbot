@@ -17,7 +17,7 @@ import com.heyheyon.armbandbot.ui.*
 import kotlinx.coroutines.launch
 
 internal fun remoteListLabel(channel:String)=when(channel) {
-    "normal"->"일반 금지어";"bypass"->"우회 금지어";"user_blacklist"->"ID/IP 블랙리스트";"user_whitelist"->"ID/IP 화이트리스트"
+    RENEW -> "갱신 차단"; "normal"->"일반 금지어";"bypass"->"우회 금지어";"user_blacklist"->"ID/IP 블랙리스트";"user_whitelist"->"ID/IP 화이트리스트"
     "nickname_blacklist"->"닉네임 블랙리스트";"nickname_bypass_blacklist"->"닉네임 우회 블랙리스트";"nickname_whitelist"->"닉네임 화이트리스트";else->error("알 수 없는 목록")
 }
 

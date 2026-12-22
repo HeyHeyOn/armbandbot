@@ -18,7 +18,7 @@ internal const val BOT_SETTINGS_MAX_IMPORT_BYTES = 1024 * 1024
 private val DEFAULT_URL_WHITELIST = setOf("dcinside.com", "dcinside.kr", "youtube.com", "youtu.be")
 
 internal val EXPORTABLE_STRING_KEYS = listOf(
-    JEV_PROMPT, AI_TARGETS,
+    JEV_PROMPT, AI_TARGETS, RENEW_IDS, RENEW_REASON, RENEW_GALLERY,
     RUN_SCHEDULE_WINDOWS_JSON_KEY,
     BUMP_RULES_KEY, MOVE_RULES_KEY, "remote_lists_kind", "remote_lists_url",
     "target_urls",
@@ -46,7 +46,7 @@ internal val EXPORTABLE_BOOLEAN_KEYS = listOf(
     "is_pum_source_filter_mode", "pum_recheck_every_cycle", ALL_POSTS_RECHECK_KEY,
     "pum_block_all_posts", "pum_use_custom_action_config", "pum_delete_only_mode", "pum_delete_post_on_block",
     "independent_scan_state_enabled", "run_schedule_enabled",
-    BUMP_ENABLED_KEY, MOVE_ENABLED_KEY, REMOTE_ENABLED_KEY, RECOMMEND_GUARD_ENABLED,
+    BUMP_ENABLED_KEY, MOVE_ENABLED_KEY, REMOTE_ENABLED_KEY, RECOMMEND_GUARD_ENABLED, RENEW_ON,
     "bypass_ignore_case_enabled", "bypass_unicode_normalization_enabled",
     "is_debug_mode", "is_expert_mode", "is_snapshot_blocked", "is_snapshot_all"
 ) + REMOTE_CHANNEL_EXPORT_BOOLEAN_KEYS
@@ -54,7 +54,7 @@ internal val EXPORTABLE_BOOLEAN_KEYS = listOf(
 internal val EXPORTABLE_INT_KEYS = listOf(
     JEV_REVIEW, JEV_BLOCK, AI_DAILY_LIMIT,
     "gallery_setting_mobile_time_minutes", "gallery_setting_mobile_ips_time_minutes",
-    RECOMMEND_GUARD_SECONDS, RECOMMEND_GUARD_COUNT,
+    RECOMMEND_GUARD_SECONDS, RECOMMEND_GUARD_COUNT, RENEW_HOURS, RENEW_LEAD, RENEW_INTERVAL,
     RATE_IP_SECONDS_KEY, RATE_IP_COUNT_KEY, RATE_UID_SECONDS_KEY, RATE_UID_COUNT_KEY, RATE_DURATION_KEY,
     REPEAT_WINDOW_KEY, REPEAT_COUNT_KEY, REPEAT_SIMILARITY_KEY, REPEAT_MIN_LENGTH_KEY, REPEAT_DURATION_KEY,
     "block_duration_hours", "kkang_post_min", "kkang_comment_min", "kkang_total_min", "spam_code_length",
@@ -297,6 +297,9 @@ internal fun defaultStringValue(key: String): String? = when (key) {
 }
 
 internal fun defaultIntValue(key: String): Int = when (key) {
+    RENEW_HOURS -> 744
+    RENEW_LEAD -> 1440
+    RENEW_INTERVAL -> 360
     AI_DAILY_LIMIT -> 0
     JEV_REVIEW -> 70
     JEV_BLOCK -> 95

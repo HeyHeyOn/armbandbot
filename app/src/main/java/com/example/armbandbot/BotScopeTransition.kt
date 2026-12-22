@@ -15,6 +15,8 @@ internal fun prepareCopiedBotSettingsSnapshot(
         this["is_running"] = false
         this["should_restore_after_restart"] = false
         this[RECOMMEND_GUARD_ENABLED] = false
+        this[RENEW_ON] = false
+        keys.removeAll { it.startsWith(RENEW_STATE) }
         this[BUMP_ENABLED_KEY] = false
         this[MOVE_ENABLED_KEY] = false
         this[REMOTE_ENABLED_KEY] = false

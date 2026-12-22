@@ -17,7 +17,7 @@ internal fun ensureRemoteListSettings(p:SharedPreferences) {
 internal fun effectiveRemoteLists(p:SharedPreferences):RemoteLists? {
     ensureRemoteListSettings(p)
     val values=linkedMapOf<String,List<String>>()
-    REMOTE_CHANNEL_KEYS.forEach { channel ->
+    REMOTE_CHANNEL_KEYS.filterNot { it == RENEW }.forEach { channel ->
         cachedRemoteChannelValues(p, channel)?.let { values[channel] = it }
     }
     return if(values.isEmpty())null else RemoteLists(values)

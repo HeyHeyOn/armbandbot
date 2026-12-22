@@ -24,7 +24,7 @@ private fun migrateRetiredGroqModel(provider: String, model: String): String {
 }
 
 private val BOOLEAN_PREF_DEFAULTS: Map<String, Boolean> = mapOf(
-    RECOMMEND_GUARD_ENABLED to false,
+    RENEW_ON to false, RECOMMEND_GUARD_ENABLED to false,
     ALL_POSTS_RECHECK_KEY to false,
     WORD_FILTER_ENABLED_KEY to true,
     YUDONG_FILTER_ENABLED_KEY to true,
@@ -143,7 +143,7 @@ private val BOOLEAN_PREF_DEFAULTS: Map<String, Boolean> = mapOf(
 private val INT_PREF_DEFAULTS: Map<String, Int> = mapOf(
     AI_DAILY_LIMIT to 0,
     JEV_REVIEW to 70, JEV_BLOCK to 95,
-    RECOMMEND_GUARD_SECONDS to 180, RECOMMEND_GUARD_COUNT to 10,
+    RENEW_HOURS to 744, RENEW_LEAD to 1440, RENEW_INTERVAL to 360, RECOMMEND_GUARD_SECONDS to 180, RECOMMEND_GUARD_COUNT to 10,
     RATE_IP_SECONDS_KEY to 60, RATE_UID_SECONDS_KEY to 60, RATE_IP_COUNT_KEY to 10, RATE_UID_COUNT_KEY to 5,
     REPEAT_WINDOW_KEY to 10, REPEAT_COUNT_KEY to 4, REPEAT_SIMILARITY_KEY to 85, REPEAT_MIN_LENGTH_KEY to REPEAT_DEFAULT_MIN_LENGTH,
     "ai_block_duration_hours" to -1,
@@ -190,6 +190,7 @@ private val FLOAT_PREF_DEFAULTS: Map<String, Float> = mapOf(
 )
 
 private val STRING_PREF_DEFAULTS: Map<String, String> = mapOf(
+    RENEW_IDS to "", RENEW_REASON to "갱차", RENEW_GALLERY to "",
     "ai_block_process_mode" to "BLOCK",
     AI_TARGETS to AiScope.ALL.name,
     "ai_filter_model" to "gpt-4o-mini",

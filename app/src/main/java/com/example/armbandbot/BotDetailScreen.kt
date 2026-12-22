@@ -926,6 +926,8 @@ fun BotDetailScreen(botId: String, openBlockLogTrigger: Boolean, onTriggerConsum
                     AiFilterSettingsPanel(botId, onEnabledChange = { isAiFilterMode = it }, onBack = { currentSubScreen = null })
                 } else if (activeSubScreen == "SCHEDULE") {
                     BotRunScheduleSettingsScreen(botPref, colors) { currentSubScreen = null }
+                } else if (activeSubScreen == RENEW) {
+                    RenewalScreen(botPref, colors) { currentSubScreen = null }
                 } else if (activeSubScreen == RECOMMEND_GUARD_ROUTE) {
                     RecommendationSettingsScreen(botPref, colors) { currentSubScreen = null }
                 } else if (AutomationSettingsPage.forRoute(activeSubScreen) != null) {

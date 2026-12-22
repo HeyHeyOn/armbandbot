@@ -3,7 +3,7 @@ package com.heyheyon.armbandbot
 import org.json.JSONArray
 
 /** A remote source belongs to one existing local list; no list-type columns are needed. */
-internal val REMOTE_CHANNEL_KEYS = linkedSetOf("normal", "bypass", "user_blacklist", "user_whitelist", "nickname_blacklist", "nickname_bypass_blacklist", "nickname_whitelist")
+internal val REMOTE_CHANNEL_KEYS = linkedSetOf(RENEW, "normal", "bypass", "user_blacklist", "user_whitelist", "nickname_blacklist", "nickname_bypass_blacklist", "nickname_whitelist")
 internal const val REMOTE_CHANNEL_VERSION_KEY = "remote_channels_version"
 internal fun remoteListPrefKey(channel: String, field: String): String {
     require(channel in REMOTE_CHANNEL_KEYS)
@@ -11,7 +11,7 @@ internal fun remoteListPrefKey(channel: String, field: String): String {
 }
 internal fun remoteListSourceId(url: String, kind: RemoteSourceKind, format: String): String = "${kind.name}|$format|$url"
 internal fun remoteChannelTitle(channel: String): String = when(channel) {
-    "normal" -> "일반 금지어"; "bypass" -> "우회 금지어"
+    RENEW -> "갱신 차단"; "normal" -> "일반 금지어"; "bypass" -> "우회 금지어"
     "user_blacklist" -> "ID/IP 블랙리스트"; "user_whitelist" -> "ID/IP 화이트리스트"
     "nickname_blacklist" -> "닉네임 블랙리스트"; "nickname_bypass_blacklist" -> "닉네임 우회 블랙리스트"
     "nickname_whitelist" -> "닉네임 화이트리스트"; else -> error("지원하지 않는 목록")
