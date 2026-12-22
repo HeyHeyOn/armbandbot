@@ -177,6 +177,9 @@ internal class AiScanPipeline(
                     throw e
                 } catch (e: SchedulePausedException) {
                     throw e
+                } catch (denied: ScanDenied) {
+                    // Keep the evaluated entry. The owner resumes it after the shared scan pause.
+                    throw denied
                 } catch (e: Exception) {
                     log("AI 원문 재확인 실패 · ${entry.item.postNo} · ${e.javaClass.simpleName}")
                     false

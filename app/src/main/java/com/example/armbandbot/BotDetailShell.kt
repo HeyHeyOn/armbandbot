@@ -65,7 +65,7 @@ internal enum class BotRunTone { RUNNING, WAITING, STOPPED, ATTENTION }
 internal class BotRunStatus(val label: String, val tone: BotRunTone)
 
 internal fun botRunTone(label: String, loggedIn: Boolean): BotRunTone = when {
-    !loggedIn || label.contains("오류") -> BotRunTone.ATTENTION
+    !loggedIn || label.contains("오류") || label.startsWith("접근 ") -> BotRunTone.ATTENTION
     label == "실행 중" -> BotRunTone.RUNNING
     label.startsWith("예약 대기") -> BotRunTone.WAITING
     else -> BotRunTone.STOPPED
@@ -73,7 +73,9 @@ internal fun botRunTone(label: String, loggedIn: Boolean): BotRunTone = when {
 
 /** The same status line the bot list shows, refreshed every minute. */
 @Composable
-internal fun rememberBotRunStatus(p: SharedPreferences, isRunning: Boolean): BotRunStatus {
+internal fun rememberBotRunStatus(p: SharedPreferences, isRunning: Boolean, botId: String): BotRunStatus {
+    val accessPrefs = androidx.compose.ui.platform.LocalContext.current.scanAccessPrefs(botId)
+    val accessRevision = rememberPreferenceRevision(accessPrefs)
     val revision = rememberPreferenceRevision(p)
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -82,9 +84,10 @@ internal fun rememberBotRunStatus(p: SharedPreferences, isRunning: Boolean): Bot
             delay(60_000L - now % 60_000L)
         }
     }
-    return remember(revision, isRunning, now) {
+    return remember(revision, accessRevision, isRunning, now, botId) {
         val loggedIn = !p.getString("saved_cookie", "").isNullOrBlank()
-        val label = botScheduleStatus(loggedIn, isRunning, now, ZoneId.systemDefault(), loadBotRunSchedule(p))
+        val base = botScheduleStatus(loggedIn, isRunning, now, ZoneId.systemDefault(), loadBotRunSchedule(p))
+        val label = ScanAccess(accessPrefs).label(base, System.currentTimeMillis())
         BotRunStatus(label, botRunTone(label, loggedIn))
     }
 }

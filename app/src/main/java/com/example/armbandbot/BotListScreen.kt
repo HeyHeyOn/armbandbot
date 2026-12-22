@@ -58,7 +58,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.time.ZoneId
 import java.util.UUID
 import kotlin.math.roundToInt
 
@@ -468,23 +467,13 @@ fun BotListItem(
     val botPref = context.getSharedPreferences("bot_prefs_$botId", Context.MODE_PRIVATE)
     val botName = botPref.getString("bot_name", "이름 없는 봇") ?: "이름 없는 봇"
     var isRunning by rememberBotRunning(botPref)
-    var nowEpochMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            nowEpochMillis = System.currentTimeMillis()
-            delay(60_000L - nowEpochMillis % 60_000L)
-        }
-    }
-    val runSchedule = loadBotRunSchedule(botPref)
-    val isLoggedIn = !botPref.getString("saved_cookie", "").isNullOrBlank()
-    val statusText = botScheduleStatus(isLoggedIn, isRunning, nowEpochMillis, ZoneId.systemDefault(), runSchedule)
+    val status = rememberBotRunStatus(botPref, isRunning, botId)
 
     val isDarkMode = LocalIsDarkMode.current
     val colors = botColors(isDarkMode)
     val cardBgColor = colors.card
     val textColor = colors.text
     val dividerColor = colors.divider
-    val status = BotRunStatus(statusText, botRunTone(statusText, isLoggedIn))
 
     val currentIndex by rememberUpdatedState(index)
     val isDragging = draggingIndex == index

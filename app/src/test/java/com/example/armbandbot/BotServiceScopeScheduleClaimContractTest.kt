@@ -159,8 +159,10 @@ class BotServiceScopeScheduleClaimContractTest {
         assertTrue(comments.contains("DcCommentPages.collect { page ->"))
         assertTrue(comments.contains(".data(\"comment_page\", page.toString())"))
         assertTrue(detail.contains("requireActiveScheduleForRequest(botId)"))
-        assertTrue(detail.contains(".gatedGet()"))
-        assertTrue(comments.contains(".gatedExecute()"))
+        assertTrue(detail.contains(".scanRead(ScanStep.DETAIL,"))
+        assertFalse(detail.contains("updateLastCheckedNumber("))
+        assertTrue(service.contains("scanResponse(this, step, key, RuntimeRequestGate.requireCurrent()::beforeRequest)"))
+        assertTrue(comments.contains(".scanRead(ScanStep.COMMENTS,"))
         assertTrue(scan.substringAfter("if (result.decision.requiresFollowUp())").contains("aiResult = result,"))
         assertTrue(scan.contains("!aiResult.matches(postKey, currentAiPostInput)"))
     }

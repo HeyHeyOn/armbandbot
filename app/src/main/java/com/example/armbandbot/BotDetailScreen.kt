@@ -1783,7 +1783,7 @@ fun BotDetailScreen(botId: String, openBlockLogTrigger: Boolean, onTriggerConsum
                 }
             }
             else {
-                val runStatus = rememberBotRunStatus(botPref, isRunning)
+                val runStatus = rememberBotRunStatus(botPref, isRunning, botId)
                 val exportSettings: () -> Unit = {
                     val safeName = botName.replace(Regex("[\\/:*?\"<>|]"), "_").trim().ifBlank { "bot" }
                     exportLauncher.launch("${safeName}_settings_$ARMBANDBOT_APP_VERSION.json")

@@ -121,8 +121,9 @@ class BotService : Service() {
     }
 
     private suspend fun runRecommendationMonitor(botId: String, p: android.content.SharedPreferences, initialCookie: String) {
+        val access = ScanAccess(scanAccessPrefs(botId))
         val monitor = RecommendationMonitor(p,
-            allowed = { p.getBoolean("is_running", false) && !p.getBoolean("session_login_required", false) &&
+            allowed = { access.remaining() == 0L && p.getBoolean("is_running", false) && !p.getBoolean("session_login_required", false) &&
                 !p.getBoolean("session_webview_fallback_pending", false) && isScheduleActiveNow(botId) },
             scan = { observer ->
                 val config = loadBotConfig(botId, snapshotScanPreferences(p))
@@ -185,6 +186,7 @@ class BotService : Service() {
 
     private data class BotConfig(
         val aiPipeline: AiScanPipeline? = null,
+        val access: ScanAccess? = null,
         val scanScopeId: String,
         val isDebugMode: Boolean,
         val isExpertMode: Boolean,
@@ -467,6 +469,9 @@ class BotService : Service() {
 
     private fun Connection.gatedExecute(): Connection.Response =
         executeGatedJsoup(this, RuntimeRequestGate.requireCurrent()::beforeRequest)
+
+    private fun Connection.scanRead(step: ScanStep, key: PostKey? = null): Connection.Response =
+        scanResponse(this, step, key, RuntimeRequestGate.requireCurrent()::beforeRequest)
 
     private fun Connection.gatedGet(): org.jsoup.nodes.Document =
         method(Connection.Method.GET).gatedExecute().parse()
@@ -1379,10 +1384,11 @@ class BotService : Service() {
             independent = botPref.getBoolean("independent_scan_state_enabled", false),
         )
 
+        val access = ScanAccess(scanAccessPrefs(botId))
         val recommendationJob = launch {
             val parentGate = RuntimeRequestGate.requireCurrent()
             val sideGate = RuntimeRequestGate(currentCoroutineContext().job, parentGate.spacing) {
-                isScheduleActiveNow(botId) && botPref.getBoolean("is_running", false) && botPref.getBoolean(RECOMMEND_GUARD_ENABLED, false)
+                access.remaining() == 0L && isScheduleActiveNow(botId) && botPref.getBoolean("is_running", false) && botPref.getBoolean(RECOMMEND_GUARD_ENABLED, false)
             }
             withContext(RuntimeRequestGate.context.asContextElement(sideGate)) {
                 runRecommendationMonitor(botId, botPref, cookie)
@@ -1394,6 +1400,11 @@ class BotService : Service() {
         try {
         while (isActive) {
             awaitActiveSchedule(botId, botPref)
+            val remaining = access.remaining()
+            if (remaining > 0) {
+                delay(remaining)
+                continue
+            }
             try {
                 remoteListClient.sync(botPref, beforeRequest = { RuntimeRequestGate.requireCurrent().beforeRequest() })
             } catch (_: SchedulePausedException) {
@@ -1429,7 +1440,7 @@ class BotService : Service() {
                     }
                 }
             }
-            val config = base.copy(aiPipeline = pipeline)
+            val config = base.copy(aiPipeline = pipeline, access = access)
             repeatSpamTrackers.getOrPut(botId) { RepeatSpamTracker() }.updatePolicy(config.repeatSpamRevision, config.repeatSpam)
             val blockDuration = config.blockDurationHours.toString()
             val blockReason = config.blockReason
@@ -1545,6 +1556,8 @@ class BotService : Service() {
             val cycleMinMs = config.cycleMinMs
             val cycleMaxMs = config.cycleMaxMs
 
+            try {
+            access.startCycle()
             var completedAllTargets = true
             var unverifiedCycle = false
             var scheduleCycleOutcome = ScheduleCycleOutcome.COMPLETED
@@ -1630,6 +1643,13 @@ class BotService : Service() {
                     config.waitBetweenScans(randomDelay(pageMinMs, pageMaxMs))
                 }
             }
+            if (completedAllTargets && isActive) {
+                if (access.finishLists()) {
+                    sendLog("[접근 복구] 목록 조회가 정상화되어 검사를 재개합니다.", botId)
+                } else if (access.retireMissing()) {
+                    sendLog("[재검사] 제한된 글이 현재 검사 범위에 없어 일반 검사를 계속합니다.", botId)
+                }
+            }
             if (completedAllTargets && isActive && config.yudongDcMediaActivationRecheckPending) {
                 botPref.edit().putBoolean("yudong_dc_media_recheck_pending", false).apply()
                 if (config.isDebugMode) {
@@ -1663,6 +1683,21 @@ class BotService : Service() {
                     continue
                 }
             } else delay(cycleDelay)
+            } catch (denied: ScanDenied) {
+                currentCoroutineContext().ensureActive()
+                val wait = access.denied(denied, System.currentTimeMillis(), randomDelay(cycleMinMs, cycleMaxMs))
+                val minutes = 1 + (wait - 1) / 60_000L
+                val target = denied.key?.let { " · ${it.gallId}/${it.postNo}" }.orEmpty()
+                sendLog("[접근 제한 오류] ${denied.message}$target · 연속 ${access.attempt}회 · ${wait / 1000}초 뒤 재확인", botId)
+                if (access.attempt == 1 && isNotiMaster) {
+                    try {
+                        sendBlockNotification(botId, botName, "디시인사이드 접근 제한",
+                            "검사를 잠시 멈췄습니다. 약 ${minutes}분 후 자동으로 다시 확인합니다.")
+                    } catch (_: SecurityException) {
+                        sendLog("[알림 오류] 접근 제한 알림 권한을 확인해 주세요.", botId)
+                    }
+                }
+            }
         }
         } finally {
             aiJob?.cancel()
@@ -1733,7 +1768,9 @@ class BotService : Service() {
                 .userAgent("Mozilla/5.0")
                 .header("Cookie", cookie)
                 .timeout(15_000)
-                .gatedGet()
+                .scanRead(ScanStep.LIST).parse()
+        } catch (denied: ScanDenied) {
+            throw denied
         } catch (e: Exception) {
             val elapsedMs = System.currentTimeMillis() - pageFetchStartedAt
             sendLog("[오류][페이지] 목록 fetch 실패 / ${e.javaClass.simpleName} / ${e.message ?: "원인 불명"} / ${elapsedMs}ms / url=$pageUrl", botId)
@@ -1775,6 +1812,9 @@ class BotService : Service() {
             }
         }
         recommendationOnly?.check()
+        if (recommendationOnly == null && managerPermissionStatus == ManagerPermissionStatus.CONFIRMED) {
+            config.access?.listConfirmed()
+        }
         if (recommendationOnly == null) config.aiPipeline?.processReady()
         val ciToken = document.select("input[name=ci_t]").attr("value")
         val postRows = document.select(".ub-content")
@@ -1786,8 +1826,11 @@ class BotService : Service() {
         var isPageEmpty = true
         var activationRecheckComplete = true
 
+        // Retry only while the post is still in the configured gallery, tab and scan range.
+        val retry = config.access?.pending?.takeIf { it.gallType == gallType && it.gallId == gallId }
+        val scanRows = if (retry == null || config.isSearchMode) postRows else postRows.sortedByDescending { it.attr("data-no") == retry.postNo }
         for (confirmedOnly in listOf(false, true)) {
-            for (row in postRows) {
+            for (row in scanRows) {
                 val hasDcMediaListMarker = DcMediaDetection.hasListMarker(row)
                 val titleElement = row.selectFirst(".gall_tit a:not(.reply_numbox)")
                 if (titleElement == null) {
@@ -1834,9 +1877,12 @@ class BotService : Service() {
                 val hasPumListMarker = PumParser.hasListMarker(titleElement)
                 val snapshotBackfillRequired = savedPost != null && config.isExpertMode && config.isSnapshotAll &&
                     savedPost.snapshotPath?.takeIf { it.isNotBlank() }?.let { File(it).isFile } != true
-                val automationRecheck = automationRechecks[botId]?.needs(PostKey(gallType, gallId, postNumStr)) == true ||
+                val accessRetry = !confirmedOnly && retry?.postNo == postNumStr
+                if (accessRetry) config.access?.markPendingSeen()
+                val automationRecheck = accessRetry || automationRechecks[botId]?.needs(PostKey(gallType, gallId, postNumStr)) == true ||
                     repeatSpamTrackers[botId]?.needsRecheck(PostKey(gallType, gallId, postNumStr), System.currentTimeMillis()) == true
                 val aiPending = config.aiPipeline?.isPending(PostKey(gallType, gallId, postNumStr), text, currentCommentCount) == true
+                if (aiPending && accessRetry) continue
                 if (aiPending && !automationRecheck && !config.allPostsRecheckEveryCycle &&
                     !(hasPumListMarker && config.pumRecheckEveryCycle)) continue
                 if (!automationRecheck && !shouldRecheckPost(
@@ -1915,6 +1961,7 @@ class BotService : Service() {
                 if (config.isDebugMode) {
                     val titleChanged = savedCommentCount != -1 && savedTitle?.trim().orEmpty() != text.trim()
                     val reason = when {
+                        accessRetry -> "접근 제한 후 재검사"
                         savedCommentCount == -1 -> "신규 글"
                         config.allPostsRecheckEveryCycle -> "모든 게시물 매 사이클 검사"
                         savedCommentCount != currentCommentCount && titleChanged -> "댓글 수/제목 변경"
@@ -1938,6 +1985,10 @@ class BotService : Service() {
                     if ((config.yudongDcMediaActivationRecheckPending || config.kkangDcMediaActivationRecheckPending) && hasDcMediaListMarker && !postHandled) {
                         activationRecheckComplete = false
                     }
+                } catch (denied: ScanDenied) {
+                    if (config.access?.isolatedForbidden(denied) != true) throw denied
+                    activationRecheckComplete = false
+                    sendLog("[개별 접근 거부] 본문 HTTP 403 · $gallId/$postNumStr · 검사 완료로 기록하지 않습니다.", botId)
                 } catch (paused: SchedulePausedException) {
                     throw paused
                 } catch (cancelled: CancellationException) {
@@ -1945,6 +1996,10 @@ class BotService : Service() {
                 } catch (e: Exception) {
                     if (DeletedPostHandling.isDeletedOrUnavailablePost(e)) {
                         RuntimeRequestGate.requireCurrent().check()
+                        if (accessRetry) {
+                            config.access?.success(ScanStep.DETAIL, retry)
+                            config.access?.success(ScanStep.COMMENTS, retry)
+                        }
                         automationRechecks[botId]?.mark(PostKey(gallType, gallId, postNumStr))
                         GlobalBotState.savePost(
                     scopeId = config.scanScopeId,
@@ -2001,10 +2056,12 @@ class BotService : Service() {
             val verifyDocument = Jsoup.connect(verifyUrl)
                 .userAgent("Mozilla/5.0")
                 .header("Cookie", cookie)
-                .gatedGet()
+                .scanRead(ScanStep.LIST).parse()
             val verifyStatus = evaluateManagerPermission(verifyDocument, verifyUrl)
             sendLog("[\uC778\uC99D \uC7AC\uAC80\uC99D] $trigger ? \uC77C\uBC18 \uBAA9\uB85D \uD655\uC778 \uACB0\uACFC: ${verifyStatus.logLabel}", botId)
             verifyStatus
+        } catch (denied: ScanDenied) {
+            throw denied
         } catch (paused: SchedulePausedException) {
             throw paused
         } catch (cancelled: CancellationException) {
@@ -2102,6 +2159,7 @@ class BotService : Service() {
                                 ManagerPermissionStatus.UNVERIFIED -> return UrlProcessOutcome.UNVERIFIED
                                 ManagerPermissionStatus.AMBIGUOUS, ManagerPermissionStatus.CONFIRMED -> {
                                     activationRecheckComplete = false
+                                    config.access?.incompleteList()
                                     sendLog("[인증 예외] 검색 페이지에서만 로그인 필요로 보여 이번 키워드 스캔은 건너뜁니다.", botId)
                                     break
                                 }
@@ -2138,6 +2196,8 @@ class BotService : Service() {
                             currentSearchPos = parseQueryParams(nextPageUrl)["search_pos"].orEmpty()
                         }
                     }
+                } catch (denied: ScanDenied) {
+                    throw denied
                 } catch (changed: RecommendationSettingsChanged) {
                     throw changed
                 } catch (paused: SchedulePausedException) {
@@ -2146,6 +2206,7 @@ class BotService : Service() {
                     throw cancelled
                 } catch (e: Exception) {
                     activationRecheckComplete = false
+                    config.access?.incompleteList()
                     sendLog("[$currentPage 페이지] 처리 실패. / ${e.javaClass.simpleName} / ${e.message ?: "원인 불명"}", botId)
                 }
 
@@ -2229,7 +2290,7 @@ class BotService : Service() {
             .data("_GALLTYPE_", gallType)
             .ignoreContentType(true)
             .method(org.jsoup.Connection.Method.POST)
-            .gatedExecute()
+            .scanRead(ScanStep.COMMENTS, PostKey(gallType, gallId, postNumStr))
         commentResponse.body()
     }
 
@@ -2257,7 +2318,7 @@ class BotService : Service() {
             val postDoc = Jsoup.connect(pcPostDetailUrl)
                 .userAgent("Mozilla/5.0")
                 .header("Cookie", cookie)
-                .gatedGet()
+                .scanRead(ScanStep.DETAIL, PostKey(gallType, gallId, postNumStr)).parse()
 
             val esnoToken = postDoc.select("input[id=e_s_n_o]").attr("value")
             val commentsJson = filterDcUserComments(
@@ -2295,7 +2356,7 @@ class BotService : Service() {
         } catch (paused: SchedulePausedException) {
             throw paused
         } catch (e: Exception) {
-            if (e is CancellationException || e is SchedulePausedException) throw e
+            if (e is CancellationException || e is SchedulePausedException || e is ScanDenied) throw e
             Log.e("BotService", "[$botId] comment block snapshot save failed", e)
             sendLog("[오류] AI 댓글 차단 스냅샷 저장 실패: ${e.javaClass.simpleName} / ${e.message ?: "원인 불명"}", botId)
             null
@@ -2758,9 +2819,6 @@ img.written_dccon{max-width:80px;max-height:80px}
         if (config.isDebugMode) {
             sendLog("[디버그][게시글] 게시글 상세 접근 시작: 번호 $postNumStr", botId)
         }
-        if (aiResult == null && !config.isSearchMode) {
-            updateLastCheckedNumber(botId, postNumber)
-        }
 
         val pcPostDetailUrl =
             if (gallType == "M") {
@@ -2774,12 +2832,15 @@ img.written_dccon{max-width:80px;max-height:80px}
         val postDoc = Jsoup.connect(pcPostDetailUrl)
             .userAgent("Mozilla/5.0")
             .header("Cookie", cookie)
-            .gatedGet()
+            .scanRead(ScanStep.DETAIL, PostKey(gallType, gallId, postNumStr)).parse()
 
         val detailTitle = postDoc.selectFirst(".title_subject")?.text()
+        check(!detailTitle.isNullOrBlank() && postDoc.selectFirst(".write_div") != null) {
+            "게시글 상세 응답 확인 실패"
+        }
         if (aiResult != null) {
             val writer = postDoc.selectFirst(".gallview_head .gall_writer, .gallview_head .ub-writer")
-            if (writer == null || detailTitle.isNullOrBlank() || postDoc.selectFirst(".write_div") == null) return false
+            if (writer == null) return false
             if (writer.attr("data-uid") != postUid || writer.attr("data-uid").ifEmpty { writer.attr("data-ip") } != postAuthor ||
                 writer.attr("data-nick") != postNick) return true
         }
@@ -2809,6 +2870,10 @@ img.written_dccon{max-width:80px;max-height:80px}
             sendLog("[디버그][성능] 댓글 fetch / 글번호: $postNumStr / ${System.currentTimeMillis() - commentFetchStartedAt}ms", botId)
         }
         val postKey = PostKey(gallType = gallType, gallId = gallId, postNo = postNumStr)
+        val access = config.access
+        if (access != null && (access.success(ScanStep.COMMENTS, postKey) || access.success(ScanStep.DETAIL, postKey))) {
+            sendLog("[접근 복구] 본문과 댓글 조회 정상 · 검사 재개 · $gallId/$postNumStr", botId)
+        }
         val legacyPostText = "$text $contentText"
         val pumParse = parsePumStructure(
             shouldInspect = true,
@@ -2912,6 +2977,7 @@ img.written_dccon{max-width:80px;max-height:80px}
                 snapshotPath = exemptSnapshotPath,
                 creationDate = postDate
             )
+            if (!config.isSearchMode) updateLastCheckedNumber(botId, postNumber)
             if (config.isDebugMode) {
                 sendLog("[디버그][성능] 차단 예외 글 처리 / 글번호: $postNumStr / ${System.currentTimeMillis() - postProcessStartedAt}ms", botId)
             }
@@ -3154,7 +3220,7 @@ img.written_dccon{max-width:80px;max-height:80px}
                     contextLabel = "최신 댓글 스냅샷 재조회"
                 )
             }.onFailure {
-                if (it is SchedulePausedException || it is CancellationException) throw it
+                if (it is SchedulePausedException || it is CancellationException || it is ScanDenied) throw it
                 sendLog("[스냅샷][전체] 최신 댓글 재조회 실패: ${it.javaClass.simpleName} / ${it.message ?: "원인 불명"}", botId)
             }.getOrNull()
         }
@@ -3496,6 +3562,7 @@ img.written_dccon{max-width:80px;max-height:80px}
                 commentCount = adjustedCommentCount, title = text, author = postDisplayAuthor,
                 isBlocked = isPostBlocked, blockReason = dbBlockReason, snapshotPath = dbSnapshotPath, creationDate = postDate,
             )
+            if (!config.isSearchMode) updateLastCheckedNumber(botId, postNumber)
         }
         if (submitAi) {
             val pipeline = config.aiPipeline ?: return false
@@ -3510,7 +3577,7 @@ img.written_dccon{max-width:80px;max-height:80px}
                     saveChecked()
                     return@submit true
                 }
-                val live = loadBotConfig(botId, snapshotScanPreferences(botPrefs)).copy(scanScopeId = config.scanScopeId)
+                val live = loadBotConfig(botId, snapshotScanPreferences(botPrefs)).copy(scanScopeId = config.scanScopeId, access = config.access)
                 if (live.aiSettings() != pipeline.settings) return@submit true
                 if (result.decision.requiresFollowUp()) {
                     val resolver = PumSourceResolver(

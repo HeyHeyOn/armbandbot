@@ -6,9 +6,10 @@ import org.junit.Test
 
 class BotScheduleRuntimeLoadContractTest {
     @Test fun serviceAndListUseSharedLoaderWithoutLegacyFallback() {
-        for (name in listOf("BotService.kt", "BotListScreen.kt")) {
+        for (name in listOf("BotService.kt", "BotDetailShell.kt", "BotListScreen.kt")) {
             val source = File("src/main/java/com/example/armbandbot/$name").readText()
-            assertTrue(name, source.contains("loadBotRunSchedule("))
+            if (name == "BotListScreen.kt") assertTrue(name, source.contains("rememberBotRunStatus(botPref, isRunning, botId)"))
+            else assertTrue(name, source.contains("loadBotRunSchedule("))
             assertFalse(name, source.contains("getInt(\"run_schedule_start_minute\""))
             assertFalse(name, source.contains("getOrElse { BotRunSchedule.disabled() }"))
         }

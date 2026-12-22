@@ -19,6 +19,28 @@ class AiScanPipelineTest {
         withTimeout(3000) { while (!done()) processReady(15) }
     }
 
+    @Test fun deniedFollowUpUsesAlreadyEvaluatedResultOnResume() = runBlocking {
+        val calls = AtomicInteger()
+        val pipeline = AiScanPipeline(settings.copy(maxPosts = 1), { calls.incrementAndGet(); evaluate(it) }, {}, {})
+        val job = launch(Dispatchers.IO) { pipeline.run() }
+        var applied = 0
+        try {
+            val key = input(1).postKey
+            pipeline.submit(input(1), "title", 0) {
+                if (++applied == 1) throw ScanDenied(ScanStep.DETAIL, key, 403, true, 0)
+                true
+            }
+            try {
+                pipeline.until { applied > 0 }
+                fail("scan owner must pause")
+            } catch (e: ScanDenied) { assertEquals(key, e.key) }
+            assertTrue(pipeline.isPending(key, "title", 0))
+            pipeline.until { applied == 2 }
+            assertFalse(pipeline.isPending(key, "title", 0))
+            assertEquals(1, calls.get())
+        } finally { job.cancelAndJoin() }
+    }
+
     @Test fun incompleteSettingsOnlyNotifyOnceAcrossRetries() = runBlocking {
         val calls = AtomicInteger()
         val messages = java.util.concurrent.CopyOnWriteArrayList<String>()
