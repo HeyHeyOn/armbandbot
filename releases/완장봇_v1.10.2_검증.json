@@ -1,0 +1,185 @@
+{
+  "version": "1.10.2",
+  "versionCode": 223,
+  "base": "091d158bbe9f91bcc3e474aed1369ebbc3026d4f",
+  "branch": "release/1.10.2",
+  "artifact": "완장봇_v1.10.2.apk",
+  "real_actions": 0,
+  "paid_AI_calls": 0,
+  "source": "7f734313e71a4a3c5d11b4e67846cb3bfecb09a2",
+  "beta_heads": [
+    "aa7474c88e7d0d1be94584427b6c18b708164fb6",
+    "131f5bfb78eb43b2e7f33e6036290abda520256e",
+    "8d2fff1a5a61a57e72008177e4b90a34a4ffc5c3",
+    "d924275d2929ee1c530f2bcc338d08b4f2b06699"
+  ],
+  "tag": "v1.10.2",
+  "limits": "Emulators, no new live sanctions or paid AI calls. Beta4 code unchanged apart from version metadata.",
+  "dex_count": 5,
+  "invoke": "DEX invoke-range safety check passed: releases/완장봇_v1.10.2.apk (max ins=240, headroom=15",
+  "signer_sha256": "06fb3453e0f0d73a33dc8676cc118096d2c72e2d8d085635211c5371999deb7f",
+  "qa": {
+    "debugSha": "a52e6f95bf69b8a705d5c8e06ee3d9e34594b2a8fc66a0c4b6bdaaeea0a8206f"
+  },
+  "Debug": {
+    "tests": 932,
+    "skipped": 0,
+    "errors": 0,
+    "failures": 0
+  },
+  "Release": {
+    "tests": 932,
+    "skipped": 0,
+    "errors": 0,
+    "failures": 0
+  },
+  "sha256": "60bac0f0c372c24509c36e2416fb05e48637fc220b64bde41ffb6eeb46aa3b76",
+  "bytes": 13715618,
+  "android-24": {
+    "classes": "com.heyheyon.armbandbot.MobileFilterAndroidTest,com.heyheyon.armbandbot.MobileSnapshotAndroidTest,com.heyheyon.armbandbot.ScanAccessAndroidTest,com.heyheyon.armbandbot.JevStoragePagingAndroidTest,com.heyheyon.armbandbot.JevAndroidTest,com.heyheyon.armbandbot.AiPipelineAndroidTest,com.heyheyon.armbandbot.BotScheduleServiceWaitingTest",
+    "api": "24",
+    "declared": 21,
+    "completed": 21,
+    "skipped": 0,
+    "failed": 0,
+    "passed": true,
+    "sha256": "a52e6f95bf69b8a705d5c8e06ee3d9e34594b2a8fc66a0c4b6bdaaeea0a8206f"
+  },
+  "upgrade-24": [
+    "upgrade_preferences_unchanged_before_launch",
+    "exact_signed_apk_installed",
+    "release_not_debuggable",
+    "exact_candidate_version",
+    "both_bots_preserved",
+    "inactive_upgrade_does_not_show_denial",
+    "prior_ai_configuration_preserved",
+    "all_targets_no_limit_no_meter_on_upgrade",
+    "room_row_and_snapshot_path_preserved",
+    "snapshot_bytes_preserved",
+    "restart_a_inactive_filter_and_local_values_preserved",
+    "restart_b_inactive_filter_and_local_values_preserved",
+    "access_list_light",
+    "access_detail_light",
+    "access_list_dark",
+    "access_detail_dark",
+    "schedule_kept_tests_offline",
+    "no_app_crash"
+  ],
+  "android-35": {
+    "classes": "com.heyheyon.armbandbot.MobileFilterAndroidTest,com.heyheyon.armbandbot.MobileSnapshotAndroidTest,com.heyheyon.armbandbot.ScanAccessAndroidTest,com.heyheyon.armbandbot.JevStoragePagingAndroidTest,com.heyheyon.armbandbot.JevAndroidTest,com.heyheyon.armbandbot.AiPipelineAndroidTest,com.heyheyon.armbandbot.BotScheduleServiceWaitingTest",
+    "api": "35",
+    "declared": 21,
+    "completed": 21,
+    "skipped": 0,
+    "failed": 0,
+    "passed": true,
+    "sha256": "a52e6f95bf69b8a705d5c8e06ee3d9e34594b2a8fc66a0c4b6bdaaeea0a8206f"
+  },
+  "upgrade-35": [
+    "upgrade_preferences_unchanged_before_launch",
+    "exact_signed_apk_installed",
+    "release_not_debuggable",
+    "exact_candidate_version",
+    "both_bots_preserved",
+    "inactive_upgrade_does_not_show_denial",
+    "prior_ai_configuration_preserved",
+    "all_targets_no_limit_no_meter_on_upgrade",
+    "room_row_and_snapshot_path_preserved",
+    "snapshot_bytes_preserved",
+    "restart_a_inactive_filter_and_local_values_preserved",
+    "restart_b_inactive_filter_and_local_values_preserved",
+    "access_list_light",
+    "access_detail_light",
+    "access_list_dark",
+    "access_detail_dark",
+    "schedule_kept_tests_offline",
+    "no_app_crash"
+  ],
+  "lint-debug": {
+    "Warning": 34,
+    "Information": 27
+  },
+  "lint-release": {
+    "Warning": 34,
+    "Information": 27
+  },
+  "previous-24": "releases/완장봇_v1.10.1.apk",
+  "previous-35": "releases/완장봇_v1.10.2-beta4.apk",
+  "validation_notes": [
+    "API 35 signed run was interrupted after 12 checks with exit 143. Results from that run are excluded. New guest uses same APK and verified completed instrumentation.",
+    "API 24 completed before the interrupted runner. Validated via full signed results and instrumentation."
+  ],
+  "status": "released",
+  "published": true,
+  "drive": {
+    "current": {
+      "id": "1rkmeaTRdjTwFtnTSvUXtqaO1uPPL4IJI",
+      "name": "완장봇_v1.10.2.apk",
+      "parents": [
+        "1zyy7Yl8nmAge83JOaFBONm438432rxA3"
+      ],
+      "url": "https://drive.google.com/file/d/1rkmeaTRdjTwFtnTSvUXtqaO1uPPL4IJI/view?usp=drivesdk",
+      "size": "13715618",
+      "sha256": "60bac0f0c372c24509c36e2416fb05e48637fc220b64bde41ffb6eeb46aa3b76"
+    },
+    "prior": {
+      "id": "1IVtFsfYKi-j6vpogTAzYxEL2zJHzfE-I",
+      "parents": [
+        "1yuw4n3wGyMcJxjq-S14z1HjaVQCK-Cj1"
+      ],
+      "url": "https://drive.google.com/file/d/1IVtFsfYKi-j6vpogTAzYxEL2zJHzfE-I/view?usp=drivesdk",
+      "name": "완장봇_v1.10.1.apk"
+    },
+    "staging_and_active_match": true
+  },
+  "docs": {
+    "manual": {
+      "k": "manual",
+      "stage": "official",
+      "diff": [],
+      "n": 464,
+      "preserved": true,
+      "figures": [
+        27,
+        27
+      ],
+      "links": [
+        16,
+        16
+      ],
+      "date": "2026-12-23",
+      "patch": true,
+      "history": true,
+      "tabs": [
+        "t.0",
+        "t.qvnp48gaes2n"
+      ],
+      "patchHeading": "HEADING_1",
+      "ok": true,
+      "url": "https://docs.google.com/document/d/1AHVTh0MBFlqyCkFmPma0uYkU5k4g-hMTcOMmh6LGeGU/edit"
+    },
+    "guide": {
+      "k": "guide",
+      "stage": "official",
+      "diff": [],
+      "n": 119,
+      "preserved": true,
+      "figures": [
+        10,
+        10
+      ],
+      "links": [
+        2,
+        2
+      ],
+      "ok": true,
+      "url": "https://docs.google.com/document/d/1aJNupe_DjjzQy0DWMkbSe_p6S0-ilclpN5vbVFMiZvE/edit"
+    },
+    "patch_history_preserved": true,
+    "patch_excludes_footer": true,
+    "pdf_comparison": "Matched draft pages and extracted text"
+  },
+  "announcement": {
+    "status": "pending"
+  }
+}

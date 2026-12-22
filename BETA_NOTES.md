@@ -1,3 +1,22 @@
+# 1.10.2 정식 릴리즈
+
+* 작동 오류 개선
+- 게시글 및 댓글 검사 중 발생하던 오류 개선
+- 접근 제한 시 대기 상태 및 재시도 시간 표시
+
+* 필터 개선
+- 보류된 게시글의 댓글 검사가 누락되던 오류 수정
+
+* 스냅샷 개선
+- 원본 HTML의 화면 표시 개선
+- 본문과 댓글의 디시콘·글자콘·보이스 등 미디어 표시 개선
+- AI 검토 대상 게시글의 스냅샷이 누락되던 오류 수정
+- 여러 건을 동시에 보류할 때 스냅샷이 덮어써지던 오류 수정
+
+[정식 APK](https://drive.google.com/file/d/1rkmeaTRdjTwFtnTSvUXtqaO1uPPL4IJI/view?usp=drivesdk) · [매뉴얼·패치노트](https://docs.google.com/document/d/1AHVTh0MBFlqyCkFmPma0uYkU5k4g-hMTcOMmh6LGeGU/edit) · [처음 사용 가이드](https://docs.google.com/document/d/1aJNupe_DjjzQy0DWMkbSe_p6S0-ilclpN5vbVFMiZvE/edit)
+
+---
+
 # 1.10.1 정식 릴리즈
 
 * 갱신 차단 기능 추가
