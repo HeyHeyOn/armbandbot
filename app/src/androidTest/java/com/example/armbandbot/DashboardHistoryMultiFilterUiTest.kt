@@ -50,6 +50,26 @@ class DashboardHistoryMultiFilterUiTest {
     private fun hold(scope: String, gallery: String, no: String, time: Long) = HoldHistory(gallType = "M", gallId = gallery, postNum = no, targetType = "POST", targetNo = no,
         targetAuthor = "same actor", targetContent = "hold-$no", holdReason = "fixture", holdTime = time, actorBotId = "same-bot", scopeId = scope)
 
+    @Test fun repeatedStickersInSavedCommentsRenderInBothHistoryTabs() = fixture { context, db ->
+        val dao = db.postDao()
+        val image = """<img class="written_dccon" src="https://dcimg5.dcinside.com/dccon.php?no=SAME" alt="반복콘">"""
+        val memo = image + image
+        dao.insertBlockHistory(action(LEGACY_ACTOR_BOT_ID, "g1", "12", 1).copy(
+            targetType = "COMMENT", targetContent = memo, snapshotPath = "missing-old.html"))
+        dao.insertHoldHistory(hold(GLOBAL_SCAN_SCOPE, "g1", "12", 1).copy(
+            targetType = "COMMENT", targetContent = memo))
+        launch(context, db)
+        for (tab in listOf("차단 상세 기록", "보류 기록", "차단 상세 기록")) {
+            compose.onNodeWithText(tab).performClick()
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithText("반복콘", useUnmergedTree = true).fetchSemanticsNodes().size == 2
+            }
+            compose.onAllNodesWithText("반복콘", useUnmergedTree = true).assertCountEquals(2)
+        }
+        assertEquals(memo, dao.getAllBlockHistoryForBackupMerge().single().targetContent)
+        assertEquals(memo, dao.getAllHoldHistoryForBackupMerge().single().targetContent)
+    }
+
     @Test fun actionOnlyInventoryTwoDbTwoGalleryFiltersBeforeLimitAndSelectedResetIsolated() = fixture { context, db ->
         val dao = db.postDao()
         dao.insertOrUpdate(CheckedPost("M", "g3", "seed", 0, title = "seed", scopeId = "outside"))

@@ -1,0 +1,78 @@
+{
+  "version": "1.10.3-beta1",
+  "versionCode": 224,
+  "base": "e2dff04a18db1b23c02a4edacbe490009f847ec5",
+  "scope": "Local fix for dashboard history preview, no external release.",
+  "report": "https://gall.dcinside.com/mini/board/view/?id=armbandbot&no=357",
+  "userDeviceCauseConfirmed": false,
+  "serverWrites": 0,
+  "Debug": {
+    "tests": 933,
+    "skipped": 0,
+    "errors": 0,
+    "failures": 0
+  },
+  "Release": {
+    "tests": 933,
+    "skipped": 0,
+    "errors": 0,
+    "failures": 0
+  },
+  "sha256": "586aaddb28edf2327092acb3fcb16bc58def00a994e915aeaddd2922bc4676b2",
+  "instrumentation24": {
+    "passed": 11,
+    "failed": 0,
+    "debug": "6ebc38666f159af687c7ec820406811478c3898470ca0c73f43f9184204f5bbf",
+    "tests": "602263100801ea5406e04aa40a22be068b1321b42208bd367bce64764638733c",
+    "classes": [
+      "DashboardHistoryMultiFilterUiTest",
+      "DbDashboardLoaderUiTest",
+      "MobileSnapshotAndroidTest"
+    ]
+  },
+  "signed24": {
+    "versions": [
+      "1.10.2",
+      "1.10.3-beta1"
+    ],
+    "blockAndHold": true,
+    "rowsPreserved": true
+  },
+  "instrumentation35": {
+    "passed": 11,
+    "failed": 0,
+    "debug": "6ebc38666f159af687c7ec820406811478c3898470ca0c73f43f9184204f5bbf",
+    "tests": "602263100801ea5406e04aa40a22be068b1321b42208bd367bce64764638733c",
+    "classes": [
+      "DashboardHistoryMultiFilterUiTest",
+      "DbDashboardLoaderUiTest",
+      "MobileSnapshotAndroidTest"
+    ]
+  },
+  "signed35": {
+    "versions": [
+      "1.10.1",
+      "1.10.2",
+      "1.10.3-beta1"
+    ],
+    "blockAndHold": true,
+    "rowsPreserved": true
+  },
+  "lintdebug": {
+    "Warning": 34,
+    "Information": 27
+  },
+  "lintrelease": {
+    "Warning": 34,
+    "Information": 27
+  },
+  "status": "verified_local",
+  "published": false,
+  "signatureMatchesFormal": true,
+  "dexCount": 5,
+  "maxInvokeWords": 240,
+  "headroom": 15,
+  "reproduction": "Repeated token in one saved comment caused duplicate key failure in the dashboard. Reproduced on 1.10.1 and 1.10.2 with synthetic local data. New and legacy history rendered after update.",
+  "limitations": "No reporter logs, synthetic sticker tokens, emulator UI and stored rows only. No external media delivery test.",
+  "artifact": "완장봇_v1.10.3-beta1.apk"
+}

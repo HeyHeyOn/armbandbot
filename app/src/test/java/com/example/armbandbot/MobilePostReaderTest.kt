@@ -24,6 +24,18 @@ class MobilePostReaderTest {
         """<ul class=all-comment-lst><input id=cpage value=$p><input id=reple_totalCnt value=$total>$rows</ul>
             <div class=paging><span class=pgnum><strong>$p</strong>/$pages</span></div>"""
 
+    @Test fun dashboardCountsStickerElementsNotRepeatedSourceAttributes() {
+        val url = "https://dcimg5.dcinside.com/dccon.php?no=SAME"
+        for (attr in listOf("data-src", "data-original")) {
+            val image = """<img class="written_dccon lazy" $attr="$url" alt="콘">"""
+            val element = Jsoup.parseBodyFragment(row(5, memo = image + image)).selectFirst("li")!!
+            val saved = reader.comment(element, "5")!!.getString("memo")
+            assertEquals(url, Jsoup.parseBodyFragment(saved).selectFirst("img")!!.attr("src"))
+            assertEquals(listOf("SAME", "SAME"), DcconFilter.dashboardDcconPreviewItems(saved).map { it.token })
+            assertEquals(listOf("SAME"), DcconFilter.extractDcconRefs(saved).map { it.token })
+        }
+    }
+
     @Test fun mobileAddressAndPageIdentityAreBound() {
         assertEquals("https://m.dcinside.com/board/lab/42", reader.url(key))
         val mini = key.copy(gallType="MI")

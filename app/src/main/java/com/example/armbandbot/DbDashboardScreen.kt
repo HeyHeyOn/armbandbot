@@ -1278,7 +1278,8 @@ private fun DashboardDcconContentPreview(
     ) {
         if (dcconItems.isNotEmpty()) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                items(dcconItems, key = { it.token }) { item ->
+                // The same sticker may occur twice in a comment. Use position within this immutable preview.
+                items(dcconItems) { item ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(76.dp)) {
                         DcconPreviewImage(item.token, modifier = Modifier.size(64.dp))
                         Text(item.packageName, fontSize = 10.sp, color = subTextColor, maxLines = 1, overflow = TextOverflow.Ellipsis)

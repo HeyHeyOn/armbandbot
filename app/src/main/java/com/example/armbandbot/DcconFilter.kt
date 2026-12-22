@@ -336,28 +336,26 @@ object DcconFilter {
         val doc = Jsoup.parseBodyFragment(html)
         val refs = mutableListOf<DcconRef>()
 
-        fun addFrom(value: String, label: String?, source: String) {
-            extractTokenFromText(value)?.let { token ->
+        // Lazy-loaded images can retain the same URL in src and data-*.
+        // A second element with the same token is a real second sticker.
+        for (element in doc.getAllElements()) {
+            if (element.attributesSize() == 0) continue
+            val label = firstNonBlank(element.attr("conalt"), element.attr("alt"), element.attr("title"))
+            val seen = mutableSetOf<String>()
+            fun add(token: String, value: String, source: String) {
+                if (!seen.add(token)) return
                 val url = extractUrlFromText(value) ?: value
                 refs.add(DcconRef(token, decodeHtmlAndUrl(url), label, source))
             }
-        }
-
-        doc.select("*[src], *[data-src]").forEach { element ->
-            val label = firstNonBlank(element.attr("conalt"), element.attr("alt"), element.attr("title"))
-            listOf("src", "data-src").forEach { attr -> addFrom(element.attr(attr), label, attr) }
-        }
-
-        doc.select("*").forEach { element ->
-            val label = firstNonBlank(element.attr("conalt"), element.attr("alt"), element.attr("title"))
-            element.attributes().forEach { attribute ->
-                if (attribute.key == "src" || attribute.key == "data-src") return@forEach
+            for (attribute in element.attributes()) {
                 val value = attribute.value
-                if (value.contains("dccon.php", ignoreCase = true)) {
+                if (!value.contains("dccon.php", ignoreCase = true)) continue
+                if (attribute.key == "src" || attribute.key == "data-src") {
+                    extractTokenFromText(value)?.let { add(it, value, attribute.key) }
+                } else {
                     dcconUrlPattern.findAll(value).forEach { match ->
                         val token = decodeHtmlAndUrl(match.groupValues[1].ifBlank { match.groupValues[3] })
-                        val url = extractUrlFromText(match.value) ?: match.value.trim()
-                        refs.add(DcconRef(token, decodeHtmlAndUrl(url), label, attribute.key))
+                        add(token, match.value.trim(), attribute.key)
                     }
                 }
             }
