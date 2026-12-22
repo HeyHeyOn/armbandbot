@@ -2354,9 +2354,7 @@ class BotService : Service() {
                     ?: renderSnapshotDocument(liveDoc, comments, blockedCommentNo, pumResolution)).html()
 
                 if (blockedTs != null) {
-                    val blockedFile = File(cacheDir, "${gallId}_${postNumStr}_blocked_${blockedTs}.html")
-                    blockedFile.writeText(html)
-                    blockedFile.absolutePath
+                    saveModerationSnapshot(cacheDir, gallId, postNumStr, blockedTs.toLong(), html).absolutePath
                 } else {
                     val initialFile = File(cacheDir, "${gallId}_${postNumStr}_initial.html")
                     val latestFile = File(cacheDir, "${gallId}_${postNumStr}_latest.html")
@@ -2410,6 +2408,7 @@ class BotService : Service() {
         priorSnapshot: String? = null,
         priorBlocked: Boolean = false,
         priorReason: String? = null,
+        priorPostHeld: Boolean = false,
     ): Boolean {
         if (config.isDebugMode) {
             sendLog("[디버그][게시글] 게시글 상세 접근 시작: 번호 $postNumStr", botId)
@@ -2659,9 +2658,11 @@ class BotService : Service() {
             localOrigin = pumDecision.origin,
             whitelisted = outerAnalysis.isWhitelistedUser,
         )
-        val inspectPost = shouldRunAiStage && config.aiClient.scope != AiScope.COMMENTS &&
+        val inspectPost = !priorPostHeld && shouldRunAiStage && config.aiClient.scope != AiScope.COMMENTS &&
             (!config.aiClient.guestsOnly || postUid.isBlank())
-        val inspectComments = shouldRunAiStage && config.aiClient.scope != AiScope.POSTS
+        // A local hold can still require a comments-only batch. Never send the held parent.
+        val inspectComments = config.isAiFilterMode && !outerAnalysis.isWhitelistedUser &&
+            config.aiClient.scope != AiScope.POSTS
         // AI needs the typed outer+source body independently of local-filter routing. Resolve through
         // the same per-cycle lazy cache, but only when AI will actually consume source evidence.
         if (inspectPost &&
@@ -2669,12 +2670,7 @@ class BotService : Service() {
         ) {
             pumModeration = buildPumModeration(resolveSource = true)
         }
-        if (!shouldRunAiStage) {
-            // A local/PUM winner terminates routing for this post. Remove any AI work retained from
-            // an earlier pass so it cannot be consumed later as a competing blocking origin.
-            config.aiPipeline?.forget(postKey)
-            if (aiResult != null) return true
-        }
+        if (aiResult != null && !shouldRunAiStage && !priorPostHeld) return true
         if (config.isDebugMode && pumModeration.hasResolvedSource) {
             sendLog("[PUM_SOURCE] status=RESOLVED target=${postKey.gallType}/${postKey.gallId}/${postKey.postNo}", botId)
         }
@@ -2749,7 +2745,7 @@ class BotService : Service() {
             if (config.isDebugMode) sendLog("[AI 검사] 원문 변경으로 이전 판정 폐기 / 글번호: $postNumStr", botId)
             return true
         }
-        val aiDecision = aiResult?.decision?.decision
+        val aiDecision = aiResult?.decision?.decision?.takeIf { inspectPost }
         val aiReviewReason = aiDecision?.reason?.takeIf { aiDecision.type == AiFilterDecisionType.REVIEW }
         val blockReasonPrefix = if (aiDecision?.type == AiFilterDecisionType.BLOCK) "AI 필터 차단" else postAnalysis.blockReasonPrefix
         val notiType = if (aiDecision?.type == AiFilterDecisionType.BLOCK) "ai" else postAnalysis.notiType
@@ -2844,8 +2840,9 @@ class BotService : Service() {
         val repeatAction = repeatMatch.takeIf {
             shouldApplyRepeatSpamAction(it != null, repeatActionConfig?.mode == ModerationActionMode.HOLD, moderationWinner != ModerationWinner.ALLOW)
         }
-        if (repeatAction != null) config.aiPipeline?.forget(postKey)
-        if (repeatAction != null || moderationWinner != ModerationWinner.ALLOW) {
+        val hasPostAction = repeatAction != null || moderationWinner != ModerationWinner.ALLOW
+        var postHeld = priorPostHeld
+        if (!priorPostHeld && hasPostAction) {
             if (config.isDebugMode && !postAnalysis.debugDetail.isNullOrBlank()) {
                 sendLog("[디버그][게시글 차단 상세] 번호: $postNumStr / ${postAnalysis.debugDetail}", botId)
             }
@@ -2891,13 +2888,15 @@ class BotService : Service() {
                         repeatTracker?.canAct(postKey, System.currentTimeMillis(), repeatAction.kind) == true
                 }),
                 saveSnapshotFn = {
-                    val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+                    val ts = System.currentTimeMillis().toString()
                     saveSnapshotFromDoc(postDoc, commentsArray, blockedTs = ts)
                 }
             )
 
-            if (repeatMatch != null && postBlockResult.success &&
-                (isModerationActionSuccess(postBlockResult.response) || postBlockResult.response.contains("duplicate_hold"))) {
+            val completed = postBlockResult.success &&
+                (isModerationActionSuccess(postBlockResult.response) || postBlockResult.response.contains("duplicate_hold"))
+            postHeld = completed && postBlockResult.mode == ModerationActionMode.HOLD
+            if (repeatMatch != null && completed) {
                 repeatTracker?.complete(postKey, repeatMatch.kind, allKinds = routedActionConfig.mode != ModerationActionMode.HOLD)
                 if (repeatAction != null) sendLog("[도배 방지] ${when (routedActionConfig.mode) { ModerationActionMode.HOLD -> "감지 기록(보류)"; ModerationActionMode.DELETE_ONLY -> "삭제"; ModerationActionMode.BLOCK -> "차단" }} 완료 / ${repeatAction.reason}", botId)
             }
@@ -2911,20 +2910,28 @@ class BotService : Service() {
                 moderationFailed = true
             }
         } else {
-            if (postAnalysis.action == PostModerationAction.REVIEW_ONLY || aiDecision?.type == AiFilterDecisionType.REVIEW) {
+            if (!priorPostHeld && (postAnalysis.action == PostModerationAction.REVIEW_ONLY || aiDecision?.type == AiFilterDecisionType.REVIEW)) {
                 if (!aiPolicyCurrent()) return true
                 val reason = formatAiBlockReason(aiReviewReason ?: postAnalysis.reviewReason ?: "AI 검토 필요")
                 if (!GlobalBotState.hasHoldHistory(gallType, gallId, postNumStr, "POST", postNumStr)) {
+                    val reviewSnapshot = dbSnapshotPath?.takeIf { File(it).let { f -> f.isFile && f.length() > 0 } }
+                        ?: saveActionSnapshot(config, botId, gallType, gallId, postNumStr) {
+                            saveSnapshotFromDoc(postDoc, commentsArray, blockedTs = System.currentTimeMillis().toString())
+                        }
                     GlobalBotState.saveHoldHistory(
                         actorBotId = botId, scopeId = config.scanScopeId, gallType = gallType, gallId = gallId,
                         postNum = postNumStr, targetType = "POST", targetNo = postNumStr,
                         targetAuthor = postDisplayAuthor, targetContent = text, holdReason = reason,
-                        snapshotPath = dbSnapshotPath, creationDate = postDate,
+                        snapshotPath = reviewSnapshot, creationDate = postDate,
                     )
                     sendLog("[AI 검토] 번호: $postNumStr / $reason", botId)
                     notifyIfEnabled("ai", "AI 검토 필요", "글 번호 $postNumStr / $reason")
                 }
             }
+        }
+
+        // Only successful holds (including duplicate holds) leave this action path open.
+        if (!hasPostAction || postHeld) {
             var badCommentCount = 0
 
             if (commentsArray != null) {
@@ -3078,7 +3085,7 @@ class BotService : Service() {
                             debugDetail = aiCommentPlan?.reason ?: commentAnalysis.debugDetail,
                             beforeAction = if (aiResult != null) ::aiPolicyCurrent else null,
                             saveSnapshotFn = {
-                                val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+                                val ts = System.currentTimeMillis().toString()
                                 saveSnapshotFromDoc(postDoc, commentsArray, blockedCommentNo = commentNo, blockedTs = ts)
                             }
                         )
@@ -3116,14 +3123,14 @@ class BotService : Service() {
             return false
         }
 
-        val submitAi = aiResult == null && shouldRunAiStage && repeatAction == null &&
-            (inspectPost || currentAiComments.any { it.commentId !in locallyDeleted })
-        if (shouldRunAiStage && !submitAi && aiResult == null) config.aiPipeline?.forget(postKey)
+        val submitAi = aiResult == null && (postHeld || (!hasPostAction && shouldRunAiStage)) &&
+            ((!postHeld && inspectPost) || currentAiComments.any { it.commentId !in locallyDeleted })
+        if (!submitAi && aiResult == null) config.aiPipeline?.forget(postKey)
         if (!submitAi && aiResult == null && !automationRunner(botId, cookie).maybeMove(
                 postKey, legacyPostText,
                 postAnalysis.isWhitelistedUser || config.userWhitelist.contains(postAuthor) || config.nicknameWhitelist.contains(postNick),
                 config.blockExemptPostNumbers.contains(postNumStr),
-                isPostBlocked || postAnalysis.action != PostModerationAction.ALLOW || aiReviewReason != null,
+                isPostBlocked || postHeld || postAnalysis.action != PostModerationAction.ALLOW || aiReviewReason != null,
             )) return false
         val adjustedCommentCount = (currentCommentCount - deletedCommentCount).coerceAtLeast(0)
         if (deletedCommentCount > 0 && config.isExpertMode && config.isSnapshotAll) {
@@ -3153,7 +3160,8 @@ class BotService : Service() {
         }
         if (submitAi) {
             val pipeline = config.aiPipeline ?: return false
-            val input = if (locallyDeleted.isEmpty()) currentAiPostInput else currentAiPostInput.copy(
+            val candidate = if (postHeld) currentAiPostInput.withoutParent() else currentAiPostInput
+            val input = if (locallyDeleted.isEmpty()) candidate else candidate.copy(
                 comments = currentAiComments.filterNot { it.commentId in locallyDeleted },
             )
             val accepted = pipeline.submit(input, text, adjustedCommentCount) { result ->
@@ -3178,6 +3186,7 @@ class BotService : Service() {
                             mutableMapOf(), live.blockDurationHours.toString(), live.blockReason,
                             if (live.deletePostOnBlock) "1" else "0", postWriterHtml, resolver, notifyIfEnabled,
                             aiResult = result, priorSnapshot = dbSnapshotPath, priorBlocked = isPostBlocked, priorReason = dbBlockReason,
+                            priorPostHeld = postHeld,
                         )
                     } catch (e: Exception) {
                         if (!DeletedPostHandling.isDeletedOrUnavailablePost(e)) throw e
@@ -3187,7 +3196,7 @@ class BotService : Service() {
                     if (!automationRunner(botId, cookie).maybeMove(
                             postKey, legacyPostText,
                             live.userWhitelist.contains(postAuthor) || live.nicknameWhitelist.contains(postNick),
-                            live.blockExemptPostNumbers.contains(postNumStr), isPostBlocked,
+                            live.blockExemptPostNumbers.contains(postNumStr), isPostBlocked || postHeld,
                         )) return@submit false
                     saveChecked()
                     true
@@ -4829,6 +4838,19 @@ class BotService : Service() {
         )
     }
 
+    private fun saveActionSnapshot(
+        config: BotConfig, botId: String, gallType: String, gallId: String, postNumStr: String,
+        save: (() -> String?)?,
+    ): String? {
+        if (!config.isExpertMode || !config.isSnapshotBlocked || save == null) return null
+        if (!GlobalBotState.tryLockBlockSnapshot(config.scanScopeId, botId, gallType, gallId, postNumStr)) return null
+        return try {
+            save()
+        } finally {
+            GlobalBotState.unlockBlockSnapshot(config.scanScopeId, botId, gallType, gallId, postNumStr)
+        }
+    }
+
     private fun handleBadPost(
         config: BotConfig,
         botId: String,
@@ -4860,8 +4882,6 @@ class BotService : Service() {
         saveSnapshotFn: (() -> String?)? = null,
         beforeAction: (() -> Boolean)? = null,
     ): BlockExecutionResult {
-        var dbSnapshotPath: String? = null
-        var blockHistorySnapshotPath: String? = null
 
         val presentation = buildPostBlockPresentation(
             postNumStr = postNumStr,
@@ -4896,19 +4916,7 @@ class BotService : Service() {
             )
         }
 
-        if (config.isExpertMode && config.isSnapshotBlocked) {
-            if (saveSnapshotFn != null && GlobalBotState.tryLockBlockSnapshot(config.scanScopeId, botId, gallType, gallId, postNumStr)) {
-                try {
-                    val path = saveSnapshotFn()
-                    if (path != null) {
-                        blockHistorySnapshotPath = path
-                        dbSnapshotPath = path
-                    }
-                } finally {
-                    GlobalBotState.unlockBlockSnapshot(config.scanScopeId, botId, gallType, gallId, postNumStr)
-                }
-            }
-        }
+        val blockHistorySnapshotPath = saveActionSnapshot(config, botId, gallType, gallId, postNumStr, saveSnapshotFn)
 
         if (config.isDebugMode) {
             val requestLabel = when (actionConfig.mode) { ModerationActionMode.DELETE_ONLY -> "삭제요청"; ModerationActionMode.HOLD -> "보류처리"; else -> "차단요청" }
@@ -5025,7 +5033,7 @@ class BotService : Service() {
 
         return BlockExecutionResult(
             blockReason = if (actionSucceeded) dbBlockReason else null,
-            snapshotPath = if (actionSucceeded) dbSnapshotPath else null,
+            snapshotPath = if (actionSucceeded) blockHistorySnapshotPath else null,
             success = actionSucceeded,
             response = actionResponse,
             deletesTarget = actionConfig.mode == ModerationActionMode.DELETE_ONLY || (actionConfig.mode != ModerationActionMode.HOLD && actionConfig.deletePostOnBlock),
@@ -5125,8 +5133,6 @@ class BotService : Service() {
         beforeAction: (() -> Boolean)? = null,
         saveSnapshotFn: (() -> String?)? = null,
     ): BlockExecutionResult {
-        var dbSnapshotPath: String? = null
-        var blockHistorySnapshotPath: String? = null
 
         val presentation = buildCommentBlockPresentation(
             cmtDisplayAuthor = cmtDisplayAuthor,
@@ -5143,20 +5149,6 @@ class BotService : Service() {
         )
 
         val dbBlockReason = presentation.detailedBlockReason
-
-        if (config.isExpertMode && config.isSnapshotBlocked) {
-            if (saveSnapshotFn != null && GlobalBotState.tryLockBlockSnapshot(config.scanScopeId, botId, gallType, gallId, postNumStr)) {
-                try {
-                    val path = saveSnapshotFn()
-                    if (path != null) {
-                        blockHistorySnapshotPath = path
-                        dbSnapshotPath = path
-                    }
-                } finally {
-                    GlobalBotState.unlockBlockSnapshot(config.scanScopeId, botId, gallType, gallId, postNumStr)
-                }
-            }
-        }
 
         if (!isValidDcCommentNo(commentNo)) {
             sendLog("[댓글 처리 건너뜀] 유효하지 않은 댓글 번호: $commentNo (게시글: $postNumStr) / 정책: ${actionConfig.sourceLabel}", botId)
@@ -5181,6 +5173,8 @@ class BotService : Service() {
                 mode = ModerationActionMode.HOLD
             )
         }
+
+        val blockHistorySnapshotPath = saveActionSnapshot(config, botId, gallType, gallId, postNumStr, saveSnapshotFn)
 
         if (config.isDebugMode) {
             val requestLabel = when (actionConfig.mode) { ModerationActionMode.DELETE_ONLY -> "삭제요청"; ModerationActionMode.HOLD -> "보류처리"; else -> "차단요청" }
@@ -5297,7 +5291,7 @@ class BotService : Service() {
 
         return BlockExecutionResult(
             blockReason = if (actionSucceeded) dbBlockReason else null,
-            snapshotPath = if (actionSucceeded) dbSnapshotPath else null,
+            snapshotPath = if (actionSucceeded) blockHistorySnapshotPath else null,
             success = actionSucceeded,
             response = actionResponse,
             deletesTarget = actionConfig.mode == ModerationActionMode.DELETE_ONLY || (actionConfig.mode != ModerationActionMode.HOLD && actionConfig.deletePostOnBlock),

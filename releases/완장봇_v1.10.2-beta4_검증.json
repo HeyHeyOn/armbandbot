@@ -1,0 +1,40 @@
+{
+  "version": "1.10.2-beta4",
+  "versionCode": 222,
+  "Debug": {
+    "tests": 932,
+    "skipped": 0,
+    "errors": 0,
+    "failures": 0
+  },
+  "Release": {
+    "tests": 932,
+    "skipped": 0,
+    "errors": 0,
+    "failures": 0
+  },
+  "android-24": {
+    "classes": "com.heyheyon.armbandbot.MobileFilterAndroidTest,com.heyheyon.armbandbot.MobileSnapshotAndroidTest,com.heyheyon.armbandbot.ScanAccessAndroidTest,com.heyheyon.armbandbot.JevStoragePagingAndroidTest,com.heyheyon.armbandbot.JevAndroidTest,com.heyheyon.armbandbot.AiPipelineAndroidTest,com.heyheyon.armbandbot.BotScheduleServiceWaitingTest",
+    "api": "24",
+    "declared": 21,
+    "completed": 21,
+    "skipped": 0,
+    "failed": 0,
+    "passed": true,
+    "sha256": "3760ed35b9271f99023623bbff4b6091c981da0e546ca5323106d41bf0995321"
+  },
+  "android-35": {
+    "classes": "com.heyheyon.armbandbot.MobileFilterAndroidTest,com.heyheyon.armbandbot.MobileSnapshotAndroidTest,com.heyheyon.armbandbot.ScanAccessAndroidTest,com.heyheyon.armbandbot.JevStoragePagingAndroidTest,com.heyheyon.armbandbot.JevAndroidTest,com.heyheyon.armbandbot.AiPipelineAndroidTest,com.heyheyon.armbandbot.BotScheduleServiceWaitingTest",
+    "api": "35",
+    "declared": 21,
+    "completed": 21,
+    "skipped": 0,
+    "failed": 0,
+    "passed": true,
+    "sha256": "3760ed35b9271f99023623bbff4b6091c981da0e546ca5323106d41bf0995321"
+  },
+  "sha256": "46eab53d026d7dde4d45e0064335f9334be779b6eddbee27673a4fd45b6328a4",
+  "bytes": 13715626,
+  "history_snapshot": true,
+  "local_evidence": "armbandbot-1.10.2-beta4/completion.json"
+}
