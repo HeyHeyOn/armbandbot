@@ -1,3 +1,13 @@
+# 1.10.3 정식 릴리즈
+
+* DB 기록 개선
+- 일부 디시콘 댓글이 포함된 차단 상세 기록 및 보류 기록을 열 때 앱이 종료되던 오류 수정
+- 동일한 디시콘이 중복 표시되던 오류 수정
+
+[정식 APK](https://drive.google.com/file/d/1mqLYrD4BWfNjR6zYLxZwAwETi4P0oI-1/view?usp=drivesdk) · [매뉴얼·패치노트](https://docs.google.com/document/d/1AHVTh0MBFlqyCkFmPma0uYkU5k4g-hMTcOMmh6LGeGU/edit) · [처음 사용 가이드](https://docs.google.com/document/d/1aJNupe_DjjzQy0DWMkbSe_p6S0-ilclpN5vbVFMiZvE/edit)
+
+---
+
 # 1.10.2 정식 릴리즈
 
 * 작동 오류 개선
