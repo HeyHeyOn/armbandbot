@@ -1,3 +1,19 @@
+# 1.10.1 정식 릴리즈
+
+* 갱신 차단 기능 추가
+- 봇 상세 → 자동화 → 관리 자동화 → 갱신 차단
+- 직접 입력 및 원격 목록 지원
+
+* AI 필터 개선
+- Jev 판정 결과 재사용으로 중복 검사 감소
+
+* 댓글 검사 개선
+- 여러 페이지로 나뉜 댓글도 마지막 페이지까지 검사하도록 개선
+
+[정식 APK](https://drive.google.com/file/d/1IVtFsfYKi-j6vpogTAzYxEL2zJHzfE-I/view?usp=drivesdk) · [매뉴얼·패치노트](https://docs.google.com/document/d/1AHVTh0MBFlqyCkFmPma0uYkU5k4g-hMTcOMmh6LGeGU) · [처음 사용 가이드](https://docs.google.com/document/d/1aJNupe_DjjzQy0DWMkbSe_p6S0-ilclpN5vbVFMiZvE)
+
+---
+
 # 1.10.1-beta2
 
 * 갱신 차단

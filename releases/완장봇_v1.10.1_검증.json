@@ -1,0 +1,261 @@
+{
+  "version": "1.10.1",
+  "code": 218,
+  "status": "released",
+  "base": "10b1bd7ee",
+  "branch": "release/1.10.1",
+  "source": "12eeb64b4563b9f2856e64e47d44eef00da7b525",
+  "beta1": "1b08598c7a33e2838d2fb6183cbc0b0085f40a86",
+  "beta2": "47abcb60597eabc4e5a01dc39f5e5bcf18d4059b",
+  "package": "package: name='com.heyheyon.armbandbot' versionCode='218' versionName='1.10.1' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'",
+  "sha256": "31b0b97c9fa32f95df8eeaff3f5f79ab6919e213a54f5f3f541bb6e9bb07f901",
+  "bytes": 13666466,
+  "signer": "06fb3453e0f0d73a33dc8676cc118096d2c72e2d8d085635211c5371999deb7f",
+  "previous_signer_match": true,
+  "dex_count": 5,
+  "invoke_max": 240,
+  "jvm": {
+    "Debug": {
+      "tests": 910,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "Release": {
+      "tests": 910,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "lint": {
+    "debug": {
+      "errors": 0,
+      "warnings": 33
+    },
+    "release": {
+      "errors": 0,
+      "warnings": 33
+    }
+  },
+  "instrumentation": {
+    "24": {
+      "classes": "com.heyheyon.armbandbot.RenewalUiTest,com.heyheyon.armbandbot.JevStoragePagingAndroidTest,com.heyheyon.armbandbot.JevAndroidTest,com.heyheyon.armbandbot.AiBeta7AndroidTest,com.heyheyon.armbandbot.AiBeta9AndroidTest,com.heyheyon.armbandbot.AiPipelineAndroidTest,com.heyheyon.armbandbot.AiBeta6AndroidTest",
+      "declared": 22,
+      "completed": 22,
+      "skipped": 0,
+      "failed": 0,
+      "sha256": "a496417ad52e22ae76aae551b5f92950cdb80a1d007f1496ed3e78f201e60acb"
+    },
+    "35": {
+      "classes": "com.heyheyon.armbandbot.RenewalUiTest,com.heyheyon.armbandbot.JevStoragePagingAndroidTest,com.heyheyon.armbandbot.JevAndroidTest,com.heyheyon.armbandbot.AiBeta7AndroidTest,com.heyheyon.armbandbot.AiBeta9AndroidTest,com.heyheyon.armbandbot.AiPipelineAndroidTest,com.heyheyon.armbandbot.AiBeta6AndroidTest",
+      "declared": 22,
+      "completed": 22,
+      "skipped": 0,
+      "failed": 0,
+      "sha256": "a496417ad52e22ae76aae551b5f92950cdb80a1d007f1496ed3e78f201e60acb"
+    }
+  },
+  "upgrade": {
+    "24": {
+      "from": "1.10.0",
+      "checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_candidate_version",
+        "both_bots_preserved",
+        "jev_provider_light",
+        "jev_action_light",
+        "jev_confirm_light",
+        "cancel_keeps_review_light",
+        "correct_menu_light",
+        "duration_preserved_light",
+        "jev_provider_dark",
+        "jev_action_dark",
+        "jev_confirm_dark",
+        "cancel_keeps_review_dark",
+        "correct_menu_dark",
+        "duration_preserved_dark",
+        "prior_ai_configuration_preserved",
+        "all_targets_no_limit_no_meter_on_upgrade",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "passed": true
+    },
+    "35": {
+      "from": "1.10.1-beta2",
+      "checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_candidate_version",
+        "both_bots_preserved",
+        "jev_provider_light",
+        "jev_action_light",
+        "jev_confirm_light",
+        "cancel_keeps_review_light",
+        "correct_menu_light",
+        "duration_preserved_light",
+        "jev_provider_dark",
+        "jev_action_dark",
+        "jev_confirm_dark",
+        "cancel_keeps_review_dark",
+        "correct_menu_dark",
+        "duration_preserved_dark",
+        "prior_ai_configuration_preserved",
+        "all_targets_no_limit_no_meter_on_upgrade",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "passed": true
+    }
+  },
+  "published": true,
+  "scope": "갱신 차단과 원격 목록, Jev 판정 재사용, 댓글 전체 페이지 확인",
+  "validation_retries": [
+    {
+      "api": 35,
+      "previous_run": "System UI wait at startup and test process termination (143) during dark theme navigation. Signed upgrade repeated on a fresh emulator. Instrumentation 22/22 completed before termination."
+    },
+    {
+      "api": 24,
+      "adb_fixture_retries": 4
+    }
+  ],
+  "lab": {
+    "actual_in_version": "1.10.1-beta2",
+    "source_equivalent": true,
+    "formal_live_actions": 0,
+    "test": {
+      "gallery": "laboratory1",
+      "test_tab": 10,
+      "bot_service": true,
+      "account_count": 1,
+      "block_count": 1,
+      "renewal_count": 1,
+      "active_after_cleanup": 0,
+      "remote_source": "Simulated HTTP response through RemoteListClient, no public list published",
+      "android_api": 35,
+      "duration_minutes": 60,
+      "lead_minutes": 55,
+      "events": [
+        "16:06:43 new rows 0 active 0",
+        "16:07:04 REAL_SERVICE_REMOTE_FIXTURE_PROTECTED",
+        "16:07:04 new rows 0 active 0",
+        "16:07:24 PRIOR_RELEASE_HELD",
+        "16:07:24 new rows 0 active 0",
+        "16:07:45 ADDED_AND_VERIFIED",
+        "16:07:45 new rows 1 active 1",
+        "16:13:01 RENEWED_AND_VERIFIED",
+        "16:13:02 new rows 2 active 1",
+        "16:13:02 NO_DUPLICATE",
+        "16:13:02 new rows 2 active 1",
+        "16:13:02 new rows 2 active 1",
+        "16:13:02 new rows 2 active 0"
+      ]
+    }
+  },
+  "limitations": [
+    "실서버 조치는 Android 15 디버그 앱에서 확인했습니다. 미니갤러리, 물리 기기, 장기간 연속 동작은 미검증입니다.",
+    "실제 계정 명단을 외부에 게시하지 않고 기기에서 원격 응답을 재현했습니다."
+  ],
+  "android_test_sha256": "599413e0d514f9072f56174650b54d6fc5bb1b560da6974ec7e26b91ea8a6180",
+  "ux": {
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "screens": [
+      "candidate-ai-top",
+      "candidate-action",
+      "candidate-confirm",
+      "candidate-legacy"
+    ],
+    "renewal_api35": [
+      "candidate-automation-light",
+      "candidate-automation-dark",
+      "candidate-renewal-light",
+      "candidate-renewal-dark",
+      "candidate-remote-light",
+      "candidate-remote-dark"
+    ]
+  },
+  "drive": {
+    "current": {
+      "id": "1IVtFsfYKi-j6vpogTAzYxEL2zJHzfE-I",
+      "title": "완장봇_v1.10.1.apk",
+      "size": "13666466",
+      "parents": [
+        "1zyy7Yl8nmAge83JOaFBONm438432rxA3"
+      ],
+      "sha256": "31b0b97c9fa32f95df8eeaff3f5f79ab6919e213a54f5f3f541bb6e9bb07f901",
+      "url": "https://drive.google.com/file/d/1IVtFsfYKi-j6vpogTAzYxEL2zJHzfE-I/view?usp=drivesdk"
+    },
+    "prior": {
+      "id": "188Q04LVpuyDzSeMSQUh0knGx9IzzdrgV",
+      "url": "https://drive.google.com/file/d/188Q04LVpuyDzSeMSQUh0knGx9IzzdrgV/view?usp=drivesdk",
+      "title": "완장봇_v1.10.0.apk",
+      "sha256": "47eeffc8c81aa56aa7f5fc6572d74bae2e526cc07ca80aa5f9208d0dbc3e3e2c",
+      "size": "13617314",
+      "parents": [
+        "1yuw4n3wGyMcJxjq-S14z1HjaVQCK-Cj1"
+      ]
+    },
+    "redownload_match": true,
+    "active_apks": 1,
+    "archive_count": 39
+  },
+  "docs": {
+    "guide": {
+      "url": "https://docs.google.com/document/d/1aJNupe_DjjzQy0DWMkbSe_p6S0-ilclpN5vbVFMiZvE",
+      "tab_ids": [
+        "t.0"
+      ],
+      "preserved_heading_ids": 14,
+      "numbered_sections": 8,
+      "contents_links": 0,
+      "new_illustrations": 1,
+      "total_images": 10,
+      "previous_illustrations": 9,
+      "pages": 11,
+      "sha256_pdf": "9859b617faf64c7ce22d645a833e769dcef39ee6f91a87e7bb456bfad588c5b3"
+    },
+    "manual": {
+      "url": "https://docs.google.com/document/d/1AHVTh0MBFlqyCkFmPma0uYkU5k4g-hMTcOMmh6LGeGU",
+      "tab_ids": [
+        "t.0",
+        "t.qvnp48gaes2n"
+      ],
+      "preserved_heading_ids": 81,
+      "numbered_sections": 15,
+      "contents_links": 15,
+      "new_illustrations": 2,
+      "total_images": 27,
+      "previous_illustrations": 27,
+      "pages": 60,
+      "sha256_pdf": "b1bb9a7effcd7fd139b62e21bb0aec54fc48a636caf552a6539e8d9ab02225b2"
+    },
+    "patch_history_preserved": true,
+    "apk_sha256": "31b0b97c9fa32f95df8eeaff3f5f79ab6919e213a54f5f3f541bb6e9bb07f901",
+    "screenshots": {
+      "renewal": "bc1b5268667c464487b5752dc35d68416eb3ed510085e48e0540fd308ad8336f",
+      "remote": "a35ce9914a38853f74754fd8a4f95dc37451538a4d3442ba980779e3df878b5b",
+      "limits": "c30971c6f5184cbf3f2ee8897642468f52948fe1fde8b10c7ab6e0a3dc8e4b11"
+    },
+    "approved_patch_matches": true,
+    "draft_copies_trashed": true
+  },
+  "announcement": {
+    "status": "pending"
+  }
+}
