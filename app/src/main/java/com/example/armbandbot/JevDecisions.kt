@@ -25,7 +25,7 @@ internal data class JevThresholds(val review: Int = 70, val block: Int = 95) {
             else -> AiFilterDecisionType.BLOCK
         }
         val percent = BigDecimal.valueOf(probability).movePointRight(2).setScale(2, RoundingMode.DOWN).stripTrailingZeros().toPlainString()
-        return AiFilterDecision(type, "Jev 위반 확률 $percent%", "policy", (probability * 100).roundToInt(), "")
+        return AiFilterDecision(type, "Jev 위반 확률 $percent%", "policy", (probability * 100).roundToInt(), "", jevProbability = probability)
     }
 }
 

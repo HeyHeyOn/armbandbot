@@ -39,21 +39,51 @@ internal fun aiDigest(vararg fields: String): String {
 internal class AiItemPlan(
     request: AiFilterBatchRequest, namespace: String, jev: Boolean, private val now: Long, private val preview: Boolean,
     private val progress: JevProgress? = null,
+    store: JevResultStore? = null,
+    config: AiFilterConfig? = null,
+    private val log: (String) -> Unit = {},
 ) {
-    private class Item(val key: String, val hit: AiFilterDecision?, val resumed: Boolean)
+    private val persistent = store?.takeIf { jev && !preview && !config?.cacheScope.isNullOrBlank() }
+    private val bot = config?.cacheScope.orEmpty()
+    // Only the inputs sent to Jev affect its probability. Thresholds and actions are local decisions.
+    private val policy = if (persistent == null) "" else aiDigest("jev-text-v1", config!!.model, config.userPrompt)
+    private class Item(val key: String, val id: String, val fingerprint: String, var hit: AiFilterDecision?, val resumed: Boolean)
+    private val items = mutableMapOf<String, Item>()
     private class Row(val post: AiFilterPostInput, val parent: Item?, val comments: Map<String, Item>)
-    private fun item(key: String): Item {
-        if (preview) return Item(key, null, false)
-        val partial = progress?.find(key, now)
-        return Item(key, partial ?: AiVerdictCache.find(key, now), partial != null)
+    private fun item(key: String, id: String, fingerprint: String): Item {
+        val partial = if (preview) null else progress?.find(key, now)
+        val memory = if (preview || persistent != null) null else AiVerdictCache.find(key, now)
+        return Item(key, id, fingerprint, partial ?: memory, partial != null).also {
+            if (persistent != null) items[id] = it
+        }
     }
     private val rows = request.posts.map { p ->
         val root = aiDigest(namespace, p.postKey.gallType, p.postKey.gallId, p.postNo)
         val parent = aiDigest("post", root, p.title, p.nickname, p.authorIdOrIp, p.body, *p.mediaSources.toTypedArray())
-        // Chat models see the parent as context. Jev questions are scoped to one item.
-        Row(p, if (p.includePost) item(parent) else null, p.comments.associate { c ->
-            c.commentId to item(aiDigest("comment", if (jev) root else parent, c.commentId, c.authorIdOrIp, c.nickname, c.body))
+        val id = if (persistent == null) "" else aiDigest(p.postKey.gallType, p.postKey.gallId, p.postNo)
+        val post = if (!p.includePost) null else item(parent, id,
+            if (persistent == null) "" else aiDigest(policy, "post", p.title, p.body, p.mediaSources.size.toString()))
+        Row(p, post, p.comments.associate { c ->
+            val key = aiDigest("comment", if (jev) root else parent, c.commentId, c.authorIdOrIp, c.nickname, c.body)
+            c.commentId to item(key, if (persistent == null) "" else aiDigest(id, c.commentId),
+                if (persistent == null) "" else aiDigest(policy, "comment", c.body))
         })
+    }
+
+    init {
+        if (persistent != null) {
+            try {
+                val saved = persistent.read(bot, items.keys)
+                for ((id, score) in saved) {
+                    val item = items[id] ?: continue
+                    if (item.hit == null && item.fingerprint == score.fingerprint && score.probability in 0.0..1.0) {
+                        item.hit = config!!.thresholds.decide(score.probability, config.reviewMode)
+                    }
+                }
+            } catch (e: android.database.SQLException) {
+                log("Jev 판정 기록 조회 실패 · 새로 검사합니다.")
+            }
+        }
     }
     val hits = rows.sumOf { row ->
         (if (row.parent?.hit != null) 1 else 0) + row.comments.values.count { it.hit != null }
@@ -108,7 +138,19 @@ internal class AiItemPlan(
             row.parent?.let { progress.remove(it.key) }
             row.comments.values.forEach { progress.remove(it.key) }
         }
-        if (!preview && additions.isNotEmpty()) AiVerdictCache.save(additions, now)
+        if (persistent != null && additions.isNotEmpty()) {
+            val scores = buildMap {
+                for ((id, item) in items) {
+                    val probability = additions[item.key]?.jevProbability ?: continue
+                    put(id, JevScore(item.fingerprint, probability))
+                }
+            }
+            try {
+                if (scores.isNotEmpty()) persistent.write(bot, scores)
+            } catch (e: android.database.SQLException) {
+                log("Jev 판정 기록 저장 실패 · 다음 검사에 다시 호출할 수 있습니다.")
+            }
+        } else if (!preview && additions.isNotEmpty()) AiVerdictCache.save(additions, now)
         return result.copy(postDecisions = merged)
     }
 }

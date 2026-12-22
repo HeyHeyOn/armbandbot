@@ -40,7 +40,11 @@ internal fun automationPolicyRevision(p:SharedPreferences):String {
     val masters=p.getString(FILTER_MASTER_REVISION_KEY, "").orEmpty()
     // Detection inputs only: a 처리 방식 change must not re-handle posts that were already checked.
     val user = userFilterPolicyRevision(p, includeActions = false)
-    return policyHash("$move|$remote|$masters|$user|${repeatSpamPolicyRevision(p, includeActions = false)}")
+    val jev = if (p.getBoolean("is_ai_filter_mode", false) && p.getString("ai_filter_provider", "") == JEV_PROVIDER) {
+        val client = readAiClient(p)
+        aiDigest(client.model, client.userPrompt, client.scope.name, client.guestsOnly.toString(), client.thresholds.toString())
+    } else ""
+    return policyHash("$jev|$move|$remote|$masters|$user|${repeatSpamPolicyRevision(p, includeActions = false)}")
 }
 internal fun policyHash(text:String):String=MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString(""){"%02x".format(it)}
 internal fun configuredAutomationGalleries(p:SharedPreferences):Set<Pair<String,String>> = p.getString("target_urls","").orEmpty().lineSequence().mapNotNull { line->parseManagedGalleryUrl(line) }.toSet()

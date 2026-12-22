@@ -382,6 +382,7 @@ fun BotListScreen(onNavigateToSettings: (String) -> Unit, onThemeToggle: (Boolea
                                 GlobalBotState.withDatabaseMaintenanceLock {
                                     cleanupDeletedBotSnapshots(GlobalBotState.getDb()?.postDao(), context.cacheDir, deletingBotId, removeSnapshots)
                                     clearBotLogFile(context, deletingBotId)
+                                    runCatching { LocalJevResults.shared(context).removeBot(deletingBotId) }
                                 }
                             }
                             delPref.edit().clear().apply()

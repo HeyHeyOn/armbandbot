@@ -85,7 +85,7 @@ private fun fetchCommentDcconRefs(url: String, postHtml: String): List<DcconRef>
     val doc = Jsoup.parse(postHtml)
     val esnoToken = doc.select("input[id=e_s_n_o]").attr("value")
     val refs = linkedMapOf<String, DcconRef>()
-    for (page in 1..5) {
+    val comments = DcCommentPages.collect { page ->
         val response = Jsoup.connect("https://gall.dcinside.com/board/comment/")
             .userAgent("Mozilla/5.0")
             .header("Referer", locator.refererUrl)
@@ -101,10 +101,10 @@ private fun fetchCommentDcconRefs(url: String, postHtml: String): List<DcconRef>
             .ignoreContentType(true)
             .method(org.jsoup.Connection.Method.POST)
             .execute()
-        val pageRefs = DcconFilter.extractDcconRefsFromCommentApiJson(response.body())
-        pageRefs.forEach { refs.putIfAbsent("${it.source}:${it.token}", it) }
-        if (pageRefs.isEmpty() || !response.body().contains("\"comments\"")) break
+        response.body()
     }
+    val json = org.json.JSONObject().put("comments", comments).toString()
+    DcconFilter.extractDcconRefsFromCommentApiJson(json).forEach { refs.putIfAbsent("${it.source}:${it.token}", it) }
     return refs.values.toList()
 }
 
@@ -2987,6 +2987,9 @@ fun BotDetailScreen(botId: String, openBlockLogTrigger: Boolean, onTriggerConsum
                             currentIds.remove(botId)
                             masterPref.edit().putString("bot_ids_list", currentIds.joinToString(",")).apply()
                             botPref.edit().clear().apply()
+                            kotlin.concurrent.thread(name = "jev-cleanup") {
+                                runCatching { LocalJevResults.shared(context).removeBot(botId) }
+                            }
                             GlobalBotState.logs.remove(botId)
                             onBack()
                         }

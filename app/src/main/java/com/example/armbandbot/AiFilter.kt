@@ -159,6 +159,7 @@ internal data class AiFilterDecision(
     val confidence: Int,
     val rawJson: String,
     val evidence: String = "",
+    val jevProbability: Double? = null,
 )
 
 internal data class AiFilterCommentDecision(
@@ -191,6 +192,7 @@ internal class AiFilterClient(
     private val preview: Boolean = false,
     private val meter: AiUsageMeter? = null,
     private val beforeRequest: () -> Unit = {},
+    private val jevStore: JevResultStore? = null,
 ) {
     companion object {
         internal const val CACHE_TTL_MS = 5 * 60 * 1000L
@@ -246,7 +248,8 @@ internal class AiFilterClient(
         val now = clockMillis()
         if (limited) progress?.pause(now) else progress?.resume(now)
         val plan = AiItemPlan(request, cacheNamespace,
-            config.provider == AiFilterProvider.JEV, now, preview, progress)
+            config.provider == AiFilterProvider.JEV, now, preview, progress,
+            store = jevStore, config = config, log = logger)
         val pending = plan.missing
         if (pending.posts.isEmpty()) {
             if (plan.hits > 0) meter?.reuse(plan.hits)

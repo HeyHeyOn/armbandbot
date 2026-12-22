@@ -1,0 +1,194 @@
+{
+  "version": "1.10.1-beta1",
+  "code": 216,
+  "status": "local_beta_verified",
+  "base": "10b1bd7ee",
+  "branch": "feature/1.10.1-beta1",
+  "package": "package: name='com.heyheyon.armbandbot' versionCode='216' versionName='1.10.1-beta1' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'",
+  "sha256": "cb91e91c2cd7ee039889557ecabe7e1589926e8fe99f60658339e25f60f85ee1",
+  "bytes": 13617322,
+  "signer": "06fb3453e0f0d73a33dc8676cc118096d2c72e2d8d085635211c5371999deb7f",
+  "previous_signer_match": true,
+  "dex_count": 5,
+  "invoke_max": 240,
+  "jvm": {
+    "Debug": {
+      "tests": 899,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "Release": {
+      "tests": 899,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "lint": {
+    "debug": {
+      "errors": 0,
+      "warnings": 33
+    },
+    "release": {
+      "errors": 0,
+      "warnings": 33
+    }
+  },
+  "instrumentation": {
+    "24": {
+      "classes": "com.heyheyon.armbandbot.JevStoragePagingAndroidTest,com.heyheyon.armbandbot.JevAndroidTest,com.heyheyon.armbandbot.AiBeta7AndroidTest,com.heyheyon.armbandbot.AiBeta9AndroidTest,com.heyheyon.armbandbot.AiPipelineAndroidTest,com.heyheyon.armbandbot.AiBeta6AndroidTest",
+      "declared": 20,
+      "completed": 20,
+      "skipped": 0,
+      "failed": 0,
+      "sha256": "605ca09d440f728f72cc423049e4e3a78ebab58df3daccd078280f9678f4a2c6"
+    },
+    "35": {
+      "classes": "com.heyheyon.armbandbot.JevStoragePagingAndroidTest,com.heyheyon.armbandbot.JevAndroidTest,com.heyheyon.armbandbot.AiBeta7AndroidTest,com.heyheyon.armbandbot.AiBeta9AndroidTest,com.heyheyon.armbandbot.AiPipelineAndroidTest,com.heyheyon.armbandbot.AiBeta6AndroidTest",
+      "declared": 20,
+      "completed": 20,
+      "skipped": 0,
+      "failed": 0,
+      "sha256": "605ca09d440f728f72cc423049e4e3a78ebab58df3daccd078280f9678f4a2c6"
+    }
+  },
+  "upgrade": {
+    "24": {
+      "from": "1.10.0",
+      "checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_candidate_version",
+        "both_bots_preserved",
+        "jev_provider_light",
+        "jev_action_light",
+        "jev_confirm_light",
+        "cancel_keeps_review_light",
+        "correct_menu_light",
+        "duration_preserved_light",
+        "jev_provider_dark",
+        "jev_action_dark",
+        "jev_confirm_dark",
+        "cancel_keeps_review_dark",
+        "correct_menu_dark",
+        "duration_preserved_dark",
+        "prior_ai_configuration_preserved",
+        "all_targets_no_limit_no_meter_on_upgrade",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "passed": true
+    },
+    "35": {
+      "from": "1.10.0",
+      "checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_candidate_version",
+        "both_bots_preserved",
+        "jev_provider_light",
+        "jev_action_light",
+        "jev_confirm_light",
+        "cancel_keeps_review_light",
+        "correct_menu_light",
+        "duration_preserved_light",
+        "jev_provider_dark",
+        "jev_action_dark",
+        "jev_confirm_dark",
+        "cancel_keeps_review_dark",
+        "correct_menu_dark",
+        "duration_preserved_dark",
+        "prior_ai_configuration_preserved",
+        "all_targets_no_limit_no_meter_on_upgrade",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "passed": true
+    }
+  },
+  "published": false,
+  "authenticated_provider_calls": 0,
+  "live_gallery_actions": 0,
+  "scope": "Jev 판정 확률 로컬 재사용, 전체 댓글 페이지 검사와 스냅샷·디시콘 추출",
+  "limitations": [
+    "유료 호출 없이 대체 응답으로 판정 저장을 검증함. 실제 기기, 장시간 운용, 실서버 제재는 시험하지 않음.",
+    "공개 응답에서 댓글 본문과 식별 정보를 제거한 뒤 페이지 수집 결과를 확인함. 실제 앱으로 공개 갤러리 글을 제재하지 않음."
+  ],
+  "page_replay": [
+    "pages=[1, 2, 3] total=235 unique=237 deleted=2 live=235",
+    "pages=[1, 2] total=169 unique=169 deleted=0 live=169",
+    "pages=[1] total=4 unique=4 deleted=0 live=4",
+    "pages=[1] total=0 unique=0 deleted=0 live=0"
+  ],
+  "usage_transport": "429 then 200 counts as 2, 1 usage report. Two cached items reused, subsequent preview sent no bytes.",
+  "reuse_experiment": {
+    "initial": {
+      "comments": 235,
+      "payload_bytes": 85961,
+      "questions": 236,
+      "requests": 8,
+      "case": "initial"
+    },
+    "reordered": {
+      "comments": 236,
+      "payload_bytes": 0,
+      "questions": 0,
+      "requests": 0,
+      "case": "reordered"
+    },
+    "incremental": {
+      "comments": 236,
+      "payload_bytes": 441,
+      "questions": 1,
+      "requests": 1,
+      "case": "added_one"
+    },
+    "full": {
+      "comments": 236,
+      "payload_bytes": 86320,
+      "questions": 237,
+      "requests": 8,
+      "case": "other_bot_cold"
+    }
+  },
+  "validation_retries": [
+    {
+      "api": 24,
+      "completed": 18,
+      "failed": 2,
+      "reason": "First two new instrumentation tests used AutoCloseable on an Android 7 SQLiteOpenHelper. Rebuilt test APK with explicit finally/close and repeated on a clean emulator."
+    },
+    {
+      "api": 35,
+      "reason": "Initial signed upgrade installed, but ADB pull exited at 0%. Preserved the failed transfer separately. Repeated the entire upgrade in a fresh emulator using uncompressed APK transfer. Instrumentation from the first run was successful."
+    },
+    {
+      "api": 24,
+      "adb_fixture_retries": 20
+    }
+  ],
+  "android_test_sha256": "b0bb91083e9f6309b75ce9d35eb1d77f96d85727bd656141f2555cd9e0c181a1",
+  "ux": {
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "screens": [
+      "candidate-ai-top",
+      "candidate-action",
+      "candidate-confirm",
+      "candidate-legacy"
+    ]
+  }
+}

@@ -1409,6 +1409,7 @@ class BotService : Service() {
                     val client = AiFilterClient(
                         config = spec.client,
                         meter = AiUsageMeter(botPref),
+                        jevStore = if (spec.client.provider == AiFilterProvider.JEV) LocalJevResults.shared(this@BotService) else null,
                         beforeRequest = { RuntimeRequestGate.requireCurrent().beforeRequest() },
                         logger = { if (spec.client.debugLoggingEnabled) sendLog("[AI 배치] $it", botId) },
                     )
@@ -2204,6 +2205,31 @@ class BotService : Service() {
         }
     }
 
+    private fun fetchAllComments(
+        botId: String, cookie: String, pcPostDetailUrl: String, gallId: String,
+        postNumStr: String, gallType: String, esnoToken: String,
+    ): JSONArray = DcCommentPages.collect { page ->
+        val commentApiUrl = "https://gall.dcinside.com/board/comment/"
+        if (!isScheduleActiveNow(botId)) throw SchedulePausedException()
+        val commentResponse = Jsoup.connect(commentApiUrl)
+            .userAgent("Mozilla/5.0")
+            .header("Cookie", cookie)
+            .header("Referer", pcPostDetailUrl)
+            .header("X-Requested-With", "XMLHttpRequest")
+            .data("id", gallId)
+            .data("no", postNumStr)
+            .data("cmt_id", gallId)
+            .data("cmt_no", postNumStr)
+            .data("e_s_n_o", esnoToken)
+            .data("comment_page", page.toString())
+            .data("sort", "D")
+            .data("_GALLTYPE_", gallType)
+            .ignoreContentType(true)
+            .method(org.jsoup.Connection.Method.POST)
+            .gatedExecute()
+        commentResponse.body()
+    }
+
     private fun captureCommentBlockSnapshot(
         botId: String,
         gallType: String,
@@ -2231,27 +2257,8 @@ class BotService : Service() {
                 .gatedGet()
 
             val esnoToken = postDoc.select("input[id=e_s_n_o]").attr("value")
-            val commentApiUrl = "https://gall.dcinside.com/board/comment/"
-            if (!isScheduleActiveNow(botId)) throw SchedulePausedException()
-            val commentResponse = Jsoup.connect(commentApiUrl)
-                .userAgent("Mozilla/5.0")
-                .header("Cookie", cookie)
-                .header("Referer", pcPostDetailUrl)
-                .header("X-Requested-With", "XMLHttpRequest")
-                .data("id", gallId)
-                .data("no", postNumStr)
-                .data("cmt_id", gallId)
-                .data("cmt_no", postNumStr)
-                .data("e_s_n_o", esnoToken)
-                .data("comment_page", "1")
-                .data("sort", "D")
-                .data("_GALLTYPE_", gallType)
-                .ignoreContentType(true)
-                .method(org.jsoup.Connection.Method.POST)
-                .gatedExecute()
-
             val commentsJson = filterDcUserComments(
-                JSONObject(commentResponse.body()).optJSONArray("comments"),
+                fetchAllComments(botId, cookie, pcPostDetailUrl, gallId, postNumStr, gallType, esnoToken),
                 botId = botId,
                 debugMode = config.isDebugMode,
                 contextLabel = "댓글 스냅샷 재조회"
@@ -2787,24 +2794,7 @@ img.written_dccon{max-width:80px;max-height:80px}
 
         requireActiveScheduleForRequest(botId)
         val commentFetchStartedAt = System.currentTimeMillis()
-        val commentApiUrl = "https://gall.dcinside.com/board/comment/"
-        val commentResponse = Jsoup.connect(commentApiUrl)
-            .userAgent("Mozilla/5.0")
-            .header("Cookie", cookie)
-            .header("Referer", pcPostDetailUrl)
-            .header("X-Requested-With", "XMLHttpRequest")
-            .data("id", gallId)
-            .data("no", postNumStr)
-            .data("cmt_id", gallId)
-            .data("cmt_no", postNumStr)
-            .data("e_s_n_o", esnoToken)
-            .data("comment_page", "1")
-            .data("sort", "D")
-            .data("_GALLTYPE_", gallType)
-            .ignoreContentType(true)
-            .method(org.jsoup.Connection.Method.POST)
-            .gatedExecute()
-        val rawCommentsArray = org.json.JSONObject(commentResponse.body()).optJSONArray("comments")
+        val rawCommentsArray = fetchAllComments(botId, cookie, pcPostDetailUrl, gallId, postNumStr, gallType, esnoToken)
         val commentsArray = filterDcUserComments(
             rawCommentsArray,
             botId = botId,
@@ -2812,7 +2802,7 @@ img.written_dccon{max-width:80px;max-height:80px}
             contextLabel = "게시글 $postNumStr"
         )
         if (config.isDebugMode) {
-            sendLog("[디버그][게시글] 번호: $postNumStr / 댓글 수 (API): ${rawCommentsArray?.length() ?: 0} / 검사 대상: ${commentsArray?.length() ?: 0}", botId)
+            sendLog("[디버그][게시글] 번호: $postNumStr / 댓글 수 (API): ${rawCommentsArray.length()} / 검사 대상: ${commentsArray?.length() ?: 0}", botId)
             sendLog("[디버그][성능] 댓글 fetch / 글번호: $postNumStr / ${System.currentTimeMillis() - commentFetchStartedAt}ms", botId)
         }
         val postKey = PostKey(gallType = gallType, gallId = gallId, postNo = postNumStr)
@@ -3154,31 +3144,14 @@ img.written_dccon{max-width:80px;max-height:80px}
 
         fun fetchLatestCommentsArray(): org.json.JSONArray? {
             return runCatching {
-                if (!isScheduleActiveNow(botId)) throw SchedulePausedException()
-                val latestResponse = Jsoup.connect("https://gall.dcinside.com/board/comment/")
-                    .userAgent("Mozilla/5.0")
-                    .header("Cookie", cookie)
-                    .header("Referer", pcPostDetailUrl)
-                    .header("X-Requested-With", "XMLHttpRequest")
-                    .data("id", gallId)
-                    .data("no", postNumStr)
-                    .data("cmt_id", gallId)
-                    .data("cmt_no", postNumStr)
-                    .data("e_s_n_o", esnoToken)
-                    .data("comment_page", "1")
-                    .data("sort", "D")
-                    .data("_GALLTYPE_", gallType)
-                    .ignoreContentType(true)
-                    .method(org.jsoup.Connection.Method.POST)
-                    .gatedExecute()
                 filterDcUserComments(
-                    org.json.JSONObject(latestResponse.body()).optJSONArray("comments"),
+                    fetchAllComments(botId, cookie, pcPostDetailUrl, gallId, postNumStr, gallType, esnoToken),
                     botId = botId,
                     debugMode = config.isDebugMode,
                     contextLabel = "최신 댓글 스냅샷 재조회"
                 )
             }.onFailure {
-                if (it is SchedulePausedException) throw it
+                if (it is SchedulePausedException || it is CancellationException) throw it
                 sendLog("[스냅샷][전체] 최신 댓글 재조회 실패: ${it.javaClass.simpleName} / ${it.message ?: "원인 불명"}", botId)
             }.getOrNull()
         }
@@ -3499,9 +3472,9 @@ img.written_dccon{max-width:80px;max-height:80px}
         val adjustedCommentCount = (currentCommentCount - deletedCommentCount).coerceAtLeast(0)
         if (deletedCommentCount > 0 && config.isExpertMode && config.isSnapshotAll) {
             val latestCommentsArray = fetchLatestCommentsArray()
-            if (GlobalBotState.tryLockGeneralSnapshot(config.scanScopeId, botId, gallType, gallId, postNumStr)) {
+            if (latestCommentsArray != null && GlobalBotState.tryLockGeneralSnapshot(config.scanScopeId, botId, gallType, gallId, postNumStr)) {
                 try {
-                    val refreshedSnapshotPath = saveSnapshotFromDoc(postDoc, latestCommentsArray ?: org.json.JSONArray())
+                    val refreshedSnapshotPath = saveSnapshotFromDoc(postDoc, latestCommentsArray)
                     if (!refreshedSnapshotPath.isNullOrBlank()) {
                         dbSnapshotPath = refreshedSnapshotPath
                         sendLog("[스냅샷][전체] 댓글 삭제 반영 저장 완료: $refreshedSnapshotPath", botId)

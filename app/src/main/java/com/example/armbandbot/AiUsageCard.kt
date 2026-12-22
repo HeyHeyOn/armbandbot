@@ -66,7 +66,7 @@ internal fun AiUsageCard(p: SharedPreferences, numbers: AiNumericDraft = remembe
                     p.edit().putBoolean(AI_GUEST_ONLY, it).apply()
                 }, colors = modernSwitchColors(colors), modifier = Modifier.testTag("ai-guests"))
             }
-            Text("글과 댓글은 작성자별로 구분합니다. 같은 항목의 판정은 최대 5분간 재사용합니다.",
+            Text("Jev는 글과 댓글별로 내용과 위반 기준이 같으면 앱을 다시 켜도 이전 판정을 사용합니다. 다른 모델은 최대 5분간 재사용합니다.",
                 color = colors.subText, fontSize = 12.sp)
             HorizontalDivider(color = colors.divider)
             Text("AI 사용량", color = colors.text, fontWeight = FontWeight.Bold)
