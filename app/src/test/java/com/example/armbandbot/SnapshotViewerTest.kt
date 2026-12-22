@@ -311,7 +311,7 @@ class SnapshotViewerTest {
             when (it) {
                 is BodyElement.ImageElement -> 1
                 is BodyElement.DcconRowElement -> it.urls.size
-                is BodyElement.DcMovieElement -> 0
+                is BodyElement.Clip, is BodyElement.TextSticker, is BodyElement.DcMovieElement -> 0
                 is BodyElement.TextElement -> 0
             }
         }

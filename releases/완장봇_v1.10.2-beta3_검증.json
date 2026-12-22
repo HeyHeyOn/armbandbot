@@ -1,0 +1,84 @@
+{
+  "version": "1.10.2-beta3",
+  "versionCode": 221,
+  "android": {
+    "24": {
+      "previous": "releases/완장봇_v1.10.1.apk",
+      "checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_candidate_version",
+        "both_bots_preserved",
+        "inactive_upgrade_does_not_show_denial",
+        "prior_ai_configuration_preserved",
+        "all_targets_no_limit_no_meter_on_upgrade",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "access_list_light",
+        "access_detail_light",
+        "access_list_dark",
+        "access_detail_dark",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "instrumentation": 21
+    },
+    "35": {
+      "previous": "releases/완장봇_v1.10.2-beta2.apk",
+      "checks": [
+        "upgrade_preferences_unchanged_before_launch",
+        "exact_signed_apk_installed",
+        "release_not_debuggable",
+        "exact_candidate_version",
+        "both_bots_preserved",
+        "inactive_upgrade_does_not_show_denial",
+        "prior_ai_configuration_preserved",
+        "all_targets_no_limit_no_meter_on_upgrade",
+        "room_row_and_snapshot_path_preserved",
+        "snapshot_bytes_preserved",
+        "restart_a_inactive_filter_and_local_values_preserved",
+        "restart_b_inactive_filter_and_local_values_preserved",
+        "access_list_light",
+        "access_detail_light",
+        "access_list_dark",
+        "access_detail_dark",
+        "schedule_kept_tests_offline",
+        "no_app_crash"
+      ],
+      "instrumentation": 21
+    }
+  },
+  "jvm": {
+    "Debug": {
+      "tests": 931,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "Release": {
+      "tests": 931,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "lint": {
+    "Debug": {
+      "Error": 0,
+      "Fatal": 0,
+      "Warning": 34
+    },
+    "Release": {
+      "Error": 0,
+      "Fatal": 0,
+      "Warning": 34
+    }
+  },
+  "sha256": "afb1cc1f6f7eee920057dc39bdcbd155b9f42e9dc688541981ba32f8e5cbc4e9",
+  "bytes": 13715626,
+  "history_snapshot": true,
+  "local_evidence": "armbandbot-1.10.2-beta3/completion.json"
+}

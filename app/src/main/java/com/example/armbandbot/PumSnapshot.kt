@@ -76,6 +76,9 @@ object PumSnapshot {
         document.select("iframe").toList().forEach { iframe ->
             val source = safeUrl(iframe.attr("src"), allowFragment = false)
             when {
+                SnapshotMedia.voiceUrl(iframe.attr("src")) != null -> {
+                    iframe.replaceWith(SnapshotMedia.link(checkNotNull(SnapshotMedia.clip(iframe))))
+                }
                 DcMediaDetection.isDcMovieIframe(iframe) -> {
                     val movieUrl = DcMediaDetection.canonicalMovieUrl(iframe.attr("src"), iframe.baseUri())
                     if (movieUrl != null) iframe.replaceWith(staticMovieEvidence(movieUrl, postUrl)) else iframe.remove()

@@ -21,15 +21,16 @@ class MobileSnapshotAndroidTest {
                 <p class=txt>댓글</p></li><li class=comment-add no=32><div class=ginfo-area><button class=nick>닉</button>
                 <span class=ip>(127.2)</span></div><p class=txt>답글</p></li></ul></div>""")
             val doc = MobilePostReader.article(first, PostKey("M","lab","50"))
-            val comments = MobilePostReader.comments(first) { error("unexpected request") }
+            val evidence = MobileEvidence(first,PostKey("M","lab","50"))
+            val comments = MobilePostReader.comments(first,evidence) { error("unexpected request") }
             val initial = File(dir, "lab_50_initial.html")
             val latest = File(dir, "lab_50_latest.html")
             val blocked = File(dir, "lab_50_blocked_123.html")
-            fun render(id: String?) = renderSnapshotDocument(doc, comments, id, null).html()
+            fun render(id: String?) = evidence.save(id).html()
             initial.writeText(render(null))
             blocked.writeText(render("32"))
             comments.remove(1)
-            latest.writeText(render(null))
+            latest.writeText(renderSnapshotDocument(doc, comments, null, null).html())
             val previous = parseSnapshot(initial.path)
             assertEquals("제목", previous.title)
             assertEquals("작성자(127.1)",previous.author)

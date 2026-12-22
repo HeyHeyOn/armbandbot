@@ -29,6 +29,10 @@ object DcMediaDetection {
             val parsed = URI(normalized)
             if (parsed.isAbsolute) parsed else URI(baseUrl?.trim().orEmpty()).resolve(parsed)
         }.getOrNull() ?: return null
+        if (uri.scheme == "https" && uri.rawAuthority == "m.dcinside.com" && uri.rawPath == "/movie/player" &&
+            uri.fragment == null && Regex("""no=[1-9][0-9]*(?:&mobile=[A-Z]+)?(?:&gid=[A-Za-z0-9_$-]+)?""").matches(uri.rawQuery.orEmpty())) {
+            return uri.toASCIIString()
+        }
         if (!uri.scheme.equals("https", true) || uri.host?.lowercase(Locale.ROOT) != MOVIE_HOST ||
             uri.port != -1 || uri.userInfo != null || uri.fragment != null || uri.path != MOVIE_VIEW_PATH) {
             return null

@@ -111,4 +111,94 @@ class MobilePostReaderTest {
         assertEquals("원작성자",preview?.author)
         assertNull(reader.crosspost(page(html.replace("m.dcinside.com","example.org"),badge="<span class=badge>(펌)</span>"),key))
     }
+    @Test fun mobileMediaSurviveSavingAndReopeningTogether() {
+        val image="https://dcimg1.dcinside.com/dccon.php?no=gif123456789"
+        val movie="https://m.dcinside.com/movie/player?no=7&amp;mobile=M&amp;gid=lab"
+        val html="""앞<img class="written_dccon lazy" src="loading" data-original="loading" data-gif="$image"
+            data-mp4="https://dcimg1.dcinside.com/dccon.php?no=mp4123456789" onerror="leak()">
+            <div class="written_dccon txtdccon cbg_ab12fe"><p class=ctxt_ffffff>문구</p></div>
+            <iframe src="https://m.dcinside.com/voice/player?vr=testAudio"></iframe>뒤"""
+        val source=page(html+"<iframe src='$movie'></iframe>",list(1,1,row(1,memo=html)
+            .replace("<p class=txt>","<div class=txt>").replace("뒤</p>","뒤</div>")))
+        source.head().appendElement("link").attr("rel","stylesheet")
+            .attr("href","https://nstatic.dcinside.com/dc/m/css/common.css")
+        val article=reader.article(source,key)
+        assertTrue(DcMediaDetection.hasAttachedMovie(article))
+        val evidence=MobileEvidence(source,key)
+        reader.comments(source,evidence){error("extra")}
+        val saved=evidence.save("1")
+        assertEquals(2,saved.select("img[src*='gif123456789']").size)
+        assertEquals(2,saved.select("a.ab-play[data-kind=voice]").size)
+        assertFalse(saved.html().contains("loading"))
+        assertFalse(saved.html().contains("secret"))
+        assertTrue(saved.select("iframe,script,[onerror],input,form").isEmpty())
+        val display=Jsoup.parse(MobileSnapshotLayout.forViewer(saved.html()))
+        assertEquals(1,display.select("body .gallview-tit-box").size)
+        assertEquals(1,display.select(".all-comment-lst .txtdccon").size)
+        assertTrue(display.select("script,iframe").isEmpty())
+        assertEquals(1, display.select("link[rel=stylesheet]").size)
+        assertEquals(3,display.select("a.ab-play[href]").size)
+        val file=File.createTempFile("media-test",".html")
+        try {
+            file.writeText(saved.html())
+            val data=parseSnapshot(file.path)
+            val c=data.comments.single()
+            assertTrue(c.isBlocked && c.content.contains("앞") && c.content.contains("뒤"))
+            for(items in listOf(data.bodyElements,c.attachments)) {
+                assertEquals(image,items.filterIsInstance<BodyElement.ImageElement>().single().url)
+                val text=items.filterIsInstance<BodyElement.TextSticker>().single()
+                assertEquals("ab12fe",text.background)
+                assertEquals("문구",text.text)
+                assertTrue(items.filterIsInstance<BodyElement.Clip>().single().audio)
+            }
+            assertEquals(1,data.bodyElements.filterIsInstance<BodyElement.DcMovieElement>().size)
+        } finally { file.delete() }
+    }
+    @Test fun onlyNativeMediaAndTrustedPlayersAreAccepted() {
+        assertNull(SnapshotMedia.stream("https://vr.dcinside.com.example.org/viewvoice.php?id=a"))
+        assertNull(SnapshotMedia.stream("file:///viewvoice.php"))
+        assertNull(SnapshotMedia.voiceUrl("https://m.dcinside.com/voice/player?vr=x&target=y"))
+        assertNull(DcMediaDetection.canonicalMovieUrl("https://m.dcinside.com/movie/player?no=0"))
+        assertNull(DcMediaDetection.canonicalMovieUrl("https://m.dcinside.com/movie/player?no=2&next=a"))
+        assertTrue(SnapshotMedia.voicePlayers("voice/player").isEmpty())
+        val video=Jsoup.parseBodyFragment("<video><source src='https://dcm1.dcinside.co.kr/viewmovie.php?no=x'></video>")
+        assertEquals(false,SnapshotMedia.clip(video.selectFirst("video")!!)?.audio)
+        val audio=Jsoup.parseBodyFragment("<audio src='https://vr.dcinside.com/viewvoice.php?no=x'></audio>")
+        assertEquals(true,SnapshotMedia.clip(audio.selectFirst("audio")!!)?.audio)
+    }
+    @Test fun rawPageKeepsNativeBadgesAndIpAcrossCommentPagesWithoutInventingMissingData() {
+        val source=page("원문",list(1,2,row(1),2))
+        source.selectFirst(".gallview-tit-box .ginfo-area a")!!.html("<span class='sp-nick fix'></span>")
+        source.selectFirst(".gallview-tit-box .nick")!!.attr("onclick","private()")
+        source.body().append("<div class=user-menu>private</div><input name=token value=secret>")
+        val evidence=MobileEvidence(source,key)
+        reader.comments(source,evidence){Jsoup.parse(list(2,2,row(2,true),2))}
+        val raw=evidence.save("2")
+        assertEquals(1,raw.select(".gallview-tit-box button.nick + a .sp-nick.fix").size)
+        assertEquals(1,raw.select("#comment_box .comment .sp-nick.new").size)
+        assertEquals("(127.1)",raw.select(".comment-add .ginfo-area .ip").text())
+        assertTrue(raw.select(".ab-bar,.ab-mobile,.write_div,.gall_writer,input,script,[onclick]").isEmpty())
+        assertFalse(raw.html().contains("private"))
+        assertFalse(raw.html().contains("secret"))
+        assertTrue(source.select("[onclick]").isNotEmpty())
+        assertEquals(2,MobileSnapshotLayout.forApp(raw.clone()).select(".cmt_txtbox").size)
+        val old=MobileSnapshotLayout.forViewer("<div class=write_div>이전 파일</div>")
+        assertFalse(old.contains("sp-nick"))
+    }
+    @Test fun spamAndCommentTextComeOnlyFromThePostAndReply() {
+        val source=page("아주 긴 반복 게시물 본문입니다",list(1,1,row(7,true,"<a class=mention>@다른사람</a>댓글내용")))
+        val article=reader.article(source,key)
+        val body=article.select(".write_div").text()
+        val first=RepeatSpamPost(key,"uid:writer",1L,"제목",body)
+        assertTrue(RepeatSpamText.matches(first,first.copy(title="다른제목",body="아주 긴 반복 게시물 본문입니다"),100,8))
+        assertFalse(body.contains("숨은광고"))
+        assertEquals("댓글내용",CommentModerationText.extract(reader.comments(source){error("extra")}.getJSONObject(0).getString("memo")))
+    }
+    @Test fun voiceOutsideMemoAndDuplicateCopyControlAreReadOnce() {
+        val voice = "<iframe src='https://m.dcinside.com/voice/player?vr=testAudio'></iframe>"
+        val r = row(3).replace("</li>",voice+"<button vr_copy=testAudio>복사</button></li>")
+        val memo=reader.comments(page(details=list(1,1,r))){error("extra")}.getJSONObject(0).getString("memo")
+        assertEquals("내용3",CommentModerationText.extract(memo))
+        assertEquals(1,SnapshotMedia.voicePlayers(memo).size)
+    }
 }

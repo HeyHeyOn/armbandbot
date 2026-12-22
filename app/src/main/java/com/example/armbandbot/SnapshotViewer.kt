@@ -43,6 +43,8 @@ import org.jsoup.nodes.Element
 import java.io.File
 
 sealed class BodyElement {
+    data class TextSticker(val text:String, val background:String, val foreground:String) : BodyElement()
+    data class Clip(val url:String, val audio:Boolean, val postUrl:String = "") : BodyElement()
     data class TextElement(val text: String) : BodyElement()
     data class ImageElement(val url: String, val isDccon: Boolean = false) : BodyElement()
     data class DcconRowElement(val urls: List<String>) : BodyElement()
@@ -60,6 +62,7 @@ data class SnapshotComment(
     val isBlocked: Boolean = false,
     val dcconUrls: List<String> = emptyList(),
     val commentIndex: Int = 0,
+    val attachments: List<BodyElement> = emptyList(),
     val parentIndex: Int? = null
 )
 
@@ -142,7 +145,7 @@ internal fun snapshotWebViewBaseUrl(html: String, fileName: String): String {
 }
 
 fun parseSnapshot(htmlPath: String): SnapshotData {
-    val doc = Jsoup.parse(File(htmlPath), "UTF-8")
+    val doc = MobileSnapshotLayout.forApp(Jsoup.parse(File(htmlPath), "UTF-8"))
     val pumCard = doc.selectFirst("#pum_container.cloned_card, .armbandbot-pum-card")
     val pumPreview = parseSnapshotPumPreview(pumCard)
 
@@ -187,11 +190,12 @@ fun parseSnapshot(htmlPath: String): SnapshotData {
 
         val hasVr = infoDiv.select("iframe[src*=voice], .voice_wrap").isNotEmpty()
         // a.mention은 p.usertxt 안에 있을 수 있으므로, p 전체 파싱 후 mention 따로 분리
-        val pEl = infoDiv.selectFirst("p.usertxt")
+        val pEl = infoDiv.selectFirst(".usertxt")
         val mentionText: String
         val rawText: String
         if (pEl != null) {
             val pClone = pEl.clone()
+            pClone.select(".txtdccon, .ab-play, .armbandbot-dc-movie, video, audio").remove()
             // mention 추출 후 제거해서 중복 방지
             val mentionEl = pClone.selectFirst("a.mention")
             mentionText = mentionEl?.text()?.trim() ?: ""
@@ -208,9 +212,17 @@ fun parseSnapshot(htmlPath: String): SnapshotData {
             mentionText.isNotEmpty() -> mentionText
             else -> rawText
         }
-        val dcconUrls = DcconFilter.extractDcconRefsForDisplay(infoDiv.outerHtml())
-            .map { DcconFilter.buildImageUrl(it.token) }
+        val attachments = SnapshotBodyParser.parseChildren(infoDiv.selectFirst(".cmt_txtbox") ?: infoDiv)
+            .filterNot { it is BodyElement.TextElement && it.text != "[디시콘 원본 없음]" }
+        val dcconUrls = attachments.flatMap { media ->
+            when (media) {
+                is BodyElement.ImageElement -> if(media.isDccon) listOf(media.url) else emptyList()
+                is BodyElement.DcconRowElement -> media.urls
+                else -> emptyList()
+            }
+        }
         val content = when {
+            attachments.any { it is BodyElement.Clip } -> textContent
             hasVr && textContent.isBlank() -> "[🔊 보이스리플]"
             hasVr -> "$textContent\n[🔊 보이스리플]"
             else -> textContent
@@ -218,7 +230,7 @@ fun parseSnapshot(htmlPath: String): SnapshotData {
         return SnapshotComment(
             author = commentAuthor, date = commentDate, content = content,
             isReply = isReply, isBlocked = isBlocked,
-            dcconUrls = dcconUrls, commentIndex = idx, parentIndex = if (isReply) lastDepth0Index else null
+            attachments = attachments, dcconUrls = dcconUrls, commentIndex = idx, parentIndex = if (isReply) lastDepth0Index else null
         )
     }
 
@@ -268,25 +280,10 @@ private fun buildMentionAnnotatedString(text: String, textColor: Color): Annotat
 }
 
 @Composable
-private fun SnapshotDcconImage(url: String, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    AsyncImage(
-        model = ImageRequest.Builder(context)
-            .data(url)
-            .setHeader("Referer", "https://gall.dcinside.com/")
-            .setHeader("User-Agent", "Mozilla/5.0")
-            .crossfade(true)
-            .build(),
-        contentDescription = "디시콘",
-        modifier = modifier,
-        contentScale = ContentScale.Fit
-    )
-}
-
-@Composable
 fun SnapshotViewerScreen(snapshotPath: String, onBack: () -> Unit) {
     val context = LocalContext.current
     var showWebView by remember { mutableStateOf(false) }
+    var activeClip by remember { mutableStateOf<BodyElement.Clip?>(null) }
     var activeMovie by remember { mutableStateOf<BodyElement.DcMovieElement?>(null) }
 
     val versionPaths = remember(snapshotPath) { deriveSnapshotVersionPaths(snapshotPath) }
@@ -311,6 +308,7 @@ fun SnapshotViewerScreen(snapshotPath: String, onBack: () -> Unit) {
 
     BackHandler(enabled = true) { onBack() }
     BackHandler(enabled = showWebView) { showWebView = false }
+    BackHandler(enabled = activeClip != null) { activeClip = null }
     BackHandler(enabled = activeMovie != null) { activeMovie = null }
 
     val isDarkMode = LocalIsDarkMode.current
@@ -435,32 +433,7 @@ fun SnapshotViewerScreen(snapshotPath: String, onBack: () -> Unit) {
                                     softWrap = true
                                 )
                             }
-                            is BodyElement.ImageElement -> if (element.isDccon) {
-                                SnapshotDcconImage(
-                                    url = element.url,
-                                    modifier = Modifier.size(80.dp)
-                                )
-                            } else {
-                                AsyncImage(
-                                    model = element.url,
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                            is BodyElement.DcconRowElement -> Row(
-                                horizontalArrangement = Arrangement.spacedBy(0.dp),
-                                modifier = Modifier.padding(vertical = 2.dp)
-                            ) {
-                                element.urls.forEach { url ->
-                                    SnapshotDcconImage(url = url, modifier = Modifier.size(80.dp))
-                                }
-                            }
-                            is BodyElement.DcMovieElement -> SnapshotDcMovieCard(
-                                movie = element,
-                                textColor = textColor,
-                                subTextColor = subTextColor,
-                                onPlay = { activeMovie = it },
-                            )
+                            else -> SnapshotAttachment(element, false, { activeClip = it }, { activeMovie = it })
                         }
                     }
 
@@ -552,18 +525,8 @@ fun SnapshotViewerScreen(snapshotPath: String, onBack: () -> Unit) {
                                                 fontSize = 13.sp
                                             )
                                         }
-                                        if (comment.dcconUrls.isNotEmpty()) {
-                                            Row(
-                                                horizontalArrangement = Arrangement.spacedBy(0.dp),
-                                                modifier = Modifier.padding(top = 6.dp)
-                                            ) {
-                                                comment.dcconUrls.forEach { dcconUrl ->
-                                                    SnapshotDcconImage(
-                                                        url = dcconUrl,
-                                                        modifier = Modifier.size(64.dp)
-                                                    )
-                                                }
-                                            }
+                                        comment.attachments.forEach { media ->
+                                            SnapshotAttachment(media,true,{ activeClip=it },{ activeMovie=it })
                                         }
                                     }
                                 }
@@ -589,33 +552,14 @@ fun SnapshotViewerScreen(snapshotPath: String, onBack: () -> Unit) {
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text("원본 페이지 보기", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = textColor)
-                        Text("저장된 HTML을 원문 형태로 표시합니다", fontSize = 12.sp, color = subTextColor)
+                        Text("수집 당시 저장된 HTML을 표시합니다", fontSize = 12.sp, color = subTextColor)
                     }
                 }
-                AndroidView(
-                    factory = { ctx ->
-                        WebView(ctx).apply {
-                            settings.useWideViewPort = true
-                            settings.loadWithOverviewMode = true
-                            settings.setSupportZoom(true)
-                            settings.builtInZoomControls = true
-                            settings.displayZoomControls = false
-                            settings.javaScriptEnabled = false
-                            webViewClient = object : WebViewClient() {
-                                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = true
-                                @Suppress("DEPRECATION")
-                                override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean = true
-                            }
-                            val html = try { File(currentPath).readText() } catch (e: Exception) { "<html><body>파일을 읽을 수 없습니다.</body></html>" }
-                            val baseUrl = snapshotWebViewBaseUrl(html, File(currentPath).name)
-                            loadDataWithBaseURL(baseUrl, html, "text/html", "UTF-8", null)
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize().weight(1f)
-                )
+                SnapshotMobileWeb(currentPath, Modifier.fillMaxSize().weight(1f)) { activeClip=it }
             }
         }
 
+        activeClip?.let { clip -> SnapshotPlayer(clip) { activeClip=null } }
         activeMovie?.let { movie ->
             SnapshotDcMoviePlayer(
                 movie = movie,

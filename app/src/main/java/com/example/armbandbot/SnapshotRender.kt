@@ -3,7 +3,7 @@ package com.heyheyon.armbandbot
 import org.json.JSONArray
 import org.jsoup.nodes.Document
 
-/** Render before writing initial/latest/blocked files. Never mutate the live filter input. */
+/** App-only reader projection. The evidence file uses the original mobile DOM. */
 internal fun renderSnapshotDocument(
     liveDoc: Document, comments: JSONArray?, blockedCommentNo: String?, pumResolution: PumResolution?,
 ): Document {
@@ -117,87 +117,14 @@ img.written_dccon{max-width:80px;max-height:80px}
             val txtBox = org.jsoup.nodes.Element("div")
             txtBox.addClass("clear cmt_txtbox" + if (isReply) " btn_re_reply_write_all" else "")
 
-            val memoDoc = org.jsoup.Jsoup.parseBodyFragment(memo)
-            val isVoiceReple = memo.contains("voice/player") || vrPlayerTag.contains("voice/player")
-
-            if (isVoiceReple) {
-                // 보이스리플: voice_wrap > iframe
-                val vrIframes = if (vrPlayerTag.isNotEmpty())
-                    org.jsoup.Jsoup.parseBodyFragment(vrPlayerTag).select("iframe[src*=voice]")
-                else
-                    memoDoc.select("iframe[src*=voice]")
-                if (vrIframes.isNotEmpty()) {
-                    val voiceWrap = org.jsoup.nodes.Element("div")
-                    voiceWrap.addClass("voice_wrap")
-                    vrIframes.forEach { iframe ->
-                        val src = iframe.attr("src").let { if (it.startsWith("//")) "https:$it" else it }
-                        val iframeEl = org.jsoup.nodes.Element("iframe")
-                        iframeEl.attr("src", src)
-                        iframeEl.attr("width", "280px")
-                        iframeEl.attr("height", "54px")
-                        iframeEl.attr("frameborder", "0")
-                        iframeEl.attr("scrolling", "no")
-                        voiceWrap.appendChild(iframeEl)
-                    }
-                    txtBox.appendChild(voiceWrap)
-                }
+            val content = org.jsoup.Jsoup.parseBodyFragment(memo).body()
+            if (content.selectFirst("iframe[src*=voice/player]") == null && vrPlayerTag.isNotBlank()) {
+                org.jsoup.Jsoup.parseBodyFragment(vrPlayerTag).select("iframe[src*=voice/player]").forEach { content.appendChild(it) }
             }
-
-            // 디시콘 처리 (img.written_dccon 또는 video.written_dccon → img로 변환)
-            val dcconEls = memoDoc.select("img.written_dccon, img[src*=dccon.php], video.written_dccon")
-            if (dcconEls.isNotEmpty()) {
-                val mentionEl = memoDoc.select("a.mention").first()
-                if (mentionEl != null) {
-                    val mentionA = org.jsoup.nodes.Element("a")
-                    mentionA.addClass("mention deco")
-                    mentionA.attr("href", "javascript:;")
-                    mentionA.text(mentionEl.text())
-                    txtBox.appendChild(mentionA)
-                }
-                val dcconWrap = org.jsoup.nodes.Element("div")
-                dcconWrap.addClass("comment_dccon clear")
-                val dcconImgWrap = org.jsoup.nodes.Element("div")
-                dcconImgWrap.addClass("coment_dccon_img")
-                dcconEls.forEach { el ->
-                    val rawSrc = el.attr("src").ifEmpty { el.attr("data-src") }
-                    if (rawSrc.isNotEmpty()) {
-                        val src = if (rawSrc.startsWith("//")) "https:$rawSrc" else rawSrc
-                        val img = org.jsoup.nodes.Element("img")
-                        img.addClass("written_dccon")
-                        img.attr("src", src)
-                        val alt = el.attr("conalt").ifEmpty { el.attr("alt") }
-                        img.attr("alt", alt)
-                        img.attr("title", alt)
-                        dcconImgWrap.appendChild(img)
-                    }
-                }
-                dcconWrap.appendChild(dcconImgWrap)
-                txtBox.appendChild(dcconWrap)
-            } else if (!isVoiceReple) {
-                // 일반 텍스트
-                val mentionEls = memoDoc.select("a.mention")
-                val mentionTexts = mentionEls.map { el ->
-                    val t = el.text().trim()
-                    if (t.startsWith("@")) t else "@$t"
-                }
-                mentionEls.remove()
-                memoDoc.select("img, video, iframe").remove()
-                val bodyText = memoDoc.body()?.html()?.trim() ?: ""
-                val pEl = org.jsoup.nodes.Element("p")
-                pEl.addClass("usertxt ub-word")
-                if (mentionTexts.isNotEmpty()) {
-                    val mentionA = org.jsoup.nodes.Element("a")
-                    mentionA.addClass("mention")
-                    mentionA.attr("href", "javascript:;")
-                    mentionA.text(mentionTexts.joinToString(" "))
-                    pEl.appendChild(mentionA)
-                    if (bodyText.isNotEmpty()) pEl.append(" $bodyText")
-                } else {
-                    pEl.html(bodyText)
-                }
-                // 차단 여부는 상위 li의 클래스로 뷰어에 전달합니다.
-                txtBox.appendChild(pEl)
-            }
+            SnapshotMedia.normalize(content)
+            // A comment can contain a mention, text, a voice clip and several stickers together.
+            val text = txtBox.appendElement("div").addClass("usertxt ub-word")
+            content.childNodes().toList().forEach { text.appendChild(it) }
             return txtBox
         }
 

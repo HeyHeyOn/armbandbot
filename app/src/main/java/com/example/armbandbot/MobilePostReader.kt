@@ -8,7 +8,7 @@ import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 
 /** Only the normalized article and comment data escape a single read. No login form or CSRF state is archived. */
-internal data class MobilePost(val document: Document, val comments: JSONArray, val crosspost: MobileCard? = null)
+internal data class MobilePost(val document: Document, val comments: JSONArray, val crosspost: MobileCard? = null, val evidence: MobileEvidence? = null)
 
 internal data class MobileCard(
     val key: PostKey, val title: String, val author: String, val gallery: String, val body: Element,
@@ -51,7 +51,8 @@ internal object MobilePostReader {
         val card = crosspost(first, key)
         val article = article(first, key)
         if (!includeComments) return MobilePost(article, JSONArray(), card)
-        val comments = comments(first) { page ->
+        val evidence = MobileEvidence(first, key)
+        val comments = comments(first, evidence) { page ->
             val token = first.select("meta[name=csrf-token]").attr("content")
             check(token.isNotEmpty()) { "모바일 댓글 요청 정보 누락" }
             val request = session.newRequest().url("$ORIGIN/ajax/response-comment")
@@ -63,7 +64,7 @@ internal object MobilePostReader {
                 .method(Connection.Method.POST)
             fetch(request, ScanStep.COMMENTS)
         }
-        return MobilePost(article, comments, card)
+        return MobilePost(article, comments, card, evidence)
     }
 
     private data class Writer(val nick: String, val uid: String, val ip: String)
@@ -79,11 +80,7 @@ internal object MobilePostReader {
     }
 
     private fun normalizeMedia(root: Element) {
-        root.select("img[data-original], img[data-src]").forEach { img ->
-            val source = img.attr("data-original").ifBlank { img.attr("data-src") }
-            if (source.startsWith("https://") || source.startsWith("//"))
-                img.attr("src", if (source.startsWith("//")) "https:$source" else source)
-        }
+        SnapshotMedia.normalize(root)
     }
 
     // The mobile site embeds the original in the page. Never treat the nested author as the poster
@@ -135,7 +132,7 @@ internal object MobilePostReader {
         return doc
     }
 
-    internal fun comments(first: Document, next: (Int) -> Document): JSONArray {
+    internal fun comments(first: Document, evidence: MobileEvidence? = null, next: (Int) -> Document): JSONArray {
         val box = checkNotNull(first.select("#comment_box").singleOrNull()) { "모바일 댓글 영역 누락" }
         val count = box.selectFirst(".all-comment-tit .ct")?.text()?.trim()?.removeSurrounding("[", "]")
             ?.replace(",", "")?.toIntOrNull()
@@ -169,6 +166,7 @@ internal object MobilePostReader {
                 if (no == "0") continue
                 check(number.matches(no)) { "모바일 댓글 번호 누락" }
                 val item = comment(row, no) ?: continue
+                evidence?.record(row)
                 val pos = positions.putIfAbsent(no, result.length())
                 if (pos == null) result.put(item) else result.put(pos, item)
             }
@@ -179,14 +177,18 @@ internal object MobilePostReader {
         return result
     }
 
-    private fun comment(row: Element, no: String): JSONObject? {
+    internal fun comment(row: Element, no: String): JSONObject? {
         val area = row.selectFirst(".ginfo-area") ?: return null
         val author = writer(area)
-        val memo = row.selectFirst(".txt")?.clone() ?: return null
-        if (memo.selectFirst(".txtdccon") != null) {
-            // Text stickers contain nested divs; preserve their text instead of the container markup.
-            memo.select(".txtdccon").forEach { it.tagName("span") }
-        }
+        val text = row.selectFirst(".txt")
+        val memo = text?.clone() ?: Element("div")
+        // Voice and text stickers can also be siblings of the text container.
+        val mediaSelector = "iframe[src*=voice/player], [vr_copy], .written_dccon, .txtdccon, video, audio"
+        val candidates = row.select(mediaSelector).toSet()
+        candidates.filter { media ->
+            media !== text && media.parents().none { it === text || it === area || it in candidates }
+        }.forEach { memo.appendChild(it.clone()) }
+        if (text == null && memo.childrenSize() == 0) return null
         check(author.nick.isNotBlank() && (author.uid.isNotBlank() || author.ip.isNotBlank())) { "모바일 댓글 작성자 확인 실패" }
         normalizeMedia(memo)
         memo.select("[onclick]").removeAttr("onclick")

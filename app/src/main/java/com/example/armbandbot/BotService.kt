@@ -2240,29 +2240,23 @@ class BotService : Service() {
         cookie: String,
         pumResolution: PumResolution? = null,
     ): String? {
-        val html = buildSnapshotHtml(
-            botId = botId,
-            gallType = gallType,
-            gallId = gallId,
-            postNumStr = postNumStr,
-            cookie = cookie,
-            debugLabel = "차단 증거 스냅샷"
-        ) ?: return null
-
         return try {
+            val mobile = readMobilePost(botId, cookie, PostKey(gallType, gallId, postNumStr))
             val config = loadBotConfig(botId, getSharedPreferences("bot_prefs_$botId", MODE_PRIVATE))
             saveSnapshotFromDocCommon(
                 config = config,
                 botId = botId,
                 gallId = gallId,
                 postNumStr = postNumStr,
-                liveDoc = Jsoup.parse(html, buildSnapshotUrl(gallType, gallId, postNumStr)),
+                liveDoc = mobile.document,
+                evidence = mobile.evidence,
                 comments = null,
                 blockedCommentNo = null,
                 blockedTs = System.currentTimeMillis().toString(),
                 pumResolution = pumResolution,
             )
         } catch (e: Exception) {
+            if (e is CancellationException || e is SchedulePausedException || e is ScanDenied) throw e
             Log.e("BotService", "[$botId] block snapshot save failed", e)
             sendLog("[경고] 차단 증거 스냅샷 파일 저장 실패: ${e.javaClass.simpleName} / ${e.message ?: "원인 불명"}", botId)
             null
@@ -2318,6 +2312,7 @@ class BotService : Service() {
                 gallId = gallId,
                 postNumStr = postNumStr,
                 liveDoc = postDoc,
+                evidence = mobile.evidence,
                 comments = commentsJson,
                 blockedCommentNo = commentNo,
                 blockedTs = System.currentTimeMillis().toString(),
@@ -2339,6 +2334,7 @@ class BotService : Service() {
         gallId: String,
         postNumStr: String,
         liveDoc: org.jsoup.nodes.Document,
+        evidence: MobileEvidence?,
         comments: JSONArray? = null,
         blockedCommentNo: String? = null,
         blockedTs: String? = null,
@@ -2346,7 +2342,7 @@ class BotService : Service() {
         pumResolution: PumResolution? = null,
     ): String? {
             if (!config.isExpertMode) return null
-            val doc = renderSnapshotDocument(liveDoc, comments, blockedCommentNo, pumResolution)
+
             sendLog("[디버그] postDoc 스냅샷 저장 시도: $postNumStr", botId)
 
             // 7. Preserve DC's original page DOM and styles; only the unnecessary shell was pruned above.
@@ -2354,7 +2350,8 @@ class BotService : Service() {
                 val cacheDir = snapshotDirectoryForScope(this@BotService.cacheDir, botId, config.scanScopeId)
                 if (!cacheDir.exists()) cacheDir.mkdirs()
 
-                val html = doc.html()
+                val html = (evidence?.save(blockedCommentNo)
+                    ?: renderSnapshotDocument(liveDoc, comments, blockedCommentNo, pumResolution)).html()
 
                 if (blockedTs != null) {
                     val blockedFile = File(cacheDir, "${gallId}_${postNumStr}_blocked_${blockedTs}.html")
@@ -2377,45 +2374,6 @@ class BotService : Service() {
                 sendLog("[경고] 스냅샷 파일 저장 실패: ${e.javaClass.simpleName} / ${e.message ?: "원인 불명"}", botId)
                 null
             }
-    }
-
-    private fun buildSnapshotHtml(
-        botId: String,
-        gallType: String,
-        gallId: String,
-        postNumStr: String,
-        cookie: String,
-        debugLabel: String = "스냅샷",
-        existingDoc: org.jsoup.nodes.Document? = null
-    ): String? {
-        return try {
-            val snapshotDoc = if (existingDoc != null) {
-                existingDoc.clone()
-            } else {
-                readMobilePost(botId, cookie, PostKey(gallType, gallId, postNumStr), includeComments = false).document
-            }
-
-            val redirectScript = snapshotDoc.select("script").eachText().joinToString("\n")
-            val hasRealContent = snapshotDoc.select(".write_div, .view_content_wrap, .view_content, .cmt_list, #comment_box").isNotEmpty()
-            if (!hasRealContent && redirectScript.contains("m.dcinside.com")) {
-                sendLog("[오류] $debugLabel 실패: 모바일 리다이렉트 HTML이 반환되어 스냅샷 저장을 중단합니다.", botId)
-                return null
-            }
-
-            snapshotDoc.select(
-                "header.header, nav.nav, footer.footer, .adv-group, .adv-groupno, .adv-groupin, .ad-md, .pwlink, .con-search-box, .outside-search-box, .view-btm-con, .reco-search, #singoPopup, #blockLayer, #voice_share, #sns_share"
-            ).remove()
-
-            snapshotDoc.head().append("<meta name=\"referrer\" content=\"unsafe-url\">")
-            snapshotDoc.html()
-        } catch (paused: SchedulePausedException) {
-            throw paused
-        } catch (e: Exception) {
-            if (e is CancellationException || e is SchedulePausedException) throw e
-            Log.e("BotService", "[$botId] snapshot html build failed", e)
-            sendLog("[경고] $debugLabel 생성 실패: ${e.javaClass.simpleName} / ${e.message ?: "원인 불명"}", botId)
-            null
-        }
     }
 
     private fun updateLastCheckedNumber(botId: String, postNumber: Int) {
@@ -2568,6 +2526,7 @@ class BotService : Service() {
                         gallId = gallId,
                         postNumStr = postNumStr,
                         liveDoc = postDoc,
+                        evidence = mobile.evidence,
                         comments = commentsArray,
                         existingSnapshotPath = GlobalBotState.getSavedPost(config.scanScopeId, gallType, gallId, postNumStr)?.snapshotPath,
                         pumResolution = PumSnapshotSourcePolicy.resolve(
@@ -2813,7 +2772,7 @@ class BotService : Service() {
                 live.isUserFilterMode == config.isUserFilterMode && live.isNicknameFilterMode == config.isNicknameFilterMode &&
                 live.blockExemptPostNumbers == config.blockExemptPostNumbers
         }
-        fun saveSnapshotFromDoc(doc: org.jsoup.nodes.Document, comments: org.json.JSONArray? = null, blockedCommentNo: String? = null, blockedTs: String? = null): String? {
+        fun saveSnapshotFromDoc(doc: org.jsoup.nodes.Document, comments: org.json.JSONArray? = null, evidence: MobileEvidence? = mobile.evidence, blockedCommentNo: String? = null, blockedTs: String? = null): String? {
             val snapshotStartedAt = System.currentTimeMillis()
             val result = saveSnapshotFromDocCommon(
                 config = config,
@@ -2821,6 +2780,7 @@ class BotService : Service() {
                 gallId = gallId,
                 postNumStr = postNumStr,
                 liveDoc = doc,
+                evidence = evidence,
                 comments = comments,
                 blockedCommentNo = blockedCommentNo,
                 blockedTs = blockedTs,
@@ -3170,7 +3130,7 @@ class BotService : Service() {
             val refreshed = fetchLatestSnapshot()
             if (refreshed != null && GlobalBotState.tryLockGeneralSnapshot(config.scanScopeId, botId, gallType, gallId, postNumStr)) {
                 try {
-                    val refreshedSnapshotPath = saveSnapshotFromDoc(refreshed.document, refreshed.comments)
+                    val refreshedSnapshotPath = saveSnapshotFromDoc(refreshed.document, refreshed.comments, refreshed.evidence)
                     if (!refreshedSnapshotPath.isNullOrBlank()) {
                         dbSnapshotPath = refreshedSnapshotPath
                         sendLog("[스냅샷][전체] 댓글 삭제 반영 저장 완료: $refreshedSnapshotPath", botId)
@@ -4296,6 +4256,14 @@ class BotService : Service() {
             filterSource = ModerationFilterSource.NICKNAME
         }
 
+        // A mobile upload may have no alt. Only the similarity filter needs descriptive text.
+        val postVoices by lazy(LazyThreadSafetyMode.NONE) { SnapshotMedia.voicePlayers(postRawHtml) }
+        val hasPostImage by lazy(LazyThreadSafetyMode.NONE) {
+            postImageAlts.isNotEmpty() || (postRawHtml.contains("<img", ignoreCase = true) &&
+                Jsoup.parseBodyFragment(postRawHtml).select("img").any {
+                    !isDcconElement(it) && SnapshotMedia.image(it) != null
+                })
+        }
         val spamCodeRegex = if (toggles.spamEnabled) buildSpamCodeRegex(config) else null
 
         if (isWhitelistedUser && config.isDebugMode && botId.isNotEmpty()) {
@@ -4325,7 +4293,7 @@ class BotService : Service() {
                     notiType = "yudong"
                     debugDetail = "유동 작성자 감지"
                     filterSource = ModerationFilterSource.YUDONG
-                } else if (toggles.yudongImageEnabled && postImageAlts.isNotEmpty()) {
+                } else if (toggles.yudongImageEnabled && hasPostImage) {
                     blockReasonPrefix = "유동 이미지 첨부 금지"
                     notiType = "yudong"
                     debugDetail = "유동 작성자 + 이미지 첨부 감지"
@@ -4337,7 +4305,7 @@ class BotService : Service() {
                     filterSource = ModerationFilterSource.YUDONG
                 } else if (
                     toggles.yudongVoiceEnabled &&
-                    (postRawHtml.contains("btn-voice") || postRawHtml.contains("voice/player"))
+                    postVoices.isNotEmpty()
                 ) {
                     blockReasonPrefix = "유동 보이스 첨부 금지"
                     notiType = "yudong"
@@ -4365,7 +4333,7 @@ class BotService : Service() {
                         notiType = "kkang"
                         debugDetail = "깡계 기준 감지: $kkangDetail"
                         filterSource = ModerationFilterSource.KKANG
-                    } else if (toggles.kkangImageEnabled && postImageAlts.isNotEmpty()) {
+                    } else if (toggles.kkangImageEnabled && hasPostImage) {
                         blockReasonPrefix = "깡계 이미지 첨부 금지"
                         notiType = "kkang"
                         debugDetail = "깡계 기준 감지 + 이미지 첨부: $kkangDetail"
@@ -4377,7 +4345,7 @@ class BotService : Service() {
                         filterSource = ModerationFilterSource.KKANG
                     } else if (
                         toggles.kkangVoiceEnabled &&
-                        (postRawHtml.contains("btn-voice") || postRawHtml.contains("voice/player"))
+                        postVoices.isNotEmpty()
                     ) {
                         blockReasonPrefix = "깡계 보이스 첨부 금지"
                         notiType = "kkang"
@@ -4506,7 +4474,7 @@ class BotService : Service() {
 
                 if (!shouldBlockExecute && toggles.voiceEnabled) {
                     for (vid in config.voiceBlacklist) {
-                        if (postRawHtml.contains(vid)) {
+                        if (postVoices.any { it.substringAfter("?vr=").contains(vid) }) {
                             shouldBlockExecute = true
                             matchedVoiceIdPost = vid
                             debugDetail = "금지 보이스 ID 감지 ($vid)"
@@ -4562,6 +4530,7 @@ class BotService : Service() {
         tokenToUse: String,
         cookie: String
     ): CommentAnalysisResult {
+        val commentVoices by lazy(LazyThreadSafetyMode.NONE) { SnapshotMedia.voicePlayers(commentMemo) }
         val toggles = buildFilterToggleState(config)
         val userFilter = if (toggles.anyUserFilterEnabled) {
             evaluateUserFilter(config, cmtAuthor, cmtNick)
@@ -4635,7 +4604,7 @@ class BotService : Service() {
                     filterSource = ModerationFilterSource.YUDONG
                 } else if (
                     toggles.yudongVoiceEnabled &&
-                    (commentMemo.contains("voice_wrap") || commentMemo.contains("voice/player"))
+                    commentVoices.isNotEmpty()
                 ) {
                     blockReasonPrefix = "유동 보이스 첨부 금지"
                     notiType = "yudong"
@@ -4662,7 +4631,7 @@ class BotService : Service() {
                         filterSource = ModerationFilterSource.KKANG
                     } else if (
                         toggles.kkangVoiceEnabled &&
-                        (commentMemo.contains("voice_wrap") || commentMemo.contains("voice/player"))
+                        commentVoices.isNotEmpty()
                     ) {
                         blockReasonPrefix = "깡계 보이스 첨부 금지"
                         notiType = "kkang"
@@ -4771,7 +4740,7 @@ class BotService : Service() {
 
                 if (!isBadComment && toggles.voiceEnabled) {
                     for (vid in config.voiceBlacklist) {
-                        if (commentMemo.contains(vid)) {
+                        if (commentVoices.any { it.substringAfter("?vr=").contains(vid) }) {
                             isBadComment = true
                             matchedVoiceIdComment = vid
                             debugDetail = "댓글 금지 보이스 ID 감지 ($vid)"

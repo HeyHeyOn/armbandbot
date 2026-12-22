@@ -36,7 +36,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.heyheyon.armbandbot.ui.PastelNavy
 
 internal fun pumExpandedBodyElements(preview: SnapshotPumPreview): List<BodyElement> = buildList {
@@ -53,7 +52,7 @@ internal fun pumExpandedBodyElements(preview: SnapshotPumPreview): List<BodyElem
                     else -> add(BodyElement.DcconRowElement(remaining))
                 }
             }
-            is BodyElement.DcMovieElement -> Unit
+            is BodyElement.Clip, is BodyElement.TextSticker, is BodyElement.DcMovieElement -> Unit
         }
     }
 }
@@ -201,7 +200,7 @@ private fun SnapshotPumBodyElement(element: BodyElement, referer: String, textCo
                 SnapshotPumImage(url, referer, "펌 원문 디시콘", Modifier.size(80.dp))
             }
         }
-        is BodyElement.DcMovieElement -> Text(
+        is BodyElement.Clip, is BodyElement.TextSticker, is BodyElement.DcMovieElement -> Text(
             "동영상 첨부는 원본 링크에서 확인해 주세요.",
             color = textColor,
             fontSize = 12.sp,
@@ -214,12 +213,7 @@ private fun SnapshotPumImage(url: String, referer: String, contentDescription: S
     val safeUrl = safeSnapshotMediaUrl(url) ?: return
     val context = LocalContext.current
     AsyncImage(
-        model = ImageRequest.Builder(context)
-            .data(safeUrl)
-            .setHeader("Referer", referer)
-            .setHeader("User-Agent", "Mozilla/5.0")
-            .crossfade(true)
-            .build(),
+        model = snapshotImageRequest(context, safeUrl, referer),
         contentDescription = contentDescription,
         modifier = modifier,
         contentScale = ContentScale.Fit,

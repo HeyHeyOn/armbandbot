@@ -63,7 +63,7 @@ internal fun parseSnapshotPumPreview(card: Element?): SnapshotPumPreview? {
             when (element) {
                 is BodyElement.ImageElement -> element.url
                 is BodyElement.DcconRowElement -> element.urls.firstOrNull()
-                is BodyElement.DcMovieElement -> null
+                is BodyElement.Clip, is BodyElement.TextSticker, is BodyElement.DcMovieElement -> null
                 is BodyElement.TextElement -> null
             }
         },
@@ -130,18 +130,47 @@ private fun parsePumSourceKey(raw: String): PostKey? {
 }
 
 internal object SnapshotBodyParser {
-    fun parseChildren(root: Element?, includeDirectText: Boolean = false): List<BodyElement> = buildList {
-        if (includeDirectText) {
-            root?.childNodes()?.forEach { node ->
-                when (node) {
-                    is Element -> addChild(node)
-                    is org.jsoup.nodes.TextNode -> node.text().trim().takeIf(String::isNotEmpty)
-                        ?.let { add(BodyElement.TextElement(it)) }
-                }
-            }
-        } else {
-            root?.children()?.forEach { child -> addChild(child) }
+    fun parseChildren(root: Element?, includeDirectText: Boolean = true): List<BodyElement> = buildList {
+        root ?: return@buildList
+        val pending = mutableListOf<String>()
+        fun flush() {
+            if (pending.isEmpty()) return
+            add(if (pending.size==1) BodyElement.ImageElement(pending.first(),true) else BodyElement.DcconRowElement(pending.toList()))
+            pending.clear()
         }
+        fun emit(element: BodyElement) { flush(); add(element) }
+        fun visit(node: org.jsoup.nodes.Node, depth:Int) {
+            if (depth > 96) return
+            if (node is org.jsoup.nodes.TextNode) {
+                if (depth>0 || includeDirectText) node.text().trim().takeIf { it.isNotEmpty() }?.let { emit(BodyElement.TextElement(it)) }
+                return
+            }
+            val e=node as? Element ?: return
+            when {
+                e.hasClass("armbandbot-dc-movie") -> parseDcMovieElement(e)?.let(::emit)
+                e.hasClass("txtdccon") -> emit(SnapshotMedia.sticker(e))
+                e.hasClass("ab-play") || e.tagName() in listOf("video","audio","iframe") -> {
+                    val clip=SnapshotMedia.clip(e)
+                    if(clip!=null) emit(clip)
+                    else if(e.hasClass("written_dccon")) SnapshotMedia.image(e)?.let { pending.add(it) }
+                }
+                e.tagName()=="img" -> {
+                    val url=SnapshotMedia.image(e)
+                    if (url!=null) {
+                        if (e.hasClass("written_dccon") || url.contains("dccon.php")) pending.add(url)
+                        else emit(BodyElement.ImageElement(url))
+                    } else if (e.hasClass("written_dccon")) emit(BodyElement.TextElement("[디시콘 원본 없음]"))
+                }
+                e.hasClass("armbandbot-pum-voice") -> emit(BodyElement.TextElement("[보이스리플]"))
+                e.tagName()=="br" -> emit(BodyElement.TextElement(""))
+                e.selectFirst("img, video, audio, iframe, .txtdccon, .ab-play, .armbandbot-dc-movie, .armbandbot-pum-voice")==null -> {
+                    val text=e.wholeText().trim()
+                    if (text.isNotBlank()) emit(BodyElement.TextElement(text))
+                }
+                else -> e.childNodes().forEach { visit(it,depth+1) }
+            }
+        }
+        root.childNodes().forEach { visit(it,0); flush() }
     }
 
     fun parsePumChildren(root: Element?): BoundedSnapshotBody {
@@ -250,57 +279,6 @@ internal object SnapshotBodyParser {
             }
         }
         return BoundedSnapshotBody(elements, truncated)
-    }
-
-    private fun MutableList<BodyElement>.addChild(child: Element) {
-        if (child.hasClass("armbandbot-dc-movie")) {
-            parseDcMovieElement(child)?.let(::add)
-            return
-        }
-        if (child.select(".armbandbot-dc-movie").isNotEmpty()) {
-            child.childNodes().forEach { node ->
-                when (node) {
-                    is Element -> addChild(node)
-                    is org.jsoup.nodes.TextNode -> node.text().trim().takeIf(String::isNotEmpty)
-                        ?.let { add(BodyElement.TextElement(it)) }
-                }
-            }
-            return
-        }
-        if (isVoice(child)) {
-            add(BodyElement.TextElement("[보이스리플]"))
-            return
-        }
-        val dccons = DcconFilter.extractDcconRefsForDisplay(child.outerHtml())
-        val images = child.select("img")
-        when {
-            dccons.isNotEmpty() -> {
-                val urls = dccons.map { DcconFilter.buildImageUrl(it.token) }
-                    .mapNotNull(::safeSnapshotMediaUrl)
-                if (urls.size == 1) add(BodyElement.ImageElement(urls.first(), isDccon = true))
-                else if (urls.isNotEmpty()) add(BodyElement.DcconRowElement(urls))
-            }
-            images.isNotEmpty() -> images.forEach { image ->
-                val raw = image.attr("src").ifEmpty { image.attr("data-original") }.ifEmpty { image.attr("data-src") }
-                if (raw.contains("dccon.php", ignoreCase = true)) {
-                    DcconFilter.normalizeBlacklistEntry(raw)
-                        ?.let(DcconFilter::buildImageUrl)
-                        ?.let(::safeSnapshotMediaUrl)
-                        ?.let { add(BodyElement.ImageElement(it, isDccon = true)) }
-                } else {
-                    safeSnapshotMediaUrl(raw)?.let { add(BodyElement.ImageElement(it)) }
-                }
-            }
-            else -> {
-                val rawHtml = child.html().replace(Regex("<br\\s*/?>", RegexOption.IGNORE_CASE), "⏎")
-                val text = org.jsoup.Jsoup.parseBodyFragment(rawHtml).body()?.text()
-                    ?.replace("⏎", "\n")
-                    ?.replace(Regex("\n[ \\t]+"), "\n")
-                    ?: child.text()
-                if (text.isNotBlank()) add(BodyElement.TextElement(text))
-                else add(BodyElement.TextElement(""))
-            }
-        }
     }
 
     private fun isVoice(element: Element): Boolean =
