@@ -1,3 +1,17 @@
+# 1.10.5 정식 릴리즈
+
+1) 익명 미니갤 검사 개선
+- 익명 미니갤에서 게시글과 댓글 검사가 중단되던 오류 수정
+- 익명 작성자를 유동으로 잘못 판단하던 문제 개선
+
+2) 검사 안정성 개선
+- 일부 댓글의 오류로 다른 글과 댓글까지 검사가 중단되던 문제 개선
+- 여러 봇을 함께 실행할 때 검사 안정성 개선
+
+[정식 APK](https://drive.google.com/file/d/17ijKG8qHv17QKBArRZEn0MErwjG82mCj/view?usp=drivesdk) · [매뉴얼·패치노트](https://docs.google.com/document/d/1AHVTh0MBFlqyCkFmPma0uYkU5k4g-hMTcOMmh6LGeGU) · [처음 사용 가이드](https://docs.google.com/document/d/1aJNupe_DjjzQy0DWMkbSe_p6S0-ilclpN5vbVFMiZvE)
+
+---
+
 # 1.10.5-beta1 로컬 베타
 
 1) 익명 미니갤 검사 개선

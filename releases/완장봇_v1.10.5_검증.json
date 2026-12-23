@@ -1,0 +1,216 @@
+{
+  "version": "1.10.5",
+  "versionCode": 229,
+  "base": "7b4244ccd987084d1117e1c0db1981eb89da08de",
+  "source": "5303eb09c2a80567e1e47a5b934c1d4cf2fdc6d2",
+  "beta_heads": [
+    "b40f7ae68d93e5a8eb1ec39ebeebb10209ef14d6"
+  ],
+  "tag": "v1.10.5",
+  "branch": "release/1.10.5",
+  "artifact": "완장봇_v1.10.5.apk",
+  "serverWrites": 0,
+  "paidAI": 0,
+  "stage": "formal",
+  "published": true,
+  "debugSha": "3700187bde1dda333fb79303c9cca446819f5243f923172176fcedca9d6c97a5",
+  "testSha": "aac2a47693e0878f540ed54093c8dd4304a4a056cd1dcc4a333c0fe0213ecc85",
+  "sha256": "c204cd7d17499984ffbe58b910e8d66d1214bfb602cd257c9e4e62d7aa9b00e2",
+  "bytes": 13715622,
+  "signer_sha256": "06fb3453e0f0d73a33dc8676cc118096d2c72e2d8d085635211c5371999deb7f",
+  "dex_count": 5,
+  "invoke": "DEX invoke-range safety check passed: releases/완장봇_v1.10.5.apk (max ins=240, headroom=15",
+  "Debug": {
+    "tests": 948,
+    "skipped": 0,
+    "errors": 0,
+    "failures": 0
+  },
+  "lint-Debug": {
+    "counts": {
+      "Warning": 34,
+      "Information": 27
+    },
+    "added": 0
+  },
+  "Release": {
+    "tests": 948,
+    "skipped": 0,
+    "errors": 0,
+    "failures": 0
+  },
+  "lint-Release": {
+    "counts": {
+      "Warning": 34,
+      "Information": 27
+    },
+    "added": 0
+  },
+  "android-24": {
+    "classes": "com.heyheyon.armbandbot.DashboardHistoryMultiFilterUiTest,com.heyheyon.armbandbot.DbDashboardLoaderUiTest,com.heyheyon.armbandbot.MobileSnapshotAndroidTest,com.heyheyon.armbandbot.MobileFilterAndroidTest,com.heyheyon.armbandbot.ScanAccessAndroidTest,com.heyheyon.armbandbot.ScanRecoveryAndroidTest",
+    "api": "24",
+    "declared": 26,
+    "completed": 26,
+    "skipped": 0,
+    "failed": 0,
+    "passed": true,
+    "sha256": "3700187bde1dda333fb79303c9cca446819f5243f923172176fcedca9d6c97a5"
+  },
+  "upgrade-24": {
+    "previous": "releases/완장봇_v1.10.4.apk",
+    "checks": [
+      "upgrade_preferences_unchanged_before_launch",
+      "exact_signed_apk_installed",
+      "release_not_debuggable",
+      "exact_candidate_version",
+      "both_bots_preserved",
+      "inactive_upgrade_does_not_show_denial",
+      "prior_ai_configuration_preserved",
+      "all_targets_no_limit_no_meter_on_upgrade",
+      "block_two_stickers_preserved",
+      "hold_two_stickers_preserved",
+      "room_row_and_snapshot_path_preserved",
+      "block_and_hold_records_unchanged",
+      "snapshot_bytes_preserved",
+      "restart_a_inactive_filter_and_local_values_preserved",
+      "restart_b_inactive_filter_and_local_values_preserved",
+      "access_list_light",
+      "access_detail_light",
+      "access_list_dark",
+      "access_detail_dark",
+      "schedule_kept_tests_offline",
+      "no_app_crash"
+    ]
+  },
+  "android-35": {
+    "classes": "com.heyheyon.armbandbot.DashboardHistoryMultiFilterUiTest,com.heyheyon.armbandbot.DbDashboardLoaderUiTest,com.heyheyon.armbandbot.MobileSnapshotAndroidTest,com.heyheyon.armbandbot.MobileFilterAndroidTest,com.heyheyon.armbandbot.ScanAccessAndroidTest,com.heyheyon.armbandbot.ScanRecoveryAndroidTest",
+    "api": "35",
+    "declared": 26,
+    "completed": 26,
+    "skipped": 0,
+    "failed": 0,
+    "passed": true,
+    "sha256": "3700187bde1dda333fb79303c9cca446819f5243f923172176fcedca9d6c97a5"
+  },
+  "upgrade-35": {
+    "previous": "releases/완장봇_v1.10.5-beta1.apk",
+    "checks": [
+      "upgrade_preferences_unchanged_before_launch",
+      "exact_signed_apk_installed",
+      "release_not_debuggable",
+      "exact_candidate_version",
+      "both_bots_preserved",
+      "inactive_upgrade_does_not_show_denial",
+      "prior_ai_configuration_preserved",
+      "all_targets_no_limit_no_meter_on_upgrade",
+      "block_two_stickers_preserved",
+      "hold_two_stickers_preserved",
+      "room_row_and_snapshot_path_preserved",
+      "block_and_hold_records_unchanged",
+      "snapshot_bytes_preserved",
+      "restart_a_inactive_filter_and_local_values_preserved",
+      "restart_b_inactive_filter_and_local_values_preserved",
+      "access_list_light",
+      "access_detail_light",
+      "access_list_dark",
+      "access_detail_dark",
+      "schedule_kept_tests_offline",
+      "no_app_crash"
+    ]
+  },
+  "betaPublicReadOnly": {
+    "anonymousPosts": 6,
+    "anonymousComments": 9,
+    "unreadable": 0,
+    "rendered": 9,
+    "ordinaryMiniControl": 1,
+    "authenticated": false
+  },
+  "localConcurrent": [
+    "local bots=4 http=[200, 429, 200, 200] total=4 retry_after_ms=90000",
+    "arrival_gap_ms=904",
+    "arrival_gap_ms=3002",
+    "arrival_gap_ms=2998"
+  ],
+  "limits": [
+    "No live moderation or paid AI requests. Public gallery reads and local concurrency simulation were on beta1 with identical app/src. Simulated rate limit, no long-running physical device test."
+  ],
+  "status": "released",
+  "drive": {
+    "current": {
+      "id": "17ijKG8qHv17QKBArRZEn0MErwjG82mCj",
+      "name": "완장봇_v1.10.5.apk",
+      "parents": [
+        "1zyy7Yl8nmAge83JOaFBONm438432rxA3"
+      ],
+      "url": "https://drive.google.com/file/d/17ijKG8qHv17QKBArRZEn0MErwjG82mCj/view?usp=drivesdk",
+      "size": "13715622",
+      "sha256": "c204cd7d17499984ffbe58b910e8d66d1214bfb602cd257c9e4e62d7aa9b00e2"
+    },
+    "prior": {
+      "id": "1s1NNHMGZgriSXyMlmh1r7bLRfdTap7rZ",
+      "name": "완장봇_v1.10.4.apk",
+      "parents": [
+        "1yuw4n3wGyMcJxjq-S14z1HjaVQCK-Cj1"
+      ],
+      "url": "https://drive.google.com/file/d/1s1NNHMGZgriSXyMlmh1r7bLRfdTap7rZ/view?usp=drivesdk",
+      "size": "13715618",
+      "sha256": "56bb79ba20e9de6b65cb556e481f7c75586944a016166d816dcd2b28d17e4530"
+    },
+    "staging_and_active_match": true,
+    "counts": [
+      6,
+      43,
+      286
+    ]
+  },
+  "docs": {
+    "manual": {
+      "url": "https://docs.google.com/document/d/1AHVTh0MBFlqyCkFmPma0uYkU5k4g-hMTcOMmh6LGeGU",
+      "ok": true,
+      "n": 466,
+      "figuresLinks": [
+        [
+          27,
+          16
+        ],
+        [
+          27,
+          16
+        ]
+      ],
+      "tabs": [
+        "t.0",
+        "t.qvnp48gaes2n"
+      ],
+      "history": true,
+      "patch": true,
+      "heading": "HEADING_1",
+      "date": "2026-12-23"
+    },
+    "guide": {
+      "url": "https://docs.google.com/document/d/1aJNupe_DjjzQy0DWMkbSe_p6S0-ilclpN5vbVFMiZvE",
+      "ok": true,
+      "n": 119,
+      "figuresLinks": [
+        [
+          10,
+          2
+        ],
+        [
+          10,
+          2
+        ]
+      ],
+      "tabs": [
+        "t.0"
+      ]
+    },
+    "patch_history_preserved": true,
+    "patch_excludes_footer": true,
+    "pdf_comparison": "Guide 11 pages, manual 61 pages, identical text and 9 rendered pages to private previews"
+  },
+  "announcement": {
+    "status": "pending"
+  }
+}
