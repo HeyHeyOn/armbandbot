@@ -18,11 +18,13 @@ class MobileFilterAndroidTest {
     private val voice = "<iframe src='https://m.dcinside.com/voice/player?vr=sampleVoice'></iframe>"
     private val sticker = "<img class='written_dccon lazy' src='loading' data-gif='https://dcimg1.dcinside.com/dccon.php?no=gifToken1234' data-mp4='https://dcimg1.dcinside.com/dccon.php?no=mp4Token1234'>"
     private fun checkCase(filter:String, html:String, source:String, post:Boolean=true, comment:Boolean=true,
-                          guest:Boolean=false, extra:String="", list:String="", value:String="", setKey:String="") {
-        val identity=if(guest) "<span class=ip>(8.8)</span>" else "<a href='/gallog/writer'><span class='sp-nick new'></span></a>"
+                          guest:Boolean=false, extra:String="", list:String="", value:String="", setKey:String="",
+                          anonymous:Boolean=false, audience:String="") {
+        val identity=if(anonymous) "" else if(guest) "<span class=ip>(8.8)</span>" else "<a href='/gallog/writer'><span class='sp-nick new'></span></a>"
         val info="<div class=ginfo-area><button class=nick>닉-네임</button>$identity</div>"
         for (type in listOf("M","MI")) {
             val mini = type == "MI"
+            if (anonymous && !mini) continue
             val gallery = if (mini) "mi\$lab" else "lab"
             val last = if (mini) 2 else 1
             fun comments(n: Int): String {
@@ -34,8 +36,12 @@ class MobileFilterAndroidTest {
             val page=Jsoup.parse("""<input id=id value='$gallery'><input id=no value=42>
                <div class=gallview-tit-box><span class=tit>제목</span>$info</div><div class=thum-txtin>$html</div>
                <div id=comment_box>${comments(1)}</div>""")
-            val doc=MobilePostReader.article(page,PostKey(type,"lab","42"))
-            val comments=MobilePostReader.comments(page){ n -> check(n==2); Jsoup.parse(comments(n)) }
+            if(anonymous) page.selectFirst("input#no")!!.after("<input type=hidden id=anonymous name=anonymous value=1>")
+            val key=PostKey(type,"lab","42")
+            val doc=MobilePostReader.article(page,key)
+            val evidence=MobileEvidence(page,key)
+            assertEquals(anonymous,evidence.anonymous)
+            val comments=MobilePostReader.comments(page,evidence){ n -> check(n==2); Jsoup.parse(comments(n)) }
             val rows=method("filterDcUserComments").invoke(service,comments,"",false,"offline") as org.json.JSONArray
             val row=rows.getJSONObject(last-1)
             assertEquals("73",row.getString("no"))
@@ -44,17 +50,23 @@ class MobileFilterAndroidTest {
             val uid=author.attr("data-uid")
             val id=uid.ifEmpty { author.attr("data-ip") }
             val nick=author.attr("data-nick")
-            assertEquals(if(guest) "8.8" else "writer",id)
+            assertEquals(if(anonymous) "" else if(guest) "8.8" else "writer",id)
+            assertTrue(MobilePostReader.matchesWriter(author,uid,id,nick))
+            assertEquals(0,evidence.skippedComments)
             assertEquals(id,row.getString("user_id").ifBlank { row.getString("ip") })
             for (phase in listOf("active","protected","off")) {
                 val edit=prefs.edit().clear().putBoolean("is_"+filter+"_filter_mode",phase!="off")
                     .putString("kkang_detection_mode","dc_mark")
                 if(extra.isNotBlank()) edit.putBoolean("is_"+filter+"_"+extra+"_block",true)
                 if(setKey.isNotBlank()) edit.putStringSet(setKey,setOf(value))
-                if(phase=="protected") edit.putBoolean("is_user_filter_mode",true)
+                if(audience.isNotEmpty()) edit.putBoolean("keyword_apply_"+audience+"_only",true)
+                if(phase=="protected") edit.putBoolean(if(anonymous) "is_nickname_filter_mode" else "is_user_filter_mode",true)
                 edit.commit()
                 if(list.isNotBlank()) persistOrderedMultilineText(prefs,list,value)
-                if(phase=="protected") persistOrderedMultilineText(prefs,"user_whitelist",id)
+                if(phase=="protected") {
+                    if(anonymous) persistOrderedMultilineText(prefs,"nickname_whitelist",nick)
+                    else persistOrderedMultilineText(prefs,"user_whitelist",id)
+                }
                 val config=method("loadBotConfig").invoke(service,"offline",snapshotScanPreferences(prefs))!!
                 val cache=mutableMapOf<String,Pair<Int,Int>>()
                 val body=doc.select(".write_div")
@@ -114,5 +126,21 @@ class MobileFilterAndroidTest {
             checkCase(filter,voice,source,true,true,guest,"voice")
             checkCase(filter,"voice/player voice_wrap btn-voice",source,false,false,guest,"voice")
         }
+    }
+    @Test fun anonymousContentFiltersAndExemptions() {
+        checkCase("word","광고","KEYWORD",list="normal",value="광고",anonymous=true)
+        checkCase("word","토-^스","KEYWORD",list="bypass",value="토스",anonymous=true)
+        checkCase("url","https://example.org/x","URL",anonymous=true)
+        checkCase("dccon",sticker,"DCCON",setKey="dccon_blacklist",value="gifToken1234",anonymous=true)
+        checkCase("voice",voice,"VOICE",list="voice_blacklist",value="sampleVoice",anonymous=true)
+    }
+    @Test fun anonymousIsNeverAGuestOrNewAccount() {
+        for(filter in listOf("yudong","kkang")) {
+            for(option in listOf("post","comment","voice"))
+                checkCase(filter,voice,"",false,false,extra=option,anonymous=true)
+            checkCase("word","광고","",false,false,list="normal",value="광고",anonymous=true,audience=filter)
+        }
+        checkCase("nickname","글","",false,false,list="nickname_blacklist",value="닉-네임",anonymous=true)
+        checkCase("overseas_ip","글","",false,false,anonymous=true)
     }
 }

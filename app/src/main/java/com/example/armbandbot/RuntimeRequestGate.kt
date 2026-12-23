@@ -21,7 +21,8 @@ internal class RuntimeRequestGate(val owner: Job, val spacing: BotRequestSpacing
 /** Shared by the parent and its recommendation worker; no lock is held during network I/O. */
 internal class BotRequestSpacing(private val enabled: () -> Boolean,
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
-    private val sleep: (Long) -> Unit = Thread::sleep) {
+    private val sleep: (Long) -> Unit = Thread::sleep,
+    val scans: SharedScanPacer? = null) {
     private var lastStart: Long? = null
     fun awaitSlot(check: () -> Unit) {
         while (true) {

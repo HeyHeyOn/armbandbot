@@ -14,6 +14,8 @@ import java.net.URI
  * Hold references for the duration of the read only. Clone and sanitize only when actually saving.
  */
 internal class MobileEvidence(private val page: Document, private val key: PostKey) {
+    val anonymous = MobilePostReader.isAnonymousMini(page, key)
+    var skippedComments = 0
     private val rows = linkedMapOf<String,Element>()
     fun record(row: Element) { rows[row.attr("no").ifEmpty { "deleted-${rows.size}" }] = row }
 
@@ -36,6 +38,7 @@ internal class MobileEvidence(private val page: Document, private val key: PostK
         head.appendElement("meta").attr("name","referrer").attr("content","origin")
         head.appendElement("meta").attr("name","armbandbot-base-url").attr("content",DcinsidePostUrls.canonicalDetailUrl(key))
         head.appendElement("meta").attr("name","ab-evidence").attr("content",source)
+        if (anonymous) head.appendElement("meta").attr("name", "ab-anonymous").attr("content", "1")
         head.appendElement("meta").attr("name","ab-captured-at").attr("content",System.currentTimeMillis().toString())
         if (!blockedComment.isNullOrBlank()) head.appendElement("meta").attr("name","ab-comment").attr("content",blockedComment)
         if (!subject.isNullOrBlank()) head.appendElement("meta").attr("name","ab-subject").attr("content",subject)
@@ -169,10 +172,11 @@ internal object MobileSnapshotLayout {
         val card=MobilePostReader.crosspost(doc,key)?.let { card ->
             PumSourceResolver(PumHttpClient { error("offline") }).resolveMobileCard(card)
         }
+        val anonymous = key.gallType == "MI" && doc.head().selectFirst("meta[name=ab-anonymous]")?.attr("content") == "1"
         val comments=JSONArray()
         doc.select("#comment_box .all-comment-lst > li[no]").forEach { row ->
             val no=row.attr("no")
-            if (no.toLongOrNull()?.let { it > 0 } == true) MobilePostReader.comment(row,no)?.let { comments.put(it) }
+            if (no.toLongOrNull()?.let { it > 0 } == true) MobilePostReader.safeComment(row,no,anonymous)?.let { comments.put(it) }
         }
         return renderSnapshotDocument(article,comments,doc.head().selectFirst("meta[name=ab-comment]")?.attr("content"),card)
     }

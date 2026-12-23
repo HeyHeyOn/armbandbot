@@ -37,8 +37,17 @@ internal fun parseScanRetry(value: String?, now: Long): Long {
 internal fun scanResponse(
     connection: Connection, step: ScanStep, key: PostKey? = null, beforeRequest: () -> Unit,
 ): Connection.Response {
-    val response = executeGatedJsoup(connection.ignoreHttpErrors(true), beforeRequest)
+    val gate = RuntimeRequestGate.context.get()
+    val scans = gate?.spacing?.scans
+    val response = executeGatedJsoup(connection.ignoreHttpErrors(true)) {
+        beforeRequest()
+        if (scans != null) {
+            scans.awaitSlot(gate::check)
+            gate.check()
+        }
+    }
     val status = response.statusCode()
+    if (status == 429) scans?.rateLimited()
     val challenge = response.header("cf-mitigated").equals("challenge", ignoreCase = true)
     val retry = parseScanRetry(response.header("Retry-After"), System.currentTimeMillis())
     if (challenge || status == 403 || status == 429 || (status == 503 && retry > 0)) {
@@ -57,6 +66,7 @@ internal fun Context.scanAccessPrefs(botId: String): SharedPreferences =
     getSharedPreferences("scan_access_$botId", Context.MODE_PRIVATE)
 
 internal class ScanAccess(private val prefs: SharedPreferences) {
+    val failedReads = FailedReadBackoff()
     val attempt get() = prefs.getInt("attempt", 0)
     // A successful retry settles that target only. Persist rate pressure until a whole scan succeeds.
     private val rateLevel get() = prefs.getInt("rate_level", 0)
@@ -107,13 +117,12 @@ internal class ScanAccess(private val prefs: SharedPreferences) {
 
     // A pinned row can occur on every page and in several searches. Remember only completed
     // work in this pass. A pending retry or a changed row must always go through the normal gates.
-    private val completedRows = hashMapOf<PostKey, Row>()
-    private data class Row(val title: String, val count: Int, val author: String)
+    private val completedRows = hashMapOf<PostKey, ScanRow>()
     fun completed(key: PostKey, title: String, count: Int, author: String) {
-        if (completedRows.size < 10_000) completedRows[key] = Row(title, count, author)
+        if (completedRows.size < 10_000) completedRows[key] = ScanRow(title, count, author)
     }
     fun alreadyCompleted(key: PostKey, title: String, count: Int, author: String): Boolean =
-        completedRows[key] == Row(title, count, author)
+        completedRows[key] == ScanRow(title, count, author)
 
     private var progressRevision: String? = null
 
@@ -121,6 +130,7 @@ internal class ScanAccess(private val prefs: SharedPreferences) {
         // A 429 interrupts the current pass. Carry completed rows into the retry only for
         // the same policy. The next regular cycle must honour the user's full-rescan option.
         if (attempt == 0 || rateLevel == 0 || revision != progressRevision) completedRows.clear()
+        if (revision != progressRevision) failedReads.clear()
         progressRevision = revision
         seenPending = false
         completeLists = true

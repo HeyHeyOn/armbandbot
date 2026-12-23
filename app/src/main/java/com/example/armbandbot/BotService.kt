@@ -112,6 +112,7 @@ class BotService : Service() {
 
     private fun recommendationProtected(config: BotConfig, row: RecommendationRow): Boolean =
         row.key.postNo in config.blockExemptPostNumbers ||
+            (row.nickname.isNotBlank() && row.uid.isBlank() && row.ip.isBlank() && config.unresolvedExemptions()) ||
             evaluateUserFilter(config, row.uid.ifBlank { row.ip }, row.nickname).isWhitelistedUser ||
             GlobalBotState.getSavedPost(config.scanScopeId, row.key.gallType, row.key.gallId, row.key.postNo)?.isBlocked == true ||
             GlobalBotState.hasHoldHistory(row.key.gallType, row.key.gallId, row.key.postNo, "POST", row.key.postNo)
@@ -164,6 +165,7 @@ class BotService : Service() {
     private val remoteListClient = RemoteListClient()
     private val serviceScope = CoroutineScope(Dispatchers.IO + Job())
     private val activeBots = ConcurrentHashMap<String, Job>()
+    private val scanPacer = SharedScanPacer(multipleBots = { activeBots.size > 1 })
     // Main-thread lifecycle state; includes STOP intents as well as START intents.
     private var latestStartId = 0
     private val runLoopEnteredJobs = ConcurrentHashMap<String, Job>()
@@ -446,6 +448,12 @@ class BotService : Service() {
         val blockDurationValue: String get() = blockDurationHours.toString()
         val deleteFlagValue: String get() = if (mode != ModerationActionMode.HOLD && deletePostOnBlock) "1" else "0"
     }
+
+    private fun BotConfig.unresolvedExemptions() = isUserFilterMode && userWhitelist.isNotEmpty()
+
+    private fun ModerationActionConfig.forWriter(writer: ScanWriter, config: BotConfig): ModerationActionConfig =
+        if (writer.needsHold(mode == ModerationActionMode.BLOCK, config.unresolvedExemptions()))
+            copy(mode = ModerationActionMode.HOLD) else this
 
     private data class ModerationActionOverride(
         val enabled: Boolean,
@@ -920,7 +928,7 @@ class BotService : Service() {
 
         val job = serviceScope.launch(start = CoroutineStart.LAZY) {
             try {
-                val spacing = BotRequestSpacing(enabled = { botPref.getBoolean(RECOMMEND_GUARD_ENABLED, false) })
+                val spacing = BotRequestSpacing(enabled = { botPref.getBoolean(RECOMMEND_GUARD_ENABLED, false) }, scans = scanPacer)
                 val gate = RuntimeRequestGate(currentCoroutineContext().job, spacing) { isScheduleActiveNow(botId) }
                 withContext(RuntimeRequestGate.context.asContextElement(gate)) {
                     runBotLoop(botId, botName, cookie, botPref)
@@ -1882,6 +1890,13 @@ class BotService : Service() {
                 val accessRetry = !confirmedOnly && retry?.postNo == postNumStr
                 if (accessRetry) config.access?.markPendingSeen()
                 val rowKey = PostKey(gallType, gallId, postNumStr)
+                if (!confirmedOnly && !config.allPostsRecheckEveryCycle &&
+                    config.access?.failedReads?.waiting(rowKey, ScanRow(text, currentCommentCount, postDisplayAuthor)) == true) {
+                    if (hasDcMediaListMarker && (config.yudongDcMediaActivationRecheckPending || config.kkangDcMediaActivationRecheckPending))
+                        activationRecheckComplete = false
+                    if (config.isDebugMode) sendLog("[검사 대기] 변경 없는 글 재확인 대기 · $gallId/$postNumStr", botId)
+                    continue
+                }
                 val automationRecheck = accessRetry || automationRechecks[botId]?.needs(rowKey) == true ||
                     repeatSpamTrackers[botId]?.needsRecheck(rowKey, System.currentTimeMillis()) == true
                 if (!automationRecheck && !snapshotBackfillRequired && savedCommentCount == currentCommentCount &&
@@ -1926,7 +1941,7 @@ class BotService : Service() {
                     null
                 }
                 val yudongDcMediaAction = if (
-                    config.yudongDcMediaActivationRecheckPending && hasDcMediaListMarker && postUid.isBlank()
+                    config.yudongDcMediaActivationRecheckPending && hasDcMediaListMarker && postUid.isBlank() && postIp.isNotBlank()
                 ) {
                     val prefs = getSharedPreferences("bot_prefs_$botId", Context.MODE_PRIVATE)
                     resolveModerationActionConfig(
@@ -2008,6 +2023,7 @@ class BotService : Service() {
                     throw cancelled
                 } catch (e: Exception) {
                     if (DeletedPostHandling.isDeletedOrUnavailablePost(e)) {
+                        config.access?.failedReads?.success(rowKey)
                         RuntimeRequestGate.requireCurrent().check()
                         if (accessRetry) {
                             config.access?.success(ScanStep.DETAIL, retry)
@@ -2437,7 +2453,14 @@ class BotService : Service() {
         val pcPostDetailUrl = DcinsidePostUrls.canonicalDetailUrl(postKey)
         requireActiveScheduleForRequest(botId)
         val detailFetchStartedAt = System.currentTimeMillis()
-        val mobile = readMobilePost(botId, cookie, postKey)
+        val scannedRow = ScanRow(text, currentCommentCount, postDisplayAuthor)
+        val mobile = try {
+            readMobilePost(botId, cookie, postKey)
+        } catch (e: Exception) {
+            if (e !is ScanDenied && e !is SchedulePausedException && e !is CancellationException && aiResult == null)
+                config.access?.failedReads?.failed(postKey, scannedRow)
+            throw e
+        }
         val postDoc = mobile.document
         val detailTitle = postDoc.selectFirst(".title_subject")?.text()
         check(!detailTitle.isNullOrBlank() && postDoc.selectFirst(".write_div") != null) {
@@ -2446,9 +2469,19 @@ class BotService : Service() {
         // A cross-post source, another gallery or a changed author must never supply a moderation target.
         val writer = postDoc.selectFirst(".gallview_head .gall_writer") ?: return false
         if (!MobilePostReader.matchesWriter(writer, postUid, postAuthor, postNick)) {
+            if (aiResult == null) config.access?.failedReads?.failed(postKey, scannedRow)
             sendLog("[검사 보류] 목록과 모바일 작성자 정보 불일치 · $gallId/$postNumStr", botId)
             return aiResult != null
         }
+        val skipped = mobile.evidence?.skippedComments ?: 0
+        if (aiResult == null) {
+            if (skipped > 0) config.access?.failedReads?.failed(postKey, scannedRow)
+            else config.access?.failedReads?.success(postKey)
+        }
+        if (skipped > 0) sendLog("[검사 보류] 댓글 ${skipped}개 정보 불완전 · 나머지 검사 계속 · $gallId/$postNumStr", botId)
+        val postWriter = ScanWriter.of(postUid, postAuthor)
+        if (config.isDebugMode && mobile.evidence?.anonymous == true)
+            sendLog("[디버그][익명 미니갤] 내용 검사 · $gallId/$postNumStr", botId)
         val contentText = postDoc.select(".write_div").text()
         val postRawHtml = postDoc.select(".write_div").outerHtml()
         val hasDcMovie = DcMediaDetection.hasAttachedMovie(postDoc)
@@ -2674,7 +2707,7 @@ class BotService : Service() {
             whitelisted = outerAnalysis.isWhitelistedUser,
         )
         val inspectPost = !priorPostHeld && shouldRunAiStage && config.aiClient.scope != AiScope.COMMENTS &&
-            (!config.aiClient.guestsOnly || postUid.isBlank())
+            postWriter.inAudience(config.aiClient.guestsOnly)
         // A local hold can still require a comments-only batch. Never send the held parent.
         val inspectComments = config.isAiFilterMode && !outerAnalysis.isWhitelistedUser &&
             config.aiClient.scope != AiScope.POSTS
@@ -2731,8 +2764,8 @@ class BotService : Service() {
                     val commentMemo = commentObj.optString("memo", "")
                     if (isDeletedCommentMemo(commentMemo)) continue
                     val uid = commentObj.optString("user_id", "")
-                    if (config.aiClient.guestsOnly && uid.isNotBlank()) continue
                     val author = uid.ifEmpty { commentObj.optString("ip", "") }
+                    if (!ScanWriter.of(uid, author).inAudience(config.aiClient.guestsOnly)) continue
                     if (evaluateUserFilter(config, author, commentObj.optString("name", "")).isWhitelistedUser) continue
                     add(
                         AiFilterCommentInput(
@@ -2861,13 +2894,13 @@ class BotService : Service() {
                 sendLog("[디버그][게시글 차단 상세] 번호: $postNumStr / ${postAnalysis.debugDetail}", botId)
             }
             val actionPrefix = PumRuntimeRouting.actionPrefix(moderationWinner, runtimeRoute)
-            val routedActionConfig = if (repeatAction != null) checkNotNull(repeatActionConfig) else actionPrefix?.let { prefix ->
+            val routedActionConfig = (if (repeatAction != null) checkNotNull(repeatActionConfig) else actionPrefix?.let { prefix ->
                 resolveModerationActionConfig(
                     baseConfig = baseActionConfig,
                     override = getActionOverride(prefix),
                     sourceLabel = "${prefix}_override",
                 )
-            } ?: baseActionConfig
+            } ?: baseActionConfig).forWriter(postWriter, config)
 
             val postBlockResult = handleBadPost(
                 config = config,
@@ -3022,7 +3055,7 @@ class BotService : Service() {
                             cookie = cookie,
                             pcPostDetailUrl = pcPostDetailUrl,
                             tokenToUse = tokenToUse,
-                            actionConfig = when {
+                            actionConfig = (when {
                                 aiCommentPlan != null -> {
                                     val resolved = resolveModerationActionConfig(baseActionConfig, getActionOverride("ai"), "ai_override")
                                     if (aiCommentPlan.type == AiFilterDecisionType.REVIEW)
@@ -3086,7 +3119,7 @@ class BotService : Service() {
                                 )
                                 else -> resolveDefaultModerationActionConfig(config)
                             }
-                            },
+                            }).forWriter(ScanWriter.of(cmtUid, cmtAuthor), config),
                             isBlacklistedCmtUserId = isBlacklistedCmtUserId,
                             isBlacklistedCmtUserNick = isBlacklistedCmtUserNick,
                             blockReasonPrefixCmt = blockReasonPrefixCmt,
@@ -3142,7 +3175,7 @@ class BotService : Service() {
         if (!submitAi && aiResult == null) config.aiPipeline?.forget(postKey)
         if (!submitAi && aiResult == null && !automationRunner(botId, cookie).maybeMove(
                 postKey, legacyPostText,
-                postAnalysis.isWhitelistedUser || config.userWhitelist.contains(postAuthor) || config.nicknameWhitelist.contains(postNick),
+                postAnalysis.isWhitelistedUser || (postWriter == ScanWriter.ANONYMOUS && config.unresolvedExemptions()) || config.userWhitelist.contains(postAuthor) || config.nicknameWhitelist.contains(postNick),
                 config.blockExemptPostNumbers.contains(postNumStr),
                 isPostBlocked || postHeld || postAnalysis.action != PostModerationAction.ALLOW || aiReviewReason != null,
             )) return false
@@ -3165,6 +3198,7 @@ class BotService : Service() {
         }
 
         fun saveChecked() {
+            if (skipped > 0) return
             GlobalBotState.savePost(
                 scopeId = config.scanScopeId, gallType = gallType, gallId = gallId, postNum = postNumStr,
                 commentCount = adjustedCommentCount, title = text, author = postDisplayAuthor,
@@ -3209,7 +3243,7 @@ class BotService : Service() {
                 } else {
                     if (!automationRunner(botId, cookie).maybeMove(
                             postKey, legacyPostText,
-                            live.userWhitelist.contains(postAuthor) || live.nicknameWhitelist.contains(postNick),
+                            (postWriter == ScanWriter.ANONYMOUS && live.unresolvedExemptions()) || live.userWhitelist.contains(postAuthor) || live.nicknameWhitelist.contains(postNick),
                             live.blockExemptPostNumbers.contains(postNumStr), isPostBlocked || postHeld,
                         )) return@submit false
                     saveChecked()
@@ -3233,7 +3267,7 @@ class BotService : Service() {
         if (keepKkangDcMediaActivationPending && config.isDebugMode) {
             sendLog("[디버그][깡계 디시 동영상][재시도] 갤로그 판정 실패로 활성화 재검사를 다음 사이클에 유지 / 글번호: $postNumStr", botId)
         }
-        return !keepKkangDcMediaActivationPending
+        return skipped == 0 && !keepKkangDcMediaActivationPending
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -3306,6 +3340,8 @@ class BotService : Service() {
 
         if (isWhitelistedUser) return UserFilterResult(false, false, null, true)
 
+        // The anonymous display name belongs to the gallery, not an individual.
+        if (author.isBlank()) return UserFilterResult(false, false, null, false)
         val isBlacklistedUserId = config.isUserFilterMode && config.userBlacklist.contains(author)
         val isBlacklistedUserNick =
             config.isNicknameFilterMode &&
@@ -4305,7 +4341,7 @@ class BotService : Service() {
 
         if (!shouldBlockExecute && !isWhitelistedUser) {
             val shouldCheckYudong = !contentOnly && toggles.anyYudongPostEnabled
-            val isYudong = if (shouldCheckYudong) postUid.isEmpty() else false
+            val isYudong = shouldCheckYudong && ScanWriter.of(postUid, postAuthor) == ScanWriter.GUEST
             if (config.isDebugMode && botId.isNotEmpty() && shouldCheckYudong) {
                 sendLog("[디버그][필터/유동] 유동 여부: $isYudong", botId)
             }
@@ -4335,7 +4371,7 @@ class BotService : Service() {
                     debugDetail = "유동 작성자 + 보이스 첨부 감지"
                     filterSource = ModerationFilterSource.YUDONG
                 }
-            } else if (!contentOnly && toggles.anyKkangPostEnabled) {
+            } else if (!contentOnly && postUid.isNotBlank() && toggles.anyKkangPostEnabled) {
                 val kkangEvaluation = isKkangByConfiguredMode(
                     config = config,
                     uid = postUid,
@@ -4418,7 +4454,8 @@ class BotService : Service() {
 
                 val keywordMatched = matchedNormalWord != null || matchedBypassWord != null
                 val keywordTargetAllowed = if (keywordMatched) {
-                    KeywordAudiencePolicy.shouldApply(contentOnly = contentOnly) {
+                    if (postAuthor.isBlank() && !contentOnly) !config.keywordApplyYudongOnly && !config.keywordApplyKkangOnly
+                    else KeywordAudiencePolicy.shouldApply(contentOnly = contentOnly) {
                         isKeywordTargetAllowed(
                             config = config,
                             botId = botId,
@@ -4614,7 +4651,7 @@ class BotService : Service() {
 
         if (!isBadComment && !isWhitelistedUser) {
             val shouldCheckYudongComment = toggles.anyYudongCommentEnabled
-            val isYudongComment = if (shouldCheckYudongComment) cmtUid.isEmpty() else false
+            val isYudongComment = shouldCheckYudongComment && ScanWriter.of(cmtUid, cmtAuthor) == ScanWriter.GUEST
             if (config.isDebugMode && botId.isNotEmpty() && shouldCheckYudongComment) {
                 sendLog("[디버그][필터/유동] 댓글 유동 여부: $isYudongComment", botId)
             }
@@ -4634,7 +4671,7 @@ class BotService : Service() {
                     debugDetail = "유동 댓글 작성자 + 보이스 첨부 감지"
                     filterSource = ModerationFilterSource.YUDONG
                 }
-            } else if (toggles.anyKkangCommentEnabled) {
+            } else if (cmtUid.isNotBlank() && toggles.anyKkangCommentEnabled) {
                 val (isKkang, kkangDetail) = isKkangByConfiguredMode(
                     config = config,
                     uid = cmtUid,
@@ -4704,7 +4741,8 @@ class BotService : Service() {
 
                 val keywordMatched = matchedNormalWord != null || matchedBypassWord != null
                 val keywordTargetAllowed = if (keywordMatched) {
-                    isKeywordTargetAllowed(
+                    if (cmtAuthor.isBlank()) !config.keywordApplyYudongOnly && !config.keywordApplyKkangOnly
+                    else isKeywordTargetAllowed(
                         config = config,
                         botId = botId,
                         uid = cmtUid,

@@ -1,0 +1,142 @@
+{
+  "version": "1.10.5-beta1",
+  "versionCode": 228,
+  "base": "7b4244ccd987084d1117e1c0db1981eb89da08de",
+  "branch": "feature/1.10.5-beta1",
+  "artifact": "완장봇_v1.10.5-beta1.apk",
+  "serverWrites": 0,
+  "paidAI": 0,
+  "stage": "local beta only",
+  "source": "working tree",
+  "published": false,
+  "debugSha": "3450a9832df54a8058d7d5a61e0f4e4f486a10c8e1111298dce23e87010b7dcf",
+  "testSha": "1880bb823ae203bb4ee1240a94e2ce35f1336b5123f2b4bd74a9e7f0f56b5d85",
+  "sha256": "8d1b435a4ac333705beae0dce886619d6ce1ab71d194f20181e971c77355dd66",
+  "bytes": 13715626,
+  "signer_sha256": "06fb3453e0f0d73a33dc8676cc118096d2c72e2d8d085635211c5371999deb7f",
+  "dex_count": 5,
+  "invoke": "DEX invoke-range safety check passed: releases/완장봇_v1.10.5-beta1.apk (max ins=240, headroom=15",
+  "Debug": {
+    "tests": 948,
+    "skipped": 0,
+    "errors": 0,
+    "failures": 0
+  },
+  "lint-Debug": {
+    "counts": {
+      "Warning": 34,
+      "Information": 27
+    },
+    "added": 0
+  },
+  "Release": {
+    "tests": 948,
+    "skipped": 0,
+    "errors": 0,
+    "failures": 0
+  },
+  "lint-Release": {
+    "counts": {
+      "Warning": 34,
+      "Information": 27
+    },
+    "added": 0
+  },
+  "android-24": {
+    "classes": "com.heyheyon.armbandbot.DashboardHistoryMultiFilterUiTest,com.heyheyon.armbandbot.DbDashboardLoaderUiTest,com.heyheyon.armbandbot.MobileSnapshotAndroidTest,com.heyheyon.armbandbot.MobileFilterAndroidTest,com.heyheyon.armbandbot.ScanAccessAndroidTest,com.heyheyon.armbandbot.ScanRecoveryAndroidTest",
+    "api": "24",
+    "declared": 26,
+    "completed": 26,
+    "skipped": 0,
+    "failed": 0,
+    "passed": true,
+    "sha256": "3450a9832df54a8058d7d5a61e0f4e4f486a10c8e1111298dce23e87010b7dcf"
+  },
+  "upgrade-24": {
+    "previous": "releases/완장봇_v1.10.4.apk",
+    "checks": [
+      "upgrade_preferences_unchanged_before_launch",
+      "exact_signed_apk_installed",
+      "release_not_debuggable",
+      "exact_candidate_version",
+      "both_bots_preserved",
+      "inactive_upgrade_does_not_show_denial",
+      "prior_ai_configuration_preserved",
+      "all_targets_no_limit_no_meter_on_upgrade",
+      "block_two_stickers_preserved",
+      "hold_two_stickers_preserved",
+      "room_row_and_snapshot_path_preserved",
+      "block_and_hold_records_unchanged",
+      "snapshot_bytes_preserved",
+      "restart_a_inactive_filter_and_local_values_preserved",
+      "restart_b_inactive_filter_and_local_values_preserved",
+      "access_list_light",
+      "access_detail_light",
+      "access_list_dark",
+      "access_detail_dark",
+      "schedule_kept_tests_offline",
+      "no_app_crash"
+    ]
+  },
+  "android-35": {
+    "classes": "com.heyheyon.armbandbot.DashboardHistoryMultiFilterUiTest,com.heyheyon.armbandbot.DbDashboardLoaderUiTest,com.heyheyon.armbandbot.MobileSnapshotAndroidTest,com.heyheyon.armbandbot.MobileFilterAndroidTest,com.heyheyon.armbandbot.ScanAccessAndroidTest,com.heyheyon.armbandbot.ScanRecoveryAndroidTest",
+    "api": "35",
+    "declared": 26,
+    "completed": 26,
+    "skipped": 0,
+    "failed": 0,
+    "passed": true,
+    "sha256": "3450a9832df54a8058d7d5a61e0f4e4f486a10c8e1111298dce23e87010b7dcf"
+  },
+  "upgrade-35": {
+    "previous": "releases/완장봇_v1.10.4.apk",
+    "checks": [
+      "upgrade_preferences_unchanged_before_launch",
+      "exact_signed_apk_installed",
+      "release_not_debuggable",
+      "exact_candidate_version",
+      "both_bots_preserved",
+      "inactive_upgrade_does_not_show_denial",
+      "prior_ai_configuration_preserved",
+      "all_targets_no_limit_no_meter_on_upgrade",
+      "block_two_stickers_preserved",
+      "hold_two_stickers_preserved",
+      "room_row_and_snapshot_path_preserved",
+      "block_and_hold_records_unchanged",
+      "snapshot_bytes_preserved",
+      "restart_a_inactive_filter_and_local_values_preserved",
+      "restart_b_inactive_filter_and_local_values_preserved",
+      "access_list_light",
+      "access_detail_light",
+      "access_list_dark",
+      "access_detail_dark",
+      "schedule_kept_tests_offline",
+      "no_app_crash"
+    ]
+  },
+  "publicReadOnly": {
+    "anonymousPosts": 6,
+    "anonymousComments": 9,
+    "unreadable": 0,
+    "rendered": 9,
+    "ordinaryMiniControl": 1,
+    "authenticated": false
+  },
+  "localConcurrent": [
+    "local bots=4 http=[200, 429, 200, 200] total=4 retry_after_ms=90000",
+    "arrival_gap_ms=904",
+    "arrival_gap_ms=3002",
+    "arrival_gap_ms=2998"
+  ],
+  "limits": [
+    "No live moderation or paid AI requests. Anonymous gallery reads were public. Simulated rate limit, no long-running physical device test."
+  ],
+  "status": "verified_local",
+  "signatureMatchesFormal": true,
+  "syntheticFailureReplay": {
+    "oldErrors": 771,
+    "deferred": 597,
+    "eligible": 174,
+    "assumptions": "same author, title and recurring error at observed times; no forced recheck"
+  }
+}

@@ -71,6 +71,19 @@ internal object MobilePostReader {
         return MobilePost(article, comments, card, evidence)
     }
 
+    // Bind the site flag to the same trusted metadata block as the gallery and post.
+    // A nickname, a blank IP, or an input embedded in a post must never enable this mode.
+    internal fun isAnonymousMini(page: Document, key: PostKey): Boolean {
+        if (key.gallType != "MI") return false
+        val id = page.select("input#id").singleOrNull() ?: return false
+        val no = page.select("input#no").singleOrNull() ?: return false
+        val flag = page.select("input#anonymous").singleOrNull() ?: return false
+        return id.attr("value") == wireId(key) && no.attr("value") == key.postNo &&
+            flag.parent() === id.parent() && flag.parent() === no.parent() &&
+            flag.closest(".thum-txtin, #comment_box, .crosspost-view, form") == null &&
+            flag.attr("type") == "hidden" && flag.attr("name") == "anonymous" && flag.attr("value") == "1"
+    }
+
     private data class Writer(val nick: String, val uid: String, val ip: String)
 
     private fun writer(area: Element): Writer {
@@ -87,6 +100,7 @@ internal object MobilePostReader {
     internal fun matchesWriter(writer: Element, uid: String, author: String, nick: String): Boolean {
         val mobileUid = writer.attr("data-uid")
         if (mobileUid != uid || mobileUid.ifEmpty { writer.attr("data-ip") } != author) return false
+        if (author.isBlank() && writer.attr("data-anonymous") != "1") return false
         val shown = writer.attr("data-nick")
         if (shown == nick) return true
         if (uid.isBlank() || !shown.endsWith("..")) return false
@@ -138,8 +152,9 @@ internal object MobilePostReader {
         val clean = subject.ifBlank { title.replaceFirst(headPrefix, "").ifBlank { title } }
         if (header.select(".tit .badge").text() == "(펌)") h.appendElement("span").addClass("font_blue009").text("(펌)")
         h.appendElement("span").addClass("title_subject").text(clean)
-        head.appendElement("span").addClass("gall_writer").attr("data-nick", author.nick)
+        val writer = head.appendElement("span").addClass("gall_writer").attr("data-nick", author.nick)
             .attr("data-uid", author.uid).attr("data-ip", author.ip).text(author.nick)
+        if (isAnonymousMini(page, key)) writer.attr("data-anonymous", "1")
         val date = header.select(".ginfo2 > li").getOrNull(1)?.text().orEmpty()
         head.appendElement("span").addClass("gall_date").attr("title", date).text(date)
         head.appendElement("span").addClass("gall_count").text(page.selectFirst(".gall-thum-btm-inner > .ginfo2 > li")?.text().orEmpty())
@@ -155,8 +170,9 @@ internal object MobilePostReader {
             check(count == 0) { "모바일 댓글 목록 누락" }
             return JSONArray()
         }
-        val result = JSONArray()
-        val positions = HashMap<String, Int>()
+        val items = linkedMapOf<String, JSONObject?>()
+        var unnumbered = 0
+        val anonymous = evidence?.anonymous == true
         var deleted = 0
         var page = 1
         var last = 1
@@ -175,7 +191,7 @@ internal object MobilePostReader {
             val end = match?.groupValues?.get(2)?.toIntOrNull() ?: ((size - 1) / 100 + 1)
             check(end in page..10_000 && (page == 1 || end == last)) { "댓글 마지막 페이지 불일치" }
             last = end
-            val before = positions.size + deleted
+            val before = items.size + deleted + unnumbered
             for (row in list.children()) {
                 if (row.tagName() != "li" || !(row.hasClass("comment") || row.hasClass("comment-add"))) continue
                 val no = row.attr("no")
@@ -191,21 +207,44 @@ internal object MobilePostReader {
                     }
                 }
                 if (no == "0") continue
-                check(number.matches(no)) { "모바일 댓글 번호 누락" }
-                val item = comment(row, no) ?: continue
+                // Keep the native row as evidence, but never moderate an uncertain target.
                 evidence?.record(row)
-                val pos = positions.putIfAbsent(no, result.length())
-                if (pos == null) result.put(item) else result.put(pos, item)
+                if (!number.matches(no)) {
+                    check(evidence != null) { "모바일 댓글 번호 누락" }
+                    unnumbered++
+                    continue
+                }
+                val item = if (evidence == null) comment(row, no) else safeComment(row, no, anonymous)
+                // If either copy of a boundary row was malformed, omit both from moderation.
+                if (no !in items || items[no] != null) items[no] = item
             }
-            check(positions.size + deleted > before || (total == 0 && last == 1)) { "모바일 댓글 페이지 반복 또는 누락 ($page)" }
+            check(items.size + deleted + unnumbered > before || (total == 0 && last == 1)) { "모바일 댓글 페이지 반복 또는 누락 ($page)" }
             page++
         }
-        check(positions.size + deleted == total) { "모바일 댓글 전체 수 불일치 (${positions.size} + 삭제 $deleted/$total)" }
-        if (deleted > 0 && count != null) check(positions.size == count) { "모바일 표시 댓글 수 불일치" }
+        val visible = items.size + unnumbered
+        check(visible + deleted == total) { "모바일 댓글 전체 수 불일치 ($visible + 삭제 $deleted/$total)" }
+        if (deleted > 0 && count != null) check(visible == count) { "모바일 표시 댓글 수 불일치" }
+        val result = JSONArray()
+        for (item in items.values) if (item != null) result.put(item)
+        val skipped = visible - result.length()
+        if (evidence != null) evidence.skippedComments = skipped
+        else check(skipped == 0) { "모바일 댓글 정보 누락" }
         return result
     }
 
-    internal fun comment(row: Element, no: String): JSONObject? {
+    // Row parsing is local only. Transport, cancellation and page validation stay outside this catch.
+    internal fun safeComment(row: Element, no: String, anonymous: Boolean): JSONObject? =
+        try {
+            comment(row, no, anonymous)
+        } catch (e: java.util.concurrent.CancellationException) {
+            throw e
+        } catch (_: IllegalStateException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+
+    internal fun comment(row: Element, no: String, anonymous: Boolean = false): JSONObject? {
         val area = row.selectFirst(".ginfo-area") ?: return null
         val author = writer(area)
         val text = row.selectFirst(".txt")
@@ -217,7 +256,7 @@ internal object MobilePostReader {
             media !== text && media.parents().none { it === text || it === area || it in candidates }
         }.forEach { memo.appendChild(it.clone()) }
         if (text == null && memo.childrenSize() == 0) return null
-        check(author.nick.isNotBlank() && (author.uid.isNotBlank() || author.ip.isNotBlank())) { "모바일 댓글 작성자 확인 실패" }
+        check(author.nick.isNotBlank() && (anonymous || author.uid.isNotBlank() || author.ip.isNotBlank())) { "모바일 댓글 작성자 확인 실패" }
         normalizeMedia(memo)
         memo.select("[onclick]").removeAttr("onclick")
         val icon = area.select(".sp-nick").first()
