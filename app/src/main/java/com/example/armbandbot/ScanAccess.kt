@@ -58,6 +58,15 @@ internal fun Context.scanAccessPrefs(botId: String): SharedPreferences =
 
 internal class ScanAccess(private val prefs: SharedPreferences) {
     val attempt get() = prefs.getInt("attempt", 0)
+    // A successful retry settles that target only. Persist rate pressure until a whole scan succeeds.
+    private val rateLevel get() = prefs.getInt("rate_level", 0)
+    val postDelayFloorMs: Long get() = when (rateLevel) {
+        0 -> 0L
+        1 -> 3_000L
+        2 -> 5_000L
+        3 -> 8_000L
+        else -> 12_000L
+    }
     val pending: PostKey?
         get() {
             val parts = prefs.getString("pending", null)?.split(':', limit = 3) ?: return null
@@ -67,10 +76,12 @@ internal class ScanAccess(private val prefs: SharedPreferences) {
     fun remaining(now: Long = System.currentTimeMillis()) = (prefs.getLong("until", 0) - now).coerceAtLeast(0)
 
     fun denied(error: ScanDenied, now: Long, configuredDelay: Long): Long {
-        val count = (attempt + 1).coerceAtMost(1000)
+        val rateLimited = error.status == 429
+        val count = (maxOf(attempt, if (rateLimited) rateLevel else 0) + 1).coerceAtMost(1000)
         val backoff = minOf(900_000L, 60_000L shl minOf(count - 1, 4))
         val wait = maxOf(backoff, configuredDelay, error.retryMs).coerceAtMost(Long.MAX_VALUE - now)
         val edit = prefs.edit().putInt("attempt", count).putLong("until", now + wait)
+        if (rateLimited) edit.putInt("rate_level", count)
         // A failed list on a retry must not discard a pending article or lower the recovery bar.
         if (error.key != null || pending == null) {
             edit.putString("step", error.step.name)
@@ -94,7 +105,23 @@ internal class ScanAccess(private val prefs: SharedPreferences) {
     private var completeLists = true
     private var confirmedList = false
 
-    fun startCycle() {
+    // A pinned row can occur on every page and in several searches. Remember only completed
+    // work in this pass. A pending retry or a changed row must always go through the normal gates.
+    private val completedRows = hashMapOf<PostKey, Row>()
+    private data class Row(val title: String, val count: Int, val author: String)
+    fun completed(key: PostKey, title: String, count: Int, author: String) {
+        if (completedRows.size < 10_000) completedRows[key] = Row(title, count, author)
+    }
+    fun alreadyCompleted(key: PostKey, title: String, count: Int, author: String): Boolean =
+        completedRows[key] == Row(title, count, author)
+
+    private var progressRevision: String? = null
+
+    fun startCycle(revision: String = "") {
+        // A 429 interrupts the current pass. Carry completed rows into the retry only for
+        // the same policy. The next regular cycle must honour the user's full-rescan option.
+        if (attempt == 0 || rateLevel == 0 || revision != progressRevision) completedRows.clear()
+        progressRevision = revision
         seenPending = false
         completeLists = true
         confirmedList = false
@@ -103,12 +130,18 @@ internal class ScanAccess(private val prefs: SharedPreferences) {
     fun listConfirmed() { confirmedList = true }
     fun incompleteList() { completeLists = false }
 
-    fun finishLists(): Boolean = completeLists && confirmedList && success(ScanStep.LIST)
+    fun finishLists(): Boolean {
+        if (!completeLists || !confirmedList) return false
+        val recovered = success(ScanStep.LIST)
+        if (attempt == 0 && rateLevel > 0) prefs.edit().remove("rate_level").apply()
+        return recovered
+    }
     fun markPendingSeen() { seenPending = true }
 
     fun retireMissing(): Boolean {
         if (!completeLists || !confirmedList || seenPending || pending == null) return false
         reset()
+        if (rateLevel > 0) prefs.edit().remove("rate_level").apply()
         return true
     }
 
@@ -131,4 +164,10 @@ internal class ScanAccess(private val prefs: SharedPreferences) {
         val wait = remaining(now)
         return if (wait == 0L) "접근 재확인 중" else "접근 제한 · ${1 + (wait - 1) / 60_000}분 후 재시도"
     }
+}
+
+// Process the unfinished tail before revisiting the top of a busy page. Do not discard changed rows.
+internal fun <T> resumeScanRows(rows: List<T>, pending: String, number: (T) -> String): List<T> {
+    val index = rows.indexOfFirst { number(it) == pending }
+    return if (index <= 0) rows else rows.drop(index) + rows.take(index)
 }

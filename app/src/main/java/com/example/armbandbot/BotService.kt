@@ -1411,7 +1411,8 @@ class BotService : Service() {
                 continue
             }
             val scanPreferences = snapshotScanPreferences(botPref)
-            automationRechecks.getOrPut(botId) { AutomationRecheckState() }.update(automationPolicyRevision(scanPreferences))
+            val scanRevision = automationPolicyRevision(scanPreferences)
+            automationRechecks.getOrPut(botId) { AutomationRecheckState() }.update(scanRevision)
             val base = loadBotConfig(botId, scanPreferences).copy(scanScopeId = scanScopeId)
             val settings = base.aiSettings()
             if (pipeline?.settings != settings || aiJob?.isCompleted == true) {
@@ -1557,7 +1558,7 @@ class BotService : Service() {
             val cycleMaxMs = config.cycleMaxMs
 
             try {
-            access.startCycle()
+            access.startCycle(scanRevision)
             var completedAllTargets = true
             var unverifiedCycle = false
             var scheduleCycleOutcome = ScheduleCycleOutcome.COMPLETED
@@ -1828,7 +1829,8 @@ class BotService : Service() {
 
         // Retry only while the post is still in the configured gallery, tab and scan range.
         val retry = config.access?.pending?.takeIf { it.gallType == gallType && it.gallId == gallId }
-        val scanRows = if (retry == null || config.isSearchMode) postRows else postRows.sortedByDescending { it.attr("data-no") == retry.postNo }
+        val scanRows = if (retry == null || config.isSearchMode) postRows else
+            resumeScanRows(postRows, retry.postNo) { it.attr("data-no") }
         for (confirmedOnly in listOf(false, true)) {
             for (row in scanRows) {
                 val hasDcMediaListMarker = DcMediaDetection.hasListMarker(row)
@@ -1876,11 +1878,17 @@ class BotService : Service() {
                 val savedTitle = savedPost?.title
                 val hasPumListMarker = PumParser.hasListMarker(titleElement)
                 val snapshotBackfillRequired = savedPost != null && config.isExpertMode && config.isSnapshotAll &&
-                    savedPost.snapshotPath?.takeIf { it.isNotBlank() }?.let { File(it).isFile } != true
+                    savedPost.snapshotPath?.takeIf { it.isNotBlank() }?.let { File(it).run { isFile && length() > 0 } } != true
                 val accessRetry = !confirmedOnly && retry?.postNo == postNumStr
                 if (accessRetry) config.access?.markPendingSeen()
-                val automationRecheck = accessRetry || automationRechecks[botId]?.needs(PostKey(gallType, gallId, postNumStr)) == true ||
-                    repeatSpamTrackers[botId]?.needsRecheck(PostKey(gallType, gallId, postNumStr), System.currentTimeMillis()) == true
+                val rowKey = PostKey(gallType, gallId, postNumStr)
+                val automationRecheck = accessRetry || automationRechecks[botId]?.needs(rowKey) == true ||
+                    repeatSpamTrackers[botId]?.needsRecheck(rowKey, System.currentTimeMillis()) == true
+                if (!automationRecheck && !snapshotBackfillRequired && savedCommentCount == currentCommentCount &&
+                    savedTitle == text && config.access?.alreadyCompleted(rowKey, text, currentCommentCount, postDisplayAuthor) == true) {
+                    if (config.isDebugMode) sendLog("[디버그][페이지] 이번 검사에서 처리한 중복 글 건너뜀 · $gallId/$postNumStr", botId)
+                    continue
+                }
                 val aiPending = config.aiPipeline?.isPending(PostKey(gallType, gallId, postNumStr), text, currentCommentCount) == true
                 if (aiPending && accessRetry) continue
                 if (aiPending && !automationRecheck && !config.allPostsRecheckEveryCycle &&
@@ -1981,7 +1989,12 @@ class BotService : Service() {
                     requireActiveScheduleForRequest(botId)
                     val postHandled = processSinglePost(config, botId, cookie, gallType, gallId, postNumStr, postNumber, text, postUid, postAuthor, postNick, postDisplayAuthor, postDate, currentCommentCount, ciToken, gallogCache, blockDuration, blockReason, delChk, postWriterHtml, pumSourceResolver, notifyIfEnabled)
                     RuntimeRequestGate.requireCurrent().check()
-                    if (postHandled) automationRechecks[botId]?.mark(PostKey(gallType, gallId, postNumStr))
+                    if (postHandled) {
+                        automationRechecks[botId]?.mark(rowKey)
+                        if (config.aiPipeline?.isPending(rowKey, text, currentCommentCount) != true) {
+                            config.access?.completed(rowKey, text, currentCommentCount, postDisplayAuthor)
+                        }
+                    }
                     if ((config.yudongDcMediaActivationRecheckPending || config.kkangDcMediaActivationRecheckPending) && hasDcMediaListMarker && !postHandled) {
                         activationRecheckComplete = false
                     }
@@ -2024,7 +2037,8 @@ class BotService : Service() {
                         sendLog("[처리 오류] 번호: $postNumStr / ${e.javaClass.simpleName}: ${e.message ?: "원인 불명"}", botId)
                     }
                 }
-                config.waitBetweenScans(randomDelay(config.postMinMs, config.postMaxMs))
+                val interval = randomDelay(config.postMinMs, config.postMaxMs)
+                config.waitBetweenScans(maxOf(interval, config.access?.postDelayFloorMs ?: 0L))
             }
 
         }
@@ -2343,7 +2357,7 @@ class BotService : Service() {
     ): String? {
             if (!config.isExpertMode) return null
 
-            sendLog("[디버그] postDoc 스냅샷 저장 시도: $postNumStr", botId)
+            if (config.isDebugMode) sendLog("[디버그] postDoc 스냅샷 저장 시도: $postNumStr", botId)
 
             // 7. Preserve DC's original page DOM and styles; only the unnecessary shell was pruned above.
             return try {
@@ -2358,14 +2372,19 @@ class BotService : Service() {
                 } else {
                     val initialFile = File(cacheDir, "${gallId}_${postNumStr}_initial.html")
                     val latestFile = File(cacheDir, "${gallId}_${postNumStr}_latest.html")
-                    saveGeneralSnapshotPreservingExistingInitial(
+                    var reused = false
+                    val path = saveGeneralSnapshotPreservingExistingInitial(
                         initialFile = initialFile,
                         latestFile = latestFile,
                         existingSnapshotPath = existingSnapshotPath,
                         html = html,
                         allowedSnapshotRoots = listOf(this@BotService.cacheDir, this@BotService.filesDir),
                         relocateToRequestedDirectory = true,
+                        onReuse = { reused = true },
                     )
+                    if (!reused) sendLog("[스냅샷][전체] 저장 완료: $path", botId)
+                    else if (config.isDebugMode) sendLog("[디버그][스냅샷] 변경 없음 · 기존 파일 유지 · $gallId/$postNumStr", botId)
+                    path
                 }
             } catch (e: Exception) {
                 Log.e("BotService", "[$botId] snapshot save failed", e)
@@ -2426,9 +2445,7 @@ class BotService : Service() {
         }
         // A cross-post source, another gallery or a changed author must never supply a moderation target.
         val writer = postDoc.selectFirst(".gallview_head .gall_writer") ?: return false
-        if (writer.attr("data-uid") != postUid ||
-            writer.attr("data-uid").ifEmpty { writer.attr("data-ip") } != postAuthor ||
-            writer.attr("data-nick") != postNick) {
+        if (!MobilePostReader.matchesWriter(writer, postUid, postAuthor, postNick)) {
             sendLog("[검사 보류] 목록과 모바일 작성자 정보 불일치 · $gallId/$postNumStr", botId)
             return aiResult != null
         }
@@ -2533,9 +2550,7 @@ class BotService : Service() {
                             resolver = ::resolvePumSourceOnce,
                         ),
                     )
-                    if (!result.isNullOrBlank()) {
-                        sendLog("[스냅샷][전체] 저장 완료: $result", botId)
-                    } else {
+                    if (result.isNullOrBlank()) {
                         sendLog("[스냅샷][전체] 저장 실패 또는 경로 없음", botId)
                     }
                     if (config.isDebugMode) {
@@ -2817,7 +2832,6 @@ class BotService : Service() {
                         GlobalBotState.updateSnapshotPath(
                             config.scanScopeId, gallType, gallId, postNumStr, generalSnapshotPath,
                         )
-                        sendLog("[스냅샷][전체] 저장 완료: $generalSnapshotPath", botId)
                     } else {
                         sendLog("[스냅샷][전체] 저장 실패 또는 경로 없음", botId)
                     }

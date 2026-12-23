@@ -127,4 +127,81 @@ class ScanAccessTest {
         assertTrue(state.finishLists())
         assertEquals(0, state.attempt)
     }
+
+    @Test fun another429BeforeCycleCompletionRetainsBackoffAcrossRestart() {
+        val p = MemoryPreferences()
+        val e = ScanDenied(ScanStep.DETAIL,key,429,false,0)
+        val state = ScanAccess(p)
+        assertEquals(60_000L, state.denied(e,0,1000))
+        state.startCycle()
+        state.listConfirmed()
+        assertTrue(state.success(ScanStep.DETAIL,key))
+        assertNull(state.pending)
+        val restored = ScanAccess(p)
+        assertEquals(120_000L, restored.denied(ScanDenied(ScanStep.COMMENTS,key,429,false,0),61_000,1000))
+        restored.startCycle()
+        restored.listConfirmed()
+        assertTrue(restored.success(ScanStep.COMMENTS,key))
+        restored.finishLists()
+        assertEquals(60_000L, restored.denied(e,182_000,1000))
+    }
+
+    @Test fun interruptedScanResumesAtTailThenRevisitsHeadWithoutDroppingNewRows() {
+        val rows = listOf("6","5","4","3","2","1")
+        assertEquals(listOf("3","2","1","6","5","4"),resumeScanRows(rows,"3") { it })
+        assertSame(rows,resumeScanRows(rows,"missing") { it })
+        val state = ScanAccess(MemoryPreferences())
+        state.completed(key,"a",1,"user")
+        assertTrue(state.alreadyCompleted(key,"a",1,"user"))
+        assertFalse(state.alreadyCompleted(key,"a",2,"user"))
+        assertFalse(state.alreadyCompleted(key,"b",1,"user"))
+        assertFalse(state.alreadyCompleted(key,"a",1,"other"))
+        assertFalse(state.alreadyCompleted(key.copy(gallId="other"),"a",1,"user"))
+        state.startCycle()
+        assertFalse(state.alreadyCompleted(key,"a",1,"user"))
+    }
+
+    @Test fun rateLimitGrowsAcrossPartialCyclesHonoringRetryAfterThenResets() {
+        val state = ScanAccess(MemoryPreferences())
+        val errors = listOf(60L,120L,240L,480L,900L,900L)
+        assertEquals(0L,state.postDelayFloorMs)
+        for ((i,sec) in errors.withIndex()) {
+            val e = ScanDenied(ScanStep.DETAIL,key,429,false,0)
+            assertEquals(sec*1000,state.denied(e,i*1000000L,0))
+            assertEquals(i+1,state.attempt)
+            assertEquals(listOf(3L,5L,8L,12L,12L,12L)[i]*1000,state.postDelayFloorMs)
+            state.startCycle()
+            state.listConfirmed()
+            assertTrue(state.success(ScanStep.DETAIL,key))
+            state.incompleteList()
+            assertFalse(state.finishLists())
+        }
+        assertEquals(1800000L,state.denied(ScanDenied(ScanStep.LIST,null,429,false,1800000),7000000L,10))
+        state.startCycle()
+        state.listConfirmed()
+        assertTrue(state.finishLists())
+        assertEquals(0L,state.postDelayFloorMs)
+    }
+
+    @Test fun rateLimitedPassResumesOnlyCompletedRowsUntilCycleOrPolicyChanges() {
+        val state = ScanAccess(MemoryPreferences())
+        val e = ScanDenied(ScanStep.DETAIL,key,429,false,0)
+        val earlier = key.copy(postNo="2412")
+        state.startCycle("v1")
+        state.completed(earlier,"글",3,"user")
+        state.denied(e,0,0)
+        state.startCycle("v1")
+        assertFalse(state.alreadyCompleted(key,"글",3,"user"))
+        assertTrue(state.alreadyCompleted(earlier,"글",3,"user"))
+        assertFalse(state.alreadyCompleted(earlier,"글",4,"user"))
+        state.denied(e,61000,0)
+        state.startCycle("v2")
+        assertFalse(state.alreadyCompleted(earlier,"글",3,"user"))
+        state.completed(earlier,"글",3,"user")
+        state.listConfirmed()
+        assertTrue(state.success(ScanStep.DETAIL,key))
+        state.finishLists()
+        state.startCycle("v2")
+        assertFalse(state.alreadyCompleted(earlier,"글",3,"user"))
+    }
 }

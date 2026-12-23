@@ -213,4 +213,86 @@ class MobilePostReaderTest {
         assertEquals("내용3",CommentModerationText.extract(memo))
         assertEquals(1,SnapshotMedia.voicePlayers(memo).size)
     }
+
+    @Test fun deletedSlotsDoNotHideLiveRepliesOrBecomeTargets() {
+        val gone = "<li class=comment><div class=delted>해당 댓글은 삭제되었습니다.</div></li>"
+        for ((visible,deleted) in listOf(33 to 2,37 to 7)) {
+            val byPoster = gone.replace("해당 댓글은 삭제되었습니다.", "이 댓글은 게시물 작성자가 삭제하였습니다.")
+            val slots = if (deleted == 2) byPoster.repeat(2) else gone + byPoster.repeat(deleted-1)
+            val first = page(details=list(1,visible+deleted,slots+(1..visible).joinToString("") { row(it, true) }))
+            first.selectFirst(".ct")!!.text("[$visible]")
+            val evidence = MobileEvidence(first,key)
+            val comments = reader.comments(first,evidence) { error("unexpected") }
+            assertEquals(visible,comments.length())
+            assertEquals(visible.toString(),comments.getJSONObject(visible-1).getString("no"))
+            assertEquals(deleted,evidence.save(null).select("li.comment > .delted").size)
+        }
+    }
+
+    @Test fun shortenedNickOnlyForMatchingRegisteredAccountAndExactPrefix() {
+        val writer = reader.article(page(),key).selectFirst(".gall_writer")!!
+        writer.attr("data-nick","가나다라마바사..")
+        for (full in listOf("가나다라마바사아","가나다라마바사아자","가나다라마바사아자차카타파하123"))
+            assertTrue(reader.matchesWriter(writer,"writer","writer",full))
+        for (full in listOf("가나다라마바사","가나다라마바차아","가나다라"))
+            assertFalse(reader.matchesWriter(writer,"writer","writer",full))
+        assertFalse(reader.matchesWriter(writer,"other","other","가나다라마바사아"))
+        writer.attr("data-nick","가나..")
+        assertFalse(reader.matchesWriter(writer,"writer","writer","가나다라마바사아"))
+        writer.attr("data-uid","").attr("data-ip","127.0").attr("data-nick","가나다라마바사..")
+        assertFalse(reader.matchesWriter(writer,"","127.0","가나다라마바사아"))
+        assertFalse(reader.matchesWriter(writer,"","128.0","가나다라마바사.."))
+        assertTrue(reader.matchesWriter(writer,"","127.0","가나다라마바사.."))
+    }
+
+    @Test fun entirelyDeletedPageCanPrecedeLivePageButBrokenRowsStillFail() {
+        val gone = "<li class=comment><div class=delted>해당 댓글은 삭제되었습니다.</div></li>"
+        val first = page(details=list(1,3,gone.repeat(2),2))
+        first.selectFirst(".ct")!!.text("[1]")
+        val evidence = MobileEvidence(first,key)
+        val replies = reader.comments(first,evidence) { Jsoup.parse(list(2,3,row(5,true),2)) }
+        assertEquals(1,replies.length())
+        assertEquals("5",replies.getJSONObject(0).getString("no"))
+        assertEquals(2,evidence.save(null).select(".delted").size)
+        assertEquals(0,reader.comments(page(details=list(1,2,gone.repeat(2)))) { error("extra") }.length())
+        for (invalid in listOf(gone.replace("delted","txt"), gone.replace("해당","다른"),
+                gone.replace("class=comment","class=comment no=X"), row(1).replace("no=\"1\"",""))) {
+            assertThrows(IllegalStateException::class.java) { reader.comments(page(details=list(1,1,invalid))) { error("extra") } }
+        }
+        assertThrows(IllegalStateException::class.java) { reader.comments(page(details=list(1,2,gone+row(2)))) { error("extra") } }
+    }
+
+    @Test fun identicalGeneralEvidenceIsReusedAndChangedContentAndMissingFilesAreSaved() {
+        val root = java.nio.file.Files.createTempDirectory("scan").toFile()
+        try {
+            val dir = snapshotDirectoryForScope(root,"test","test")
+            val initial = File(dir,"lab_42_initial.html")
+            val latest = File(dir,"lab_42_latest.html")
+            fun save(body:String, memo:String, no:Int=1, views:Int=87):String {
+                val first = page(body,list(1,1,row(no,memo=memo)))
+                first.selectFirst(".gall-thum-btm-inner .ginfo2 li")!!.text("조회수 $views")
+                val evidence = MobileEvidence(first,key)
+                reader.comments(first,evidence) { error("unexpected") }
+                return saveGeneralSnapshotPreservingExistingInitial(initial,latest,initial.path,
+                    evidence.save(null).html(), listOf(root),relocateToRequestedDirectory=true)
+            }
+            save("내용","원댓글")
+            val old = initial.readBytes()
+            save("내용","원댓글",views=88)
+            assertFalse(latest.exists())
+            save("내용","수정")
+            assertTrue(latest.readText().contains("수정"))
+            assertTrue(latest.setLastModified(123000))
+            save("내용","수정")
+            assertEquals(123000,latest.lastModified())
+            save("내용","수정",no=2)
+            assertNotEquals(123000L,latest.lastModified())
+            save("본문수정","수정",no=2)
+            assertTrue(latest.readText().contains("본문수정"))
+            assertArrayEquals(old,initial.readBytes())
+            assertTrue(latest.delete())
+            save("본문수정","수정",no=2)
+            assertTrue(latest.isFile)
+        } finally { root.deleteRecursively() }
+    }
 }

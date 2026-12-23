@@ -305,6 +305,20 @@ internal fun findRecoverableSnapshotPath(
     postNum: String
 ): String? = findRecoverableSnapshotPath(buildSnapshotFileIndex(cacheRoot), gallId, postNum)
 
+// Read only the trusted, most recent version in this scope. Old snapshots without the marker
+// are refreshed once. The initial version and per-action evidence must never be overwritten here.
+private val mobileRevision = Regex("""<meta name="ab-content-sha256" content="([a-f0-9]{64})">""")
+private fun sameMobileContent(previous: File, html: String): Boolean {
+    val revision = mobileRevision.find(html.take(2048))?.groupValues?.get(1) ?: return false
+    return runCatching {
+        previous.bufferedReader().use { reader ->
+            val prefix = CharArray(2048)
+            val n = reader.read(prefix)
+            n > 0 && mobileRevision.find(String(prefix, 0, n))?.groupValues?.get(1) == revision
+        }
+    }.getOrDefault(false)
+}
+
 internal fun saveGeneralSnapshotPreservingExistingInitial(
     initialFile: File,
     latestFile: File,
@@ -313,6 +327,7 @@ internal fun saveGeneralSnapshotPreservingExistingInitial(
     allowedSnapshotRoots: List<File> = listOfNotNull(initialFile.parentFile?.parentFile),
     symlinkPredicate: (File) -> Boolean = ::isSymbolicLinkWithoutFollowing,
     relocateToRequestedDirectory: Boolean = false,
+    onReuse: () -> Unit = {},
 ): String {
     val expectedPrefix = initialFile.name.removeSuffix("_initial.html").takeIf { prefix ->
         prefix.isNotBlank() && initialFile.name == "${prefix}_initial.html" &&
@@ -352,6 +367,13 @@ internal fun saveGeneralSnapshotPreservingExistingInitial(
                 check(initialFile.validatedLegacySnapshot(
                     expectedPrefix, allowedSnapshotRoots, symlinkPredicate,
                 ) != null) { "Requested initial snapshot is not a trusted baseline" }
+            }
+            val previous = if (latestFile.exists()) {
+                latestFile.validatedLegacySnapshot(expectedPrefix, allowedSnapshotRoots, symlinkPredicate)
+            } else initialFile
+            if (previous != null && sameMobileContent(previous, html)) {
+                onReuse()
+                return initialFile.canonicalPath
             }
             writeSnapshotFileSafely(
                 latestFile, html.toByteArray(Charsets.UTF_8), allowedSnapshotRoots,

@@ -15,7 +15,7 @@ import java.net.URI
  */
 internal class MobileEvidence(private val page: Document, private val key: PostKey) {
     private val rows = linkedMapOf<String,Element>()
-    fun record(row: Element) { rows[row.attr("no")] = row }
+    fun record(row: Element) { rows[row.attr("no").ifEmpty { "deleted-${rows.size}" }] = row }
 
     fun save(blockedComment: String?): Document {
         val source = MobilePostReader.url(key)
@@ -76,6 +76,14 @@ internal class MobileEvidence(private val page: Document, private val key: PostK
         doc.select("html, head").forEach { e ->
             e.attributes().asList().toList().filterNot { it.key in setOf("lang","dir","class","id") }
                 .forEach { e.removeAttr(it.key) }
+        }
+        if (blockedComment == null) {
+            // The capture clock, view count, vote totals and pagination controls are not content.
+            // Hash only sanitized evidence. Preserve the native markup, including author badges and media.
+            val revision = policyHash(listOf(source, subject.orEmpty(), header.outerHtml(), content.outerHtml(),
+                comments?.selectFirst(".all-comment-lst")?.outerHtml().orEmpty()).joinToString("\u0000"))
+            head.selectFirst("meta[name=ab-evidence]")!!.after(
+                Element("meta").attr("name","ab-content-sha256").attr("content",revision))
         }
         return doc
     }

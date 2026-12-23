@@ -20,6 +20,10 @@ internal object MobilePostReader {
     private val galleryId = Regex("[a-zA-Z0-9_-]+")
     private val number = Regex("[1-9][0-9]*")
     private val navigation = Regex("""(\d+)\s*/\s*(\d+)""")
+    private val deletedMessages = setOf(
+        "해당 댓글은 삭제되었습니다.", "이 댓글은 게시물 작성자가 삭제하였습니다.",
+        "이 댓글은 관리자가 삭제하였습니다.", "이 댓글은 작성자가 삭제하였습니다.",
+    )
     private val headPrefix = Regex("""^\[[^\]]+\]\s+""")
     private val anonymousIp = Regex("""\(([0-9a-fA-F.:*]+)\)""")
 
@@ -77,6 +81,17 @@ internal object MobilePostReader {
         val ip = area.children().asSequence().filter { it.tagName() == "span" }
             .mapNotNull { anonymousIp.matchEntire(it.text().trim())?.groupValues?.get(1) }.firstOrNull().orEmpty()
         return Writer(nick, code.ifBlank { link }, ip)
+    }
+
+    // DC truncates long registered names after seven characters. Never use a prefix as identity.
+    internal fun matchesWriter(writer: Element, uid: String, author: String, nick: String): Boolean {
+        val mobileUid = writer.attr("data-uid")
+        if (mobileUid != uid || mobileUid.ifEmpty { writer.attr("data-ip") } != author) return false
+        val shown = writer.attr("data-nick")
+        if (shown == nick) return true
+        if (uid.isBlank() || !shown.endsWith("..")) return false
+        val prefix = shown.dropLast(2)
+        return prefix.codePointCount(0, prefix.length) == 7 && nick.length > prefix.length && nick.startsWith(prefix)
     }
 
     private fun normalizeMedia(root: Element) {
@@ -142,6 +157,7 @@ internal object MobilePostReader {
         }
         val result = JSONArray()
         val positions = HashMap<String, Int>()
+        var deleted = 0
         var page = 1
         var last = 1
         var total = -1
@@ -159,10 +175,21 @@ internal object MobilePostReader {
             val end = match?.groupValues?.get(2)?.toIntOrNull() ?: ((size - 1) / 100 + 1)
             check(end in page..10_000 && (page == 1 || end == last)) { "댓글 마지막 페이지 불일치" }
             last = end
-            val before = positions.size
+            val before = positions.size + deleted
             for (row in list.children()) {
                 if (row.tagName() != "li" || !(row.hasClass("comment") || row.hasClass("comment-add"))) continue
                 val no = row.attr("no")
+                // reple_totalCnt includes deleted slots. A missing number alone is never evidence of deletion.
+                if (no.isEmpty() && row.childrenSize() == 1 && row.ownText().isBlank()) {
+                    val marker = row.child(0)
+                    if (marker.tagName() == "div" && marker.childrenSize() == 0 &&
+                        (marker.hasClass("delted") || marker.hasClass("deleted")) &&
+                        marker.text() in deletedMessages) {
+                        deleted++
+                        evidence?.record(row)
+                        continue
+                    }
+                }
                 if (no == "0") continue
                 check(number.matches(no)) { "모바일 댓글 번호 누락" }
                 val item = comment(row, no) ?: continue
@@ -170,10 +197,11 @@ internal object MobilePostReader {
                 val pos = positions.putIfAbsent(no, result.length())
                 if (pos == null) result.put(item) else result.put(pos, item)
             }
-            check(positions.size > before || (total == 0 && last == 1)) { "모바일 댓글 페이지 반복 또는 누락 ($page)" }
+            check(positions.size + deleted > before || (total == 0 && last == 1)) { "모바일 댓글 페이지 반복 또는 누락 ($page)" }
             page++
         }
-        check(positions.size == total) { "모바일 댓글 전체 수 불일치 (${positions.size}/$total)" }
+        check(positions.size + deleted == total) { "모바일 댓글 전체 수 불일치 (${positions.size} + 삭제 $deleted/$total)" }
+        if (deleted > 0 && count != null) check(positions.size == count) { "모바일 표시 댓글 수 불일치" }
         return result
     }
 

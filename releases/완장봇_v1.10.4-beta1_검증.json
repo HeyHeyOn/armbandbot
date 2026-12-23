@@ -1,0 +1,83 @@
+{
+  "version": "1.10.4-beta1",
+  "versionCode": 226,
+  "status": "verified_local",
+  "base": "5ec5d041179e1dcacf8f7cf29a1e6c58581f61b4",
+  "artifact": "완장봇_v1.10.4-beta1.apk",
+  "sha256": "ad04b2e4f6ecdda825f29cdaf35b4ede367b9e9499bb030d78145ee44961ea4e",
+  "published": false,
+  "serverWrites": 0,
+  "paidCalls": 0,
+  "signatureMatchesFormal": true,
+  "dexCount": 5,
+  "maxInvokeWords": 240,
+  "Debug": {
+    "tests": 941,
+    "skipped": 0,
+    "errors": 0,
+    "failures": 0
+  },
+  "lintdebug": {
+    "Warning": 34,
+    "Information": 27
+  },
+  "Release": {
+    "tests": 941,
+    "skipped": 0,
+    "errors": 0,
+    "failures": 0
+  },
+  "lintrelease": {
+    "Warning": 34,
+    "Information": 27
+  },
+  "instrumentation24": {
+    "passed": 24,
+    "failed": 0,
+    "debug": "de55b85e3c80863479fffd45b309a4c61023765aea411920fc0fdf2b3ffcf785",
+    "tests": "1cc3765631f1af68e8e6896cb8937393d9a499c0697fae726853431542e0cc68",
+    "classes": [
+      "DashboardHistoryMultiFilterUiTest",
+      "DbDashboardLoaderUiTest",
+      "MobileSnapshotAndroidTest",
+      "MobileFilterAndroidTest",
+      "ScanAccessAndroidTest",
+      "ScanRecoveryAndroidTest"
+    ]
+  },
+  "signed24": {
+    "versions": [
+      "1.10.3",
+      "1.10.4-beta1"
+    ],
+    "blockAndHold": true,
+    "rowsPreserved": true,
+    "installedSha256": "ad04b2e4f6ecdda825f29cdaf35b4ede367b9e9499bb030d78145ee44961ea4e"
+  },
+  "instrumentation35": {
+    "passed": 24,
+    "failed": 0,
+    "debug": "de55b85e3c80863479fffd45b309a4c61023765aea411920fc0fdf2b3ffcf785",
+    "tests": "1cc3765631f1af68e8e6896cb8937393d9a499c0697fae726853431542e0cc68",
+    "classes": [
+      "DashboardHistoryMultiFilterUiTest",
+      "DbDashboardLoaderUiTest",
+      "MobileSnapshotAndroidTest",
+      "MobileFilterAndroidTest",
+      "ScanAccessAndroidTest",
+      "ScanRecoveryAndroidTest"
+    ]
+  },
+  "signed35": {
+    "versions": [
+      "1.10.3",
+      "1.10.4-beta1"
+    ],
+    "blockAndHold": true,
+    "rowsPreserved": true,
+    "installedSha256": "ad04b2e4f6ecdda825f29cdaf35b4ede367b9e9499bb030d78145ee44961ea4e"
+  },
+  "recoveryTest": "Local 429 every 13 reads, 45 posts plus 1 new post and 1 changed count. 47 successful reads, 38 unchanged skips, 60/120/240s, cooldown reset.",
+  "liveReadOnly": "Six posts, three truncated registered names, two notices with 33+2 and 37+7 real/deleted slots, no login.",
+  "limitations": "No physical reporter phones, no imposed live rate limit, no moderation actions. The report does not show how many repeated reads were required by actual content changes."
+}
