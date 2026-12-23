@@ -12,6 +12,7 @@
 - 내용이 바뀌지 않은 스냅샷의 중복 저장 방지
 
 [정식 APK](https://drive.google.com/file/d/1s1NNHMGZgriSXyMlmh1r7bLRfdTap7rZ/view?usp=drivesdk) · [매뉴얼·패치노트](https://docs.google.com/document/d/1AHVTh0MBFlqyCkFmPma0uYkU5k4g-hMTcOMmh6LGeGU) · [처음 사용 가이드](https://docs.google.com/document/d/1aJNupe_DjjzQy0DWMkbSe_p6S0-ilclpN5vbVFMiZvE)
+- [완장봇 갤러리 패치 공지 360번](https://gall.dcinside.com/mini/board/view/?id=armbandbot&no=360)
 
 ---
 
